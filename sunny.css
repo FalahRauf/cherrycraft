@@ -1,0 +1,65 @@
+body{--ink:#542d38;--wine:#883e54;--red:#ae4766;--cream:#fffbf6}
+#veil svg,header .brand svg,header.light .brand svg{filter:none}
+#veil,header.inside.plain{background:var(--cream)}
+header .brand{font-size:14px;letter-spacing:.15em}
+header.light>a:last-child,.info a,footer,.directions,#ask{background:var(--wine);color:white}
+.pill.primary{background:#fff9f5ed;color:var(--wine);border-color:#b77787a1}
+.pill.primary:hover{background:var(--wine);color:white}
+#koleksi{background:linear-gradient(#fff9f7fa,#fff2f1ef),url(assets/fields.webp) center/cover;padding-bottom:78px}
+#koleksi h2{margin-bottom:14px}
+.catalog-note{max-width:560px;margin:0 auto 32px;font-size:15px}
+.catalog-note a,.rules a,.tel{display:inline-block;text-decoration:underline;text-underline-offset:4px;color:var(--wine)}
+#gallery img{aspect-ratio:1;border-radius:50% 50% 8px 8px;object-position:center}
+#gallery span{font-size:15px}
+#gallery button:after{content:'Lihat ↗'}
+#original{max-width:min(420px,94vw);width:100%;padding:16px;border-radius:18px;color:var(--ink);overflow:auto;max-height:92svh}
+#original::backdrop{background:#311920ad}
+#original img{width:100%;max-width:none;height:min(41svh,370px);object-fit:contain;border-radius:10px;background:#f9edea}
+#original #closeProduct{position:absolute;top:21px;right:21px;background:var(--cream);border-radius:50%;width:40px;height:40px;font-size:26px}
+#original strong{font:26px F;letter-spacing:-.05em}
+#original div{gap:8px;flex-wrap:wrap}
+#original p{margin:0 4px 12px;font-size:14px}
+#original .buy{padding:5px 0}
+#original .buy>*{padding:12px 14px;border:1px solid var(--wine);border-radius:30px;font-size:13px;text-align:center;flex:auto}
+#toko{display:grid;grid-template-columns:1fr 1.16fr;gap:6vw;background:#fffbf6;padding:120px 7vw 85px}
+.address{padding:48px 7%;border-radius:180px 180px 10px 10px;align-self:start;text-align:center;background:linear-gradient(#fff6eabf,#fff6eae8),url(assets/fields.webp) 75% center/cover}
+.address h2{font:normal clamp(46px,5.3vw,100px)/.95 F;letter-spacing:-.07em;margin:24px 0}
+.address p{margin:0 auto 24px;color:var(--ink)}
+.directions{display:block;width:fit-content;margin:0 auto 18px;padding:14px 22px;border-radius:40px}
+.tel{font-size:14px}
+.rules h3{margin:12px 0 22px;font:normal clamp(35px,3.5vw,60px)/1.1 F;letter-spacing:-.06em}
+.rules details{border-top:1px solid #9f64724a;padding:2px 0 12px}
+.rules summary{list-style:none;cursor:pointer;display:flex;align-items:center;justify-content:space-between;padding:17px 0 7px;font-size:17px}
+.rules summary:after{content:'+';font-size:21px;color:var(--red)}
+.rules details[open] summary:after{content:'−'}
+.rules p,.rules dl,.rules a{font-size:15px;max-width:none;margin:10px 0;line-height:1.65}
+.rules dl{display:grid;grid-template-columns:1fr auto;gap:9px}
+.rules dd{text-align:right;margin:0}
+footer{padding:30px 5vw}
+#original #cost{font-size:16px}
+@media(max-width:900px){
+#toko{grid-template-columns:1fr;padding:84px 5vw 38px}
+header .brand{font-size:10px;letter-spacing:.09em;white-space:nowrap}
+header .store{display:none}
+header.inside .brand{left:40%;font-size:9px;letter-spacing:.03em}
+#gallery span{font-size:13px}
+.filters button{padding:9px 10px}
+#original strong{font-size:23px}
+#original .buy>*{font-size:12px;padding:12px 8px}
+}
+@media(max-width:390px){header nav{gap:6px}header nav a:first-child{display:none}header.inside .brand{left:37%}.rules dl{font-size:13px}#gallery button{font-size:17px}.filters button{font-size:11px;padding:9px 8px}}
+@media(min-width:851px){.dial-heading{font-size:min(10.1vw,18svh)}}
+@media(max-width:850px){.dial-heading{font-size:min(13.5vw,6.8svh)}}
+@media(max-width:850px) and (max-height:720px){.dial-heading{font-size:5.3svh}}
+
+#koleksi h2{padding-bottom:.18em;margin-bottom:.06em}
+.begin-note{display:inline-block;background:#fff8efdf;padding:5px 12px;border-radius:18px;color:#562c34}
+#story .begin{display:flex;flex-direction:column;align-items:center}
+@media(max-width:900px){.catalog-note{font-size:14px}header .store{display:inline-block;font-size:11px}header nav{gap:10px}header nav a:first-child{display:none}header.inside .store{display:none}}
+@media(max-width:480px){.begin-note{font-size:11px}header .brand{letter-spacing:.05em}header nav{gap:6px;font-size:11px}header .store{font-size:10px}}
+@media(max-width:340px){header .store{display:none}}
+
+
+@media(max-width:850px){#copy{max-width:42vw;text-wrap:balance}#resultLabel{max-width:92vw;letter-spacing:.03em}}
+@media(max-width:360px){.info a{font-size:11px;padding:9px 8px}}
+

@@ -1,0 +1,79 @@
+body{--red:#a7123a;--wine:#891134;--cream:#fff9ef;color:#60142a}
+header{padding:0 4vw;height:78px;color:var(--wine);border:0;font-size:14px}
+header.plain{background:#fff9eff5}
+header .brand{font-size:26px;letter-spacing:-1.6px}
+.brand svg{width:28px;height:36px}
+header>a:last-child,.info a{padding:13px 22px;background:var(--wine);color:white;border-radius:60px;transition:.35s;border:0}
+header.light>a:last-child,.info a{color:var(--wine);background:var(--cream)}
+header>a:last-child:hover,.info a:hover{background:#ffe596;color:#71102a;transform:translateY(-3px);text-decoration:none}
+.opening{background:radial-gradient(ellipse 60% 76% at 52% 95%,#ff9eae,#ffd5dc 53%,transparent),linear-gradient(#fff8ed 6%,#ffebe6 80%);color:var(--wine)}
+.cover{position:absolute;inset:0;text-align:center;opacity:calc(1 - var(--out,0)*1.7);translate:0 calc(-18svh * var(--out,0))}
+.origin,.opening h1{position:absolute;width:100%;left:0;animation:rise 1s 1s both}
+.origin{top:max(83px,13%);font-size:11px;letter-spacing:.2em}
+.opening h1{top:max(108px,16.5%);font:normal min(15.4vw,24svh)/.98 F;letter-spacing:-.088em;padding-right:.07em;animation-delay:1.11s}
+.opening h1 em{font-style:italic;letter-spacing:-.094em}
+.thread{position:absolute;left:-3%;width:106%;top:35%;height:43%;fill:none;stroke:#d74660;stroke-width:3;stroke-linecap:round;stroke-dasharray:1;animation:drawline 1.65s 1.24s both}
+@keyframes drawline{from{stroke-dashoffset:1}}
+.caption,.hint,.album,.stamp{position:absolute;animation:rise 1s 1.35s both}
+.caption{left:5%;top:64%;text-align:left;width:23vw}
+.caption strong{font:normal min(3.45vw,6svh)/.99 F;letter-spacing:-.055em}
+.caption p{font:clamp(14px,1.23vw,19px)/1.5 D;color:#703342;max-width:18em;margin:15px 0}
+.hint,.album{display:flex;align-items:center;gap:12px;bottom:5%;font-size:14px}
+.hint{left:5%}.hint b{border:1px solid;border-radius:100%;font:22px/42px D;width:44px;transition:.4s}
+.hint:hover b{background:var(--wine);color:white;translate:0 5px}
+.album{right:5%}.album img{width:46px;height:54px;object-fit:cover;border:3px solid white;rotate:-14deg;box-shadow:0 2px 8px #64092926;transition:.45s}
+.album img+img{rotate:9deg;margin:0 7px 0 -30px}
+.album:hover img{rotate:-23deg;translate:-6px -5px}.album:hover img+img{rotate:15deg;translate:4px -6px}
+.stamp{right:11%;top:56%;width:min(13vw,21svh);aspect-ratio:1;transition:scale .5s}
+.stamp svg:first-child{width:100%;fill:var(--wine);animation:orbit 28s infinite linear}
+.stamp svg+svg{position:absolute;inset:26%;width:46%;height:46%;rotate:12deg}
+@keyframes orbit{to{rotate:360deg}}
+.stamp:hover{scale:1.12}
+#model canvas{filter:drop-shadow(0 18px 16px #560e2226)}
+.dial-heading{left:6%;top:18%;font:normal min(13vw,20svh)/.92 F;text-transform:none;letter-spacing:-.075em;color:var(--cream)}
+.dial-heading span{padding:0 .2em .25em .02em;margin-bottom:-.25em}
+.dial-heading span+span{font-style:italic;padding-left:.24em}
+.info{left:6%;bottom:19%;display:flex;flex-direction:column;width:min(36vw,420px);gap:22px;line-height:1.55;font-size:16px}
+.info>div:first-child{display:none}
+.switch{left:6%;transform:none;bottom:4%}
+#thumbs button,#thumbs img{border-radius:50%}
+#grip{right:0;width:50%;text-align:center;top:86%}
+#studio{background:var(--cream)}.desk{background:radial-gradient(#95445624 1px,transparent 1px) 0 0/18px 18px,radial-gradient(ellipse,#fff7ed,#ffcfd7);border-radius:110px 110px 30px 30px}
+.deskhead{left:9%;right:9%}
+.tray h2,#koleksi h2{color:var(--wine);letter-spacing:-.065em}
+#koleksi{text-align:center;background:#ffe5e5;padding:105px 5vw 110px}
+#koleksi h2{font-size:clamp(46px,7.5vw,124px)}
+.filters{display:flex;justify-content:center;gap:6px;margin:0 0 46px}
+.filters button{padding:10px 19px;border-radius:40px;border:1px solid #89113447;font-size:14px}
+.filters [aria-pressed=true]{background:var(--wine);color:white}
+#gallery{gap:44px 2.2vw}
+#gallery button{position:relative;text-align:center;font:italic 26px F;letter-spacing:-.04em}
+#gallery img{aspect-ratio: .8;object-position:50% 66%;border-radius:160px 160px 10px 10px;border:7px solid #fffbf4;transition:transform .45s}
+#gallery span{letter-spacing:0;font:13px D}
+#gallery button:hover img{transform:translateY(-8px) rotate(-2deg)}
+@media(pointer:fine){
+#gallery button:after{content:'Susun ↗';position:absolute;left:var(--mx);top:var(--my);translate:-50% -50%;background:#ffe596;color:var(--wine);border-radius:50%;width:81px;font:14px/81px D;letter-spacing:0;scale:0;transition:scale .3s;pointer-events:none}
+#gallery button:hover:after{scale:1}}
+footer{background:var(--wine);padding:35px 5vw}
+@media(max-width:850px){
+header{font-size:12px;height:56px}header .brand{font-size:20px}header>a:last-child{padding:10px 12px}.brand svg{display:none}
+.origin{top:12%;font-size:9px}.opening h1{top:16%;font-size:16vw}
+.caption{top:calc(17% + 17vw);width:100%;left:0;text-align:center}
+.caption strong{font:italic 25px F}.caption br{display:none}.caption strong em:before{content:' '}.caption p{display:none}
+.stamp{top:36%;right:5%;width:22vw}.thread{top:34%;height:33%}
+.hint,.album{font-size:12px;bottom:4%;gap:8px}.album img{width:35px;height:40px}.hint b{width:32px;line-height:30px}
+.dial-heading{top:9%;font-size:min(16vw,9svh);left:5%}
+.info{top:29%;width:90vw;left:5%;flex-direction:row;align-items:center;font-size:12px;gap:12px}.info a{padding:10px 12px;white-space:nowrap}
+#grip{width:100%;top:81%}.switch{left:50%;transform:translateX(-50%)}
+.desk{border-radius:26px}.deskhead{left:4%;right:4%}
+#gallery{grid-template-columns:repeat(2,1fr);gap:28px 10px}#gallery button{font-size:19px}#gallery img{border-width:4px}
+.filters button{font-size:12px;padding:9px 11px}
+}
+@media(max-width:850px) and (max-height:680px){.caption{display:none}.info{top:30%}.stamp{top:32%;width:18vw}.origin{top:11%}}
+@media(prefers-reduced-motion:reduce){.cover *{animation:none!important;transition:none!important}}
+
+#model{transform-origin:50% 58%}
+@media(max-width:767px){.stamp{top:32%;width:20vw}.info{top:26%}.dial-heading{font-size:min(18vw,9svh)}}
+@media(max-width:365px){header .brand{left:44%;font-size:18px}.filters button{padding:8px}}
+@media(min-width:851px) and (max-height:680px){.caption p{margin:8px 0;font-size:13px}.info{gap:8px;font-size:14px}.dial-heading{font-size:18svh}.hint,.album{bottom:2%}}
+

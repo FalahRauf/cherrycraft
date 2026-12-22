@@ -1,0 +1,6 @@
+node_modules/
+.vercel/
+dist/
+assets/*.png
+assets/[1-7].jpg
+assets/wc/item-*.webp

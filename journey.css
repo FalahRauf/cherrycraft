@@ -1,0 +1,145 @@
+body{--ink:#392e26;--wine:#594031;--cream:#faf5ec;--red:#954338}
+
+/* Quick refined preloader veil that fades out the moment 3D watercolor textures are ready so users see the paint-in! */
+#veil{background:#f8f3ea;color:var(--ink);animation:none!important;opacity:1;transition:opacity .6s cubic-bezier(.33,1,.68,1),visibility .6s}
+#veil.veil-ready{opacity:0;visibility:hidden;pointer-events:none}
+#veil svg{filter:sepia(.75);animation:none}
+#veil b{font:normal 16px F;letter-spacing:.26em;text-transform:uppercase;animation:none}
+#veil div{background:#c8a364;height:1px;animation:none}
+
+header{height:88px;color:var(--ink);padding:0 3.3%;background:linear-gradient(#f8f3eaa8,transparent);text-shadow:0 1px 6px #fff8}
+header .brand{font:13px F;letter-spacing:.22em;text-transform:uppercase;flex-direction:column;gap:3px}
+header .brand svg{width:30px;height:38px;filter:sepia(.8) saturate(.75)}
+header nav a:first-child{display:flex}
+header:not(.inside)>a:last-child{display:none}
+header.inside{background:none;text-shadow:none}
+header.inside.plain{background:var(--cream)}
+header.inside .brand{flex-direction:row}
+header.light .brand svg{filter:grayscale(1) brightness(4)}
+#audio{margin-left:auto;min-width:75px;text-align:right}
+#audio span{display:inline-block;min-width:23px}
+header.inside #audio[aria-pressed=false]{display:none}
+
+.opening{overflow:clip!important}
+.opening,.cover{background:#f8f3ea;color:var(--ink)}
+.cover{overflow:clip!important}
+
+/* Full-bleed 3D Three.js Watercolor World Canvas */
+#journey-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;z-index:0}
+
+/* Subtle cotton-paper edge vignette framing the 3D watercolor canvas (matches Brunello canvas-frame) */
+#paper-veil{position:absolute;inset:0;z-index:1;pointer-events:none;background:radial-gradient(ellipse 84% 82% at 50% 48%,transparent 58%,#f8f3ea8c 88%,#f6efe3e0 100%)}
+
+/* Delicate drifting petals over the 3D scene */
+#air{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:clip}
+#air span{position:absolute;background:linear-gradient(40deg,#cf6a72,#ffd4c4);width:10px;height:15px;border-radius:95% 12% 80% 30%;opacity:.55;animation:float 16s infinite linear}
+@keyframes float{from{transform:translateY(-110vh) rotate(25deg)}to{transform:translate(12vw,110vh) rotate(540deg)}}
+
+/* Editorial UI Overlay */
+#story{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:max(96px,12.5svh) 5vw max(34px,5.2svh);text-align:center}
+
+/* Soft luminous cream halo behind typography (matches Brunello .halo, zero box clipping) */
+.halo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:max(145%,360px);height:220%;border-radius:50%;background:radial-gradient(closest-side,#faf5ece8 0%,#faf5ec8c 44%,transparent 100%);pointer-events:none;z-index:-1}
+
+/* Chapter 0 · Intro */
+.intro-head{position:relative;margin-top:max(18px,4svh);width:100%}
+.opening #story h1{position:static;margin:0;text-align:center;font:normal min(8.2vw,12.8svh)/.86 F;letter-spacing:-.075em;color:var(--ink);text-shadow:0 2px 24px #faf5ecc8;animation:none}
+#story h1 em{display:block;margin-left:.9em;font-weight:400;letter-spacing:-.07em}
+.begin{position:relative;display:grid;justify-items:center;gap:14px;font-size:13px;color:#624e3e;text-shadow:0 1px 8px #faf5ec}
+
+/* Frosted warm-ivory luxury pill buttons (matching Brunello Confirm / Find the perfect gift) */
+.pill,#back,.all{border:1px solid #967c5e54;border-radius:40px;background:linear-gradient(180deg,#fffdf8eb,#f7efe0e0);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);padding:12px 28px;color:var(--ink);font:15px/1.1 D;letter-spacing:.01em;box-shadow:0 6px 24px #56350a0d,inset 0 1px 0 #ffffffc8;transition:transform .32s,background .32s,color .32s,box-shadow .32s}
+.pill:hover,#back:hover,.all:hover{background:#473528;color:#fffaf1;border-color:#473528;transform:translateY(-2px);box-shadow:0 10px 26px #392e2624}
+
+/* Question Prompt (Chapters 1..4) */
+.prompt{position:relative;isolate:isolate;max-width:740px;pointer-events:none;padding-top:4px}
+.prompt small{display:block;font:13px D;letter-spacing:.12em;color:#6e5846;margin-bottom:4px}
+.prompt h2{font:normal clamp(28px,3.1vw,46px)/1.08 F;letter-spacing:-.045em;margin:0 auto;color:var(--ink);outline:none;text-shadow:0 1px 16px #faf5ece6}
+
+/* Open transparent center stage so the 3D cabin window / 3D carousel / 3D chandelier shine unobstructed */
+.open-stage{flex:1 1 auto;width:100%;min-height:180px;touch-action:pan-y;cursor:grab}
+.open-stage:active{cursor:grabbing}
+
+/* Chapter 1 · Stacked Editorial Serif Choices */
+.answers{position:relative;display:grid;justify-items:center;gap:4px;margin-bottom:max(10px,2svh)}
+.answers button{font:normal clamp(24px,3.6svh,38px)/1.18 F;letter-spacing:-.04em;position:relative;padding:6px 18px;color:var(--ink);text-shadow:0 1px 14px #faf5ecf0;transition:transform .28s,color .28s}
+.answers button:after{content:"";position:absolute;left:18px;right:18px;bottom:3px;height:1px;background:currentColor;scale:0 1;transform-origin:center;transition:scale .42s cubic-bezier(.22,1,.36,1)}
+.answers button:is(:hover,:focus-visible,[aria-pressed=true]){transform:translateY(-2px);color:#261c15}
+.answers button:is(:hover,:focus-visible,[aria-pressed=true]):after{scale:1}
+
+/* Chapters 2, 3, 4 · Brunello-style Bottom Carousel HUD (< Label > + Confirm pill) */
+.carousel-hud{position:relative;display:grid;justify-items:center;gap:18px;width:min(540px,92vw);margin-bottom:max(6px,1.2svh)}
+.choice-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%}
+.choice-label{flex:1 1 auto;font:normal clamp(22px,2.5vw,34px)/1.12 F;letter-spacing:-.035em;color:var(--ink);text-shadow:0 1px 16px #faf5ecf2;min-height:1.3em;will-change:transform,opacity,filter}
+.nav-arrow{flex:0 0 auto;width:36px;height:36px;border-radius:50%;border:1px solid #8a735c47;background:#fffdf7cc;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);color:#5c4838;font:20px/1 D;display:grid;place-items:center;box-shadow:0 4px 14px #4c31140f;transition:transform .25s,background .25s,color .25s,border-color .25s}
+.nav-arrow:hover,.nav-arrow:focus-visible{background:#473528;color:#fffaf1;border-color:#473528;transform:scale(1.08)}
+.confirm{padding:11px 30px;font-size:14px}
+
+#back{position:absolute;left:3.2%;bottom:4.6%;font-size:13px;padding:9px 18px;z-index:4}
+#resultLabel{position:absolute;top:14%;left:6%;font:13px D;letter-spacing:.09em}
+.all{position:absolute;bottom:5%;right:6%;font-size:13px}
+#studio{background:#fffaf1}.desk{background:linear-gradient(#fffaf260,#fffaf26b),url(assets/atelier.webp) center/cover;border-radius:14px}
+#koleksi{background:linear-gradient(#fff9efed,#fff9efdc),url(assets/fields.webp) center bottom/cover}
+#gallery img{box-shadow:0 10px 35px #76431715}
+
+/* Responsive Mobile Layout */
+@media(max-width:850px){
+header{height:68px;font-size:12px}header .brand{font-size:11px;letter-spacing:.13em}header .brand svg{display:block;width:23px;height:27px}header nav{gap:10px}header.inside .brand svg,header.inside nav a:first-child{display:none}
+header.inside .brand{left:42%;font-size:10px}
+header.inside #audio[aria-pressed=true]{position:fixed;right:12px;top:66px;color:var(--ink);background:var(--cream);padding:7px;border-radius:20px;text-align:center}
+#story{padding:80px 5vw 76px}
+.intro-head{margin-top:6svh}
+.opening #story h1{font-size:min(17vw,11.5svh)}
+.prompt h2{font-size:clamp(24px,6.4vw,34px);max-width:12em}
+.answers{margin-bottom:24px}
+.carousel-hud{width:92vw;gap:14px;margin-bottom:14px}
+.choice-label{font-size:clamp(21px,5.6vw,27px)}
+.nav-arrow{width:34px;height:34px;font-size:19px}
+.pill{padding:11px 24px;font-size:14px}
+#back{left:50%;translate:-50% 0;bottom:2.6%;padding:7px 16px;font-size:12px}
+.begin{font-size:12px;margin-bottom:8px}
+#resultLabel{top:9%;left:5%;font-size:11px}
+.dial-heading{top:12%;font-size:min(14vw,7svh)}
+.info{top:27%}
+.all{bottom:1%;right:auto;left:50%;transform:translateX(-50%);padding:3px 12px;font-size:11px}
+.all:hover{transform:translateX(-50%)}
+.switch{bottom:5.4%}
+#grip{top:80%}
+}
+@media(max-height:650px){.answers button{padding:4px 12px;font-size:24px}.prompt h2{font-size:25px}#story{padding:72px 5vw 56px}.carousel-hud{gap:10px}header{height:62px}.info{bottom:20%}}
+@media(prefers-reduced-motion:reduce){#air{display:none}#veil{display:none}}
+
+/* Showcase & Photo Dialog Styles (preserved intact) */
+#showcase,#wipe{background-position:center;background-size:cover;color:var(--ink)}
+.dial-heading,header.light,header.light a:hover{color:var(--ink)}
+.dial-heading{line-height:1}
+.dial-heading span{padding:.04em .2em .14em .02em;margin-bottom:-.04em}
+.dial-heading span+span{padding-left:.24em}
+header.light .brand svg{filter:sepia(.8)}
+header.light>a:last-child,.info a{background:#543a30;color:#fff9f1}
+#thumbs button{border-color:#87674d63}
+#thumbs button[aria-pressed=true]{border-color:#594637;box-shadow:0 0 0 2px #ae947877}
+#photo{position:absolute;right:12%;top:85%;padding:7px 12px;border-bottom:1px solid;z-index:3;font-size:14px}
+#grip{width:35%;right:15%;top:86%;pointer-events:none}
+.all{bottom:3%;right:4%}
+#original{border:none;background:var(--cream);padding:10px;color:var(--ink);border-radius:6px}
+#original::backdrop{background:#2e180ebf;backdrop-filter:blur(6px)}
+#original img{display:block;max-width:80vw;max-height:76svh}
+#original div{display:flex;align-items:center;justify-content:space-between;padding:12px 4px 4px}
+#original strong{font:20px F}
+@media(max-width:850px){
+#grip{width:100%;top:81%;right:0}
+#photo{top:40%;right:50%;translate:50% -50%;font-size:12px}
+.all{right:auto;bottom:1%}
+.info{height:auto;top:29%}
+}
+@media(max-width:850px) and (max-height:720px){
+#photo{right:6%;top:20%;translate:none}
+#resultLabel{top:10%}
+.dial-heading{top:14%;font-size:6svh}
+.info{top:30%}
+#grip{display:none}
+.switch{bottom:6%}
+}
+
+@media(max-width:850px){.info{height:15.7vh;top:25%}#photo{top:40%}}@media(max-width:850px) and (max-height:720px){.info{top:28%}#photo{top:19%}}
