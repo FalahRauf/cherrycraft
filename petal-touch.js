@@ -39,7 +39,10 @@ export function petalTouch(cover,reduced){
  if(!dawn || navigator.connection?.saveData)return
  let renderer
  try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})}catch{return}
+ let contextLost=false
  const canvas=renderer.domElement, scene=new T.Scene()
+ canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;if(frame){cancelAnimationFrame(frame);frame=0}},false)
+ canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;fit();wake()},false)
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,20)
  camera.position.z=5
  const positions=[],attrs=[],indices=[],ao=atob(light),anchors=[]
@@ -184,7 +187,7 @@ export function petalTouch(cover,reduced){
  const velocity=new T.Vector2(),wind=new T.Vector2(),target=new T.Vector2(),point=new T.Vector2()
  function tick(now){
   frame=0
-  if(!visible||document.hidden||cover.dataset.scene!=='0')return
+  if(!visible||document.hidden||contextLost||cover.dataset.scene!=='0')return
   if(!reduced.matches)frame=requestAnimationFrame(tick)
   if(!reduced.matches&&now-prev<(wind.length()>.08&&!phone.matches?15:31))return
   const elapsed=now-prev
@@ -203,7 +206,7 @@ export function petalTouch(cover,reduced){
   const sway=Math.sin(clock*1.44)*.047+.023*Math.sin(clock*2.17)+wind.x*.12
   rose.rotation.set(-.52+.03*Math.cos(clock*1.28)-.1*wind.y,-.35+sway*.85,-.35-sway*.62)
   rose.position.set(sway-.04,-.04+.022*Math.sin(clock*1.66)+wind.y*.085,0)
-  renderer.render(scene,camera)
+  try{renderer.render(scene,camera)}catch{return}
   perch.copy(anchor).applyMatrix4(rose.matrixWorld)
   wings.style.left='0'
   wings.style.top='0'

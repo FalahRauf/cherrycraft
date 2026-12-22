@@ -105,23 +105,39 @@ camera.position.set(0,0.08,16.8)
 camera.lookAt(0,0,0)
 
 try{
- renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true,powerPreference:'high-performance'})
+ renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'default'})
  renderer.toneMapping=T.ACESFilmicToneMapping
  renderer.toneMappingExposure=1.02
  renderer.outputColorSpace=T.SRGBColorSpace
  renderer.shadowMap.enabled=true
  renderer.shadowMap.type=T.PCFSoftShadowMap
  model.append(renderer.domElement)
+ renderer.domElement.addEventListener('webglcontextlost',e=>{
+  e.preventDefault()
+  needsRender=false
+  if(bouquetCache.size===0){panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'}
+ },false)
+ renderer.domElement.addEventListener('webglcontextrestored',()=>{
+  stage.environment=null
+  prepareSoftbox()
+  panel.classList.remove('no-model')
+  model.style.display=''
+  needsRender=true
+ },false)
 }catch{model.innerHTML='<img alt="Contoh produk, tampilan 3D tidak tersedia">'}
 
 function prepareSoftbox(){
  if(!renderer||stage.environment)return
- const pmrem=new T.PMREMGenerator(renderer)
- const room=new RoomEnvironment()
- stage.environment=pmrem.fromScene(room,.04).texture
- room.dispose()
- stage.environmentIntensity=.38
- pmrem.dispose()
+ try{
+  const pmrem=new T.PMREMGenerator(renderer)
+  const room=new RoomEnvironment()
+  stage.environment=pmrem.fromScene(room,.04).texture
+  room.dispose?.()
+  stage.environmentIntensity=.38
+  pmrem.dispose()
+ }catch{
+  stage.environment=null
+ }
 }
 
 // 3-point softbox lighting rig tightly fitted to bouquet bounds
@@ -244,11 +260,17 @@ function preloadNeighbors(){
   }
  })
 }
-function ensureModel(targetIndex=index){
+function ensureModel(targetIndex=index,attempt=0){
  prepareSoftbox()
  requested=true
  loadBouquet(targetIndex).then(()=>preloadNeighbors()).catch(()=>{
-  if(targetIndex===index){model.style.display='none';panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'}
+  if(attempt<2){
+   setTimeout(()=>{if(requested)ensureModel(targetIndex,attempt+1)},700*(attempt+1))
+   return
+  }
+  if(targetIndex===index&&!bouquetCache.has(targetIndex)){
+   model.style.display='none';panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'
+  }
  })
 }
 function syncVisibleModel(){
@@ -606,8 +628,12 @@ function frame(now){
   keyLight.target.position.copy(worldCenter)
   keyLight.position.copy(worldCenter).add(keyOffset)
   keyLight.target.updateMatrixWorld()
-  renderer.render(stage,camera)
-  lastRenderKey=renderKey;needsRender=false
+  try{
+   renderer.render(stage,camera)
+   lastRenderKey=renderKey;needsRender=false
+  }catch{
+   needsRender=false
+  }
  }
 
  if(!reduced.matches&&(!frame.clock||now-frame.clock>32)){

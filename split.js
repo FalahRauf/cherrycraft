@@ -3,11 +3,14 @@ export async function openRose(reduced,done){
  const curtain=document.getElementById('casa-intro')
  const controller=new AbortController()
  const animations=[]
+ let settledTimer=0
  function finish(){
   if(controller.signal.aborted)return
   controller.abort()
-  curtain.remove()
-  for(const animation of animations)animation.cancel()
+  clearTimeout(settledTimer)
+  curtain?.classList.add('settled')
+  curtain?.remove()
+  for(const animation of animations)try{animation.cancel()}catch{}
   done()
  }
  if(reduced.matches||scrollY>1)return finish()
@@ -52,6 +55,6 @@ export async function openRose(reduced,done){
    {transform:'translate3d(0,0,0) scale(1)',opacity:1}
   ],{duration:1960,fill:'both'}))
  })
- setTimeout(()=>curtain.classList.add('settled'),1480)
+ settledTimer=setTimeout(()=>curtain?.classList.add('settled'),1480)
  reveal.onfinish=finish
 }
