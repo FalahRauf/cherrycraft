@@ -20,7 +20,10 @@ header .actions{display:flex;gap:14px}
 #menu{display:none}
 .cover{background:#fcf0df}
 .dawn,#journey-canvas{position:absolute;inset:0;transition:opacity 1s}
-.dawn{background:linear-gradient(90deg,#fff8ec57 0%,transparent 61%),url(assets/morning.webp) 46% 48%/cover no-repeat}
+.dawn{background:url(assets/morning.webp) 46% 48%/cover no-repeat;overflow:hidden}
+.cover[data-scene="0"] .dawn:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#fff8ec57 0%,transparent 61%);pointer-events:none}
+.dawn canvas{position:absolute;top:0;left:0;pointer-events:none}
+.cover[data-scene="0"]{touch-action:pan-y pinch-zoom}
 [data-scene="0"] #journey-canvas{opacity:0}
 .cover.entering #journey-canvas{opacity:1}
 #paper-veil{background:linear-gradient(transparent 75%,#45211413)}
@@ -124,7 +127,8 @@ footer{background:#591c2b}
  .info{width:92vw}
 }
 @media(max-width:760px) and (orientation:portrait){
- .dawn{background:linear-gradient(#fff6e9 0%,#fff5e8 36%,#fff5e896 46%,transparent 57%,transparent 70%),url(assets/morning-small.webp) 75% bottom/auto 64% no-repeat;background-color:#fff5e8}
+ .dawn{background:#fff5e8 url(assets/morning-small.webp) 75% bottom/auto 64% no-repeat}
+ .cover[data-scene="0"] .dawn:after{background:linear-gradient(#fff6e9 0%,#fff5e8 36%,#fff5e896 46%,transparent 57%)}
  .cover[data-scene="0"] #story{justify-content:flex-start;padding:clamp(88px,12svh,135px) 0 0;align-items:center;text-align:center}
  #story .intro-head{width:100%;align-items:center}
  #story .origin{font-size:9px;gap:10px;letter-spacing:.2em}

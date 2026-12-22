@@ -20,6 +20,7 @@ for(const [x,y,z,p] of [[-5,8,6,2],[4,3,-4,2.1]]){
 }
 import {loadPart} from './load.js'
 import {flight} from './flight.js'
+import {petalTouch} from './petal-touch.js'
 import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 const meshes=[],loaded=new Set()
 group=new T.Group();scene.add(group)
@@ -289,6 +290,7 @@ function goTo(target){
 
 const cover=document.querySelector('.cover')
 flight(cover,reduced)
+petalTouch(cover,reduced)
 const menu=$('menu')
 function closeMenu(){menu.setAttribute('aria-expanded','false');header.classList.remove('expanded')}
 menu.onclick=()=>{const expanded=header.classList.toggle('expanded');menu.setAttribute('aria-expanded',String(expanded))}
