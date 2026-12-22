@@ -1,8 +1,8 @@
 import assets from './pieces.js'
 const $=id=>document.getElementById(id)
 const canvas=$('art'),ctx=canvas.getContext('2d'),N=canvas.width
-const names=['Ceri','Blush','Vanila','Velvet','Daisy','Tulip','Berry','Choco']
-const diam=[216,213,213,296,116,178,242,242]
+const names=['Aster Pink','Hortensia','Gerbera','Mawar Merah','Mawar Putih','Pompon','Snack Biru','Snack Mix']
+const diam=[214,274,224,214,222,208,236,236]
 const imgs={},hit=[],drafts=new Map()
 const ready=Promise.all(Object.entries(assets).map(async([key,src])=>{
  const im=new Image();imgs[key]=im;im.src=src;await im.decode()
@@ -26,10 +26,21 @@ export function createStudio({presets,papers,ties,colors,ribbons}){
  let state,previous=[],future=[],selected=-1,active=-1,gesture,loaded=false,notice
  const initial=i=>{
  const [name,kind,paper,tie]=presets[i]
- const types=[[1,1,1,1,0,1,1,2],[3,3,3],[1,1,2,1,1,4,0],[6,7,6,7,6,6,7],[7,7,7,6,6,7,7],[2,4,2,4,2,2,4],[4,2,4,2,4,2,4]][i]
+ const types=[
+  [0,0,0,0,0,0,0,0],
+  [1,1,1,2,2,4],
+  [3,0,4,3,0,4,3],
+  [6,6,6,6,6,6,6],
+  [6,6,7,6,7,7,6],
+  [4,4,4,4,5,4,5,4],
+  [4,4,4,5,5,5,5]
+ ][i]
+ const customPos=i===1
+  ? [[385,375],[715,370],[550,435],[495,380],[360,265],[605,215]]
+  : positions
  return {paper,tie,items:types.map((type,j)=>{
- const [x,y]=i===1?[[389,335],[713,330],[547,451]][j]:positions[j]
- return {type,x,y,a:(x-550)*.068,k:i===1?1.08:i===0?1.12:1}
+ const [x,y]=customPos[j]||positions[j]
+ return {type,x,y,a:(x-550)*.068,k:i===1&&j<3?1.14:i===0?1.08:1}
  })}
  }
  const list=()=>state.items
@@ -70,7 +81,7 @@ export function createStudio({presets,papers,ties,colors,ribbons}){
  for(const o of list()){
  const w=diam[o.type]*o.k
  c.save();c.translate(o.x,o.y);c.rotate(o.a*Math.PI/180)
- c.shadowColor='#4b102747';c.shadowOffsetY=9;c.shadowBlur=11
+ c.shadowColor='#3e11203d';c.shadowOffsetY=10;c.shadowBlur=14
  c.drawImage(imgs['piece'+o.type],-w/2,-w/2,w,w);c.restore()
  }
  layer('front'+state.paper)
@@ -89,7 +100,7 @@ export function createStudio({presets,papers,ties,colors,ribbons}){
  function message(){
  const note=$('note').value
  $('length').textContent=note.length+'/160'
- const lines=['Halo SunnyRose Florist! Boleh cek harga dan ketersediaan rancangan custom ini?','Inspirasi '+presets[active][0],'Isi utama ('+list().length+') '+details(),'Kertas '+papers[state.paper],'Pita '+ties[state.tie],note?'Ucapan '+note:'']
+ const lines=['Halo SunnyRose Florist! Boleh cek harga dan ketersediaan rancangan custom ini?','Inspirasi: '+presets[active][0],'Isi utama ('+list().length+'): '+details(),'Kertas: '+papers[state.paper],'Pita: '+ties[state.tie],note?'Ucapan: '+note:'']
  $('wa').setAttribute('aria-disabled',!list().length)
  if(list().length)$('wa').href='https://wa.me/6282313344190?text='+encodeURIComponent(lines.join('\n'))
  else $('wa').removeAttribute('href')
