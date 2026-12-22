@@ -2,7 +2,11 @@
 
 Versi terpisah dari d59d23b. Tidak ada berkas buket GLB, app.js, studio maupun bundle hasil build di patch ini.
 
-## Integrasi
+## Revisi Coral
+
+Versi ini memperbarui mawar 3D di commit 2c801d2. Tekstur permukaan 128 × 128 dibuat satu kali di browser. Data pencahayaan memuat dua nilai empat bit per vertex untuk cahaya lingkungan dan cahaya utama. Render hanya meliputi sisi layar yang memuat mawar. Pada HP, skala render dapat turun dari 1,5 ke 1 saat frame berulang kali terlambat.
+
+## Integrasi awal
 
 Setelah perubahan lain selesai, jalankan git apply --check SunnyRose-Wind.patch dari folder proyek. Bila pemeriksaan berhasil, gunakan git apply SunnyRose-Wind.patch lalu npm run build. Jika ada konflik, gabungkan flight.js dan petal-touch.js secara manual. Pertahankan pemanggilan flight(cover,reduced) dan petalTouch(cover,reduced) masing-masing satu kali. Uji dengan server HTTP agar model GLB yang sudah ada dapat dimuat.
 

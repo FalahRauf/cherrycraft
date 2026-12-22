@@ -2,9 +2,11 @@ const fs=require('fs'),parts=require('./wind-geometry.json')
 const p=[],f=[]
 for(const part of parts){const start=p.length;for(let t of part.f)f.push(t.map(i=>i+start));p.push(...part.p)}
 const n=p.length,W=576,buf=new Float32Array(W*W),x=new Float32Array(n),y=x.slice(),z=x.slice(),ao=x.slice()
-const N=72
-for(let s=0;s<N;s++){
- const a=s*2.39996,co=Math.cos(a),si=Math.sin(a),v=.03+.97*s/N,h=Math.sqrt(1-v*v)
+const N=64, key=x.slice()
+for(let s=0;s<2*N;s++){
+ const angle=s*2.39996, radius=Math.sqrt((s%N)/N)
+ const a=s<N?angle:2.84+.38*radius*Math.cos(angle)
+ const co=Math.cos(a),si=Math.sin(a),v=s<N?.03+.97*s/N:.72+.21*radius*Math.sin(angle),h=Math.sqrt(1-v*v)
  for(let k=0;k<n;k++){
  const [u,b,c]=p[k]
  x[k]=W*.5+(-si*u+co*b)*150
@@ -25,8 +27,9 @@ for(let s=0;s<N;s++){
  }
  for(let k=0;k<n;k++){
  const dz=buf[Math.round(y[k])*W+Math.round(x[k])]-z[k]
- ao[k]+=dz>.016?.12*Math.exp(-dz*10):1
+ if(s<N)ao[k]+=dz>.016?.12*Math.exp(-dz*10):1
+ else key[k]+=dz>.015?Math.exp(-dz*14)*.36:1
  }
 }
-const out=Buffer.from(ao.map(a=>Math.round(255*a/N)))
+const out=Buffer.from(ao.map((a,i)=>16*Math.round(15*a/N)+Math.round(15*key[i]/N)))
 fs.writeFileSync('wind-light.js','export default "'+out.toString('base64')+'"\n')
