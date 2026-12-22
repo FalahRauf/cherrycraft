@@ -523,9 +523,10 @@ function frame(now){
  const h=innerHeight,w=innerWidth,isMob=w<900,isMid=w>=900&&w<=1080
  const y=-track.getBoundingClientRect().top
 
- // Header theme states (floating over hero -> inside light -> dark over Monument Sebelum Memesan)
+ // Header theme states (floating over hero -> inside light -> dark over Monument Sebelum Memesan & Kontak)
  const aturanRect=$('aturan-stage').getBoundingClientRect()
- const onDark=aturanRect.top<44&&aturanRect.bottom>88
+ const tokoRect=$('toko').getBoundingClientRect()
+ const onDark=(aturanRect.top<44&&aturanRect.bottom>88)||(tokoRect.top<44&&tokoRect.bottom>88)
  header.classList.toggle('inside',y>h*.55)
  header.classList.toggle('on-dark',onDark)
  header.classList.toggle('light',y>h-40&&!onDark)
@@ -602,64 +603,128 @@ function frame(now){
 }
 requestAnimationFrame(frame)
 
-// 11. MONUMENT.TV/TEAM/-INSPIRED CENTER-OUTWARD SCROLL REVEAL FOR SEBELUM MEMESAN
-function initMonumentRules(){
- const sec=$('aturan-stage')
- if(!sec)return
- const titleSpans=sec.querySelectorAll('.mon-title span')
+// 11. MONUMENT.TV/TEAM/-EXACT TRANSITIONS:
+// (A) #studio ("Susun sendiri.") -> #aturan-stage ("Sebelum Memesan"):
+//     8-point vertical diamond splits open from exact center over Studio Buket,
+//     then SNAPS cleanly full-screen once scrolled past ~30%!
+// (B) #aturan-stage ("Sebelum Memesan") -> #toko ("Kontak" 3 stacked bands):
+//     3 bands rise up together from bottom edge (makin lama makin naik),
+//     then SNAP cleanly full-screen once raised past ~30%!
+function initMonumentTransitions(){
+ const sec=$('aturan-stage'), toko=$('toko')
+ if(!sec||!toko)return
+ const title=sec.querySelector('.mon-title')
+ const tTop=sec.querySelector('.mt-top'), tBot=sec.querySelector('.mt-bot')
  const rows=[...sec.querySelectorAll('.mon-row')]
+ const monInner=sec.querySelector('.mon-inner')
+
  if(reduced.matches){
-  sec.style.setProperty('--m-p','1')
+  sec.classList.remove('is-closed');toko.classList.remove('is-closed')
   return
  }
- // Opens radially from exact center -> full-bleed decisively after just a light scroll!
- const stateObj={p:0}
- let snappedFull=false
- const setP=v=>{sec.style.setProperty('--m-p',clamp(v).toFixed(4))}
- setP(0)
 
- gsap.set(titleSpans,{yPercent:90,opacity:0})
- gsap.set(rows,{y:32,opacity:0})
+ // ---- (A) Vertical Center-Split Diamond over Studio Buket ----
+ const aturanTl=gsap.timeline({paused:true})
+ // Monument's exact staggered 8-point vertical center-splitting polygon!
+ aturanTl
+  .fromTo(sec,{'--scrim':0},{'--scrim':.65,duration:2,ease:'power3.inOut'},0)
+  .fromTo(sec,{'--x3':'50%','--y3':'55%'},{'--x3':'0%','--y3':'70%',duration:2,ease:'power3.inOut'},0)
+  .fromTo(sec,{'--x6':'50%','--y6':'70%'},{'--x6':'100%','--y6':'66%',duration:1.95,ease:'power3.inOut'},.05)
+  .fromTo(sec,{'--x2':'50%','--y2':'35%'},{'--x2':'0%','--y2':'30%',duration:1.9,ease:'power3.inOut'},.10)
+  .fromTo(sec,{'--x7':'50%','--y7':'25%'},{'--x7':'100%','--y7':'33%',duration:1.9,ease:'power3.inOut'},.10)
+  .fromTo(sec,{'--x4':'50%'},{'--x4':'0%',duration:1.85,ease:'power3.inOut'},.15)
+  .fromTo(sec,{'--x8':'50%'},{'--x8':'100%',duration:1.8,ease:'power3.inOut'},.20)
+  .fromTo(sec,{'--x5':'50%'},{'--x5':'100%',duration:1.75,ease:'power3.inOut'},.25)
+  .fromTo(sec,{'--x1':'50%'},{'--x1':'0%',duration:1.65,ease:'power3.inOut'},.35)
+  .fromTo(title,{scale:.84},{scale:1,duration:2,ease:'power2.inOut'},0)
+  .fromTo(tTop,{yPercent:70},{yPercent:0,duration:1.1,ease:'power3.out'},.35)
+  .fromTo(tBot,{yPercent:-70},{yPercent:0,duration:1.1,ease:'power3.out'},.35)
+  .fromTo(rows,{y:26,opacity:0},{y:0,opacity:1,duration:.8,stagger:.08,ease:'power2.out'},.75)
 
- ScrollTrigger.create({
+ const aturanST=ScrollTrigger.create({
   trigger:sec,
-  start:'top 88%',
-  end:'top 22%',
-  scrub:.35,
+  start:'top top',
+  end:()=>'+='+Math.round(innerHeight*1.0),
+  scrub:true,
+  invalidateOnRefresh:true,
   onUpdate:self=>{
-   // Smoothly bloom from center, then accelerate & lock open cleanly once scrolled past ~28%!
-   const raw=self.progress
-   if(raw>.28&&!snappedFull){
-    snappedFull=true
-    gsap.to(stateObj,{p:1,duration:.75,ease:'expo.out',overwrite:true,onUpdate:()=>setP(stateObj.p)})
-    gsap.to(titleSpans,{yPercent:0,opacity:1,duration:.78,stagger:.09,ease:'power3.out',overwrite:true})
-    gsap.to(rows,{y:0,opacity:1,duration:.65,stagger:.075,delay:.16,ease:'power3.out',overwrite:true})
-   }else if(raw<.12&&snappedFull){
-    snappedFull=false
-    gsap.to(stateObj,{p:raw*2.5,duration:.45,ease:'power2.out',overwrite:true,onUpdate:()=>setP(stateObj.p)})
-    gsap.to(titleSpans,{yPercent:90,opacity:0,duration:.35,overwrite:true})
-    gsap.to(rows,{y:32,opacity:0,duration:.3,overwrite:true})
-   }else if(!snappedFull){
-    stateObj.p=raw*2.4
-    setP(stateObj.p)
-   }
+   aturanTl.progress(self.progress)
+   sec.classList.toggle('is-closed',self.progress<.04)
   }
  })
 
- // Highlight row closest to viewport center as user reads/scrolls down
+ // ---- (B) 3 Stacked Rising Bands for Kontak over Sebelum Memesan ----
+ const kontakTl=gsap.timeline({paused:true})
+ // Exact Monument rising 3-band formula: all 3 colored strips peek up together from bottom & expand upward!
+ kontakTl
+  .fromTo(toko,{'--kscrim':0},{'--kscrim':.55,duration:2,ease:'power2.inOut'},0)
+  .fromTo(toko,{'--ky':'100%'},{'--ky':'0%',duration:2,ease:'power2.inOut'},0)
+  .fromTo(toko,{'--kb0':'300%'},{'--kb0':'0%',duration:2,ease:'power2.inOut'},0)
+  .fromTo(toko,{'--kb1':'200%'},{'--kb1':'0%',duration:2,ease:'power2.inOut'},0)
+  .fromTo(toko,{'--kb2':'100%'},{'--kb2':'0%',duration:2,ease:'power2.inOut'},0)
+  .fromTo(monInner,{scale:1,opacity:1},{scale:.9,opacity:.35,duration:2,ease:'power2.inOut'},0)
+
+ const kontakST=ScrollTrigger.create({
+  trigger:toko,
+  start:'top top',
+  end:()=>'+='+Math.round(innerHeight*.95),
+  scrub:true,
+  invalidateOnRefresh:true,
+  onUpdate:self=>{
+   kontakTl.progress(self.progress)
+   toko.classList.toggle('is-closed',self.progress<.04)
+  }
+ })
+
+ // Lenis-native auto-snap for BOTH Monument transitions (never fights Lenis!)
+ // Once scrolled past ~28% open, smoothly completes ALL THE WAY open to 100%!
+ let snapTimer=0,autoSnapping=false
+ const cancelSnap=()=>{clearTimeout(snapTimer);autoSnapping=false}
+ addEventListener('wheel',cancelSnap,{passive:true})
+ addEventListener('touchstart',cancelSnap,{passive:true})
+ function scheduleMonumentSnap(){
+  if(autoSnapping||lenis.isLocked)return
+  clearTimeout(snapTimer)
+  snapTimer=setTimeout(()=>{
+   if(autoSnapping||lenis.isLocked)return
+   for(const [st,threshold] of [[aturanST,.28],[kontakST,.26]]){
+    const p=st.progress
+    if(p>.03&&p<.97){
+     const targetY=p>=threshold?st.end:st.start
+     autoSnapping=true
+     lenis.scrollTo(targetY,{
+      duration:.68,force:true,
+      easing:t=>1-Math.pow(1-t,3),
+      onComplete:()=>{setTimeout(()=>{autoSnapping=false},100)}
+     })
+     return
+    }
+   }
+  },160)
+ }
+ lenis.on('scroll',scheduleMonumentSnap)
+ addEventListener('scroll',scheduleMonumentSnap,{passive:true})
+
  const observer=new IntersectionObserver(entries=>{
   entries.forEach(en=>en.target.classList.toggle('is-active',en.isIntersecting))
  },{rootMargin:'-32% 0px -32% 0px'})
  rows.forEach(r=>observer.observe(r))
 }
-initMonumentRules()
+initMonumentTransitions()
 
 // 12. NAVIGATION, HERO INTERACTIONS (Codex petal-touch + flight + journey preserved intact!)
 function goTo(target){
  if(!target||lenis.isLocked)return
- if(target===$('studio'))ensureStudio()
+ if(target===$('studio')||target===$('studio-stage')){ensureStudio();target=$('studio-stage')}
  if(target===tour||target===panel)ensureModel(index)
- lenis.scrollTo(target,{immediate:reduced.matches,duration:1.1,lock:true,force:true,userData:{navigation:true}})
+ let dest=target
+ // Jump straight to the fully-open settled frame for Monument reveal sections!
+ if(target===$('aturan-stage')&&!reduced.matches){
+  dest=target.getBoundingClientRect().top+window.scrollY+Math.round(innerHeight*1.02)
+ }else if(target===$('toko')&&!reduced.matches){
+  dest=target.getBoundingClientRect().top+window.scrollY+Math.round(innerHeight*.97)
+ }
+ lenis.scrollTo(dest,{immediate:reduced.matches,duration:1.1,lock:true,force:true,userData:{navigation:true}})
 }
 document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',ev=>{
  const target=document.querySelector(a.getAttribute('href'))
