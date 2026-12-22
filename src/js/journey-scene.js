@@ -1,11 +1,11 @@
 import * as T from 'three'
 
 // ---------------------------------------------------------------------------
-// Custom GLSL Shaders modeled after our REA decompilation of A Journey of Wonder:
-// 1. inkReveal (UU): true blank-to-bloom FBM noise-warped watercolor soak shader
-// 2. TurbulenceMaterial (_q): subtle organic watercolor paper wobble
-// 3. Tickets (rY / tY): 3D vertex paper-flex curl + champagne gold-foil glint
-// 4. Silk Ribbons (foresta): gentle 3D billowing ribbon wave + dovetail notch
+// Custom GLSL shaders for the interactive watercolor quiz backdrop:
+// 1. Blank-to-bloom FBM noise-warped watercolor soak reveal
+// 2. Subtle organic watercolor paper wobble
+// 3. 3D vertex paper-flex curl with warm gold-foil glint on transition tickets
+// 4. Gentle 3D billowing silk ribbon wave
 // ---------------------------------------------------------------------------
 
 const WC_VERT = `

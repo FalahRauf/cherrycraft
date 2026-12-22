@@ -1,20 +1,60 @@
-# SunnyRose Florist · Sepucuk Rasa
+# Florist Landing Page · Studio Buket Interaktif
 
-Buka index.html di Chrome atau Edge. Pilih Temukan buketmu untuk menjawab empat pertanyaan atau buka Koleksi langsung. Harga dan stok dikonfirmasi admin. WhatsApp membuka draf tanpa mengirim pesan. Lampirkan PNG studio secara manual.
+Landing page interaktif berbasis *frontend-only* untuk studi kasus **UMKM Florist / Buket** (data acuan sementara: **SunnyRose Florist**, Purwokerto Utara — menunggu konfirmasi resmi partner). Karya dikembangkan oleh **Tim Zhangg bebas katanya** (SMK Telkom Purwokerto, XI PPLG 2) untuk **Lomba VibeCoding Landing Page UMKM — Universitas Islam Indonesia (UII)**.
 
-## Sumber dan cakupan
+> Panduan AI & alur kerja tim: lihat [AGENTS.md](AGENTS.md), [docs/PRD.md](docs/PRD.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), dan [docs/VIBECODING_LOG.md](docs/VIBECODING_LOG.md).
 
-- [Profil toko](https://linktr.ee/sunnyrose.florist), [lokasi](https://share.google/j2diwQa1Up3wHyavK), admin 0823 1334 4190.
-- Foto dan harga acuan dari [Catalogue Of SunnyRose](https://drive.google.com/drive/folders/10Ma0W9PRNlMyuoJ_l6MiAJ1ONPWN9vQp?usp=share_link), halaman PDF 9, 19, 21 dihitung sejak sampul. Bright Aster, Blue Hydrangea, Snow Rose, Artificial Series F dan G, Snack Bouquet C dan D. Pastikan harga dan izin penggunaan foto sebelum publikasi.
-- Ketentuan berasal dari dua brosur yang diberikan dan halaman PDF 3 tentang pengiriman. Periode hampers tanpa tahun. Aturan DP khusus hampers dipisahkan dari buket.
-- Ikon mawar dan matahari adalah usulan desain. Model 3D, studio, lokasi dalam ilustrasi dan logika rekomendasi adalah visualisasi demo. Foto katalog menjadi acuan produk.
+## Fitur Utama
 
-## Pengembangan
+* **Opening 3D Mawar & Kupu-kupu** dalam 1 konteks WebGL dengan *reduced-motion* fallback.
+* **Quiz Rekomendasi 4 Langkah** (*Temukan buketmu*) dengan latar cat air 3D.
+* **Tur Katalog Buket 3D (.glb) + Foto Asli Inline** — pengganti katalog PDF Google Drive (tanpa popup modal).
+* **Studio Buket Interaktif** (*drag-and-drop*, kertas, pita, kartu ucapan, **Unduh PNG**, dan **draf WhatsApp terstruktur**).
+* **Panduan Pemesanan & Kontak Resmi** (aturan pesan, perawatan, tarif tambahan, lokasi Maps, Linktree, WhatsApp).
 
-Jalankan npm ci lalu npm run build untuk memperbarui bundle.js. Produk dan harga ada di app.js, pertanyaan di journey.js, adegan di journey-scene.js, panel custom di studio.js. Aturan tampilan terakhir ada di maison.css. Halaman mempertahankan pembaruan animasi Gemini, model Baku dan modul gerak dari referensi Dialed Coffee yang disediakan pengguna. Draf studio tersimpan selama sesi halaman.
+## Menjalankan Secara Lokal
 
-## Gerak dan versi seluler
+> **Penting:** Pemuatan model 3D (`.glb`) dan chunk `.min.js` **wajib** melalui server HTTP lokal (bukan membuka `index.html` langsung via `file://`).
 
-Studi REA [Blooms of Bengaluru](https://www.somyajain.com/blooms-of-bengaluru) menginspirasi komposisi floral, penanda bab dan galeri perangko. Rekaman lima tahap scroll ev_67967f34d4d9252e0afd1c1b4fd71d31a7e981d032c641302d76e5567953f689. Mawar pembuka adalah ilustrasi fotografis AI. Kupu-kupu dibuat di Baku dan dikemas melalui wings.json dan flight.js.
+```bash
+npm ci               # install dependency
+npm run build        # build bundle.js, chunk *.min.js, dan styles.css
+npm run publish      # salin hasil produksi ke folder dist/
+npx serve dist       # jalankan server HTTP lokal
+```
 
-Sertakan semua berkas .min.js saat memasang situs. Model, adegan cat air dan studio dimuat terpisah. Untuk hosting, aktifkan Brotli atau gzip. Hanya foto di koleksi yang menggambarkan produk katalog. Periksa ulang detail pemesanan dengan toko sebelum tayang.
+## Struktur Proyek
+
+```text
+cherrycraft/
+├── AGENTS.md           # Aturan main AI & tim (baca sebelum edit)
+├── docs/               # PRD, ARCHITECTURE, dan VIBECODING_LOG
+├── scripts/            # build.cjs, publish.cjs, wind-light.cjs
+├── src/
+│   ├── data/store.js   # Single source of truth data toko & katalog
+│   ├── js/             # Modul JS aplikasi, 3D, Studio, Quiz, motion
+│   └── styles/         # 8 lapisan CSS terurut -> digabung ke styles.css
+├── assets/             # Font + file lisensi, GLB, foto katalog, tekstur
+├── index.html          # Entry HTML (memuat styles.css & bundle.js)
+└── dist/               # Output build produksi untuk deploy Vercel
+```
+
+## Sumber Data & Status Verifikasi
+
+* Profil acuan: [Linktree SunnyRose](https://linktr.ee/sunnyrose.florist), [Google Maps](https://share.google/j2diwQa1Up3wHyavK), katalog PDF Google Drive (hal. 9, 19, 21).
+* Data harga, izin foto katalog, nomor WhatsApp order, dan aturan hampers sedang menunggu konfirmasi resmi pemilik sebelum publikasi final. Lihat tabel lengkap di [docs/PRD.md](docs/PRD.md).
+* Seluruh data toko dipusatkan di `src/data/store.js` agar mudah diverifikasi atau diganti ke florist cadangan tanpa mengubah struktur kode.
+
+## Lisensi & Atribusi
+
+| Komponen | Lisensi / Keterangan |
+|---|---|
+| `three` (`0.170.0`) | MIT License (`assets/three-license.txt`) |
+| `lenis` (`1.3.25`) | MIT License (`assets/lenis-license.txt`) |
+| `gsap` (`3.15.0`) | Standard GSAP License |
+| `Fraunces`, `Cormorant Garamond`, `DM Sans`, `Pinyon Script` | SIL Open Font License 1.1 (`assets/*-license.txt`) |
+| `assets/morning.webp` | Ilustrasi fotografis AI |
+| Model 3D `.glb` & Studio | Visualisasi demo interaktif; foto di katalog menjadi acuan produk |
+| `src/js/type-garden.js` | Adaptasi efek tipografi botanikal (*Type Garden* — Akshat Agarwal); cek lisensi akhir sebelum submit |
+
+Untuk hosting, gunakan Vercel (sudah dikonfigurasi di `vercel.json`) agar kompresi Brotli/gzip aktif otomatis.

@@ -1,4 +1,5 @@
-const fs=require('fs'),parts=require('./wind-geometry.json')
+const path=require('path')
+const fs=require('fs'),parts=require(path.resolve(__dirname,'../src/js/wind-geometry.json'))
 const p=[],f=[]
 for(const part of parts){const start=p.length;for(let t of part.f)f.push(t.map(i=>i+start));p.push(...part.p)}
 const n=p.length,W=576,buf=new Float32Array(W*W),x=new Float32Array(n),y=x.slice(),z=x.slice(),ao=x.slice()
@@ -32,4 +33,4 @@ for(let s=0;s<2*N;s++){
  }
 }
 const out=Buffer.from(ao.map((a,i)=>16*Math.round(15*a/N)+Math.round(15*key[i]/N)))
-fs.writeFileSync('wind-light.js','export default "'+out.toString('base64')+'"\n')
+fs.writeFileSync(path.resolve(__dirname,'../src/js/wind-light.js'),'export default "'+out.toString('base64')+'"\n')

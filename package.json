@@ -2,7 +2,8 @@
   "name": "sunnyrose-studio",
   "private": true,
   "scripts": {
-    "build": "node build.cjs"
+    "build": "node scripts/build.cjs",
+    "publish": "node scripts/publish.cjs"
   },
   "dependencies": {
     "gsap": "3.15.0",

@@ -17,8 +17,7 @@ function rank(answers) {
 }
 
 // ---------------------------------------------------------------------------
-// 33-frame procedural watercolor ink-mask sprite (ported directly from go/_o
-// in consent-vSfNvCFp.js so HTML headings & buttons organically ink-reveal!)
+// 33-frame procedural watercolor ink-mask sprite for organic HTML reveals
 // ---------------------------------------------------------------------------
 const INK_CACHE = new Map()
 function getInkSprite(sweep = false, ghost = 0) {
@@ -246,7 +245,7 @@ export function journey({ cover, gsap, reduced, finish }) {
     if (step === 0) {
       story.innerHTML = $('intro').innerHTML
       cover.classList.remove('entering')
-      story.querySelector('.look').onclick=()=>document.querySelector('header nav a[href="#koleksi"]').click()
+      story.querySelector('.look').onclick=()=>document.querySelector('header nav a[href="#showcase-tour"]').click()
       $('start-btn').onclick = () => {
         if (busy) return
         tone(523.25)

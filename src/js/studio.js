@@ -1,4 +1,5 @@
 import assets from './pieces.js'
+import {STORE} from '../data/store.js'
 const $=id=>document.getElementById(id)
 const canvas=$('art'),ctx=canvas.getContext('2d'),N=canvas.width
 const names=['Aster Pink','Hortensia','Gerbera','Mawar Merah','Mawar Putih','Pompon','Snack Biru','Snack Mix']
@@ -261,7 +262,7 @@ export function createStudio({presets}){
   const note=$('note').value
   $('length').textContent=note.length+'/160'
   const lines=[
-   'Halo SunnyRose Florist! Boleh cek stok & harga rancangan custom ini?',
+   'Halo '+STORE.brandName+'! Boleh cek stok & harga rancangan custom ini?',
    'Inspirasi: '+presets[active][0],
    'Isi ('+list().length+'): '+details(),
    'Kertas: '+paperLabel(),
@@ -269,7 +270,7 @@ export function createStudio({presets}){
    note?'Ucapan: '+note:''
   ].filter(Boolean)
   $('wa').setAttribute('aria-disabled',!list().length)
-  if(list().length)$('wa').href='https://wa.me/6282313344190?text='+encodeURIComponent(lines.join('\n'))
+  if(list().length)$('wa').href=STORE.whatsappUrl(lines.join('\n'))
   else $('wa').removeAttribute('href')
  }
  $('note').oninput=message
@@ -441,7 +442,7 @@ export function createStudio({presets}){
  $('save').onclick=()=>{
   const cv=document.createElement('canvas');cv.width=N;cv.height=1610
   const c=cv.getContext('2d');c.fillStyle='#fff4ee';c.fillRect(0,0,N,cv.height);c.textAlign='center';c.fillStyle='#53172c'
-  c.font='56px F';c.fillText('SunnyRose Florist',550,95)
+  c.font='56px F';c.fillText(STORE.brandName,550,95)
   const art=document.createElement('canvas');art.width=art.height=N;paint(art.getContext('2d'),false);c.drawImage(art,55,97,990,990)
   c.font='28px D';c.fillText('Kertas: '+paperLabel()+'   •   Pita: '+tieLabel(),550,1115)
   function lines(text,y,step){
@@ -451,7 +452,7 @@ export function createStudio({presets}){
   }
   c.font='25px D';lines(details(),1170,35)
   c.font='italic 34px F';lines($('note').value.replace(/\s+/g,' '),1310,44)
-  const a=document.createElement('a');a.download='SunnyRose-rancanganku.png';a.href=cv.toDataURL();a.click()
+  const a=document.createElement('a');a.download=STORE.shortName+'-rancanganku.png';a.href=cv.toDataURL();a.click()
   tell('PNG tersimpan. Lampirkan saat chat admin.')
  }
  ready.then(()=>{loaded=true;sync()})

@@ -5,11 +5,11 @@ import {gsap} from 'gsap'
 import {ScrollTrigger} from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
 import {loadPart} from './load.js'
-import {flight} from './flight.js'
 import {petalTouch} from './petal-touch.js'
 import {journey} from './journey.js'
-import {textTransition,wipe,installSnap} from './dialed-motion.js'
+import {textTransition,wipe,installSnap} from './motion.js'
 import {attachTypeGarden} from './type-garden.js'
+import {STORE} from '../data/store.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -17,42 +17,17 @@ const $=id=>document.getElementById(id), model=$('model'), panel=$('showcase'), 
 const pi=Math.PI, clamp=(x,a=0,b=1)=>Math.max(a,Math.min(b,x)), lerp=(a,b,t)=>a+(b-a)*t
 const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 
-// 1. CATALOG DATA (Artifisial first -> all 7 bouquets in continuous scroll tour!)
-const presets=[
- ['Bright Aster',0,0,0,'sunny-0',80000],
- ['Blue Hydrangea',0,1,1,'sunny-1',70000],
- ['Artifisial F',2,2,2,'sunny-2',135000],
- ['Snack D',1,1,1,'sunny-3',55000],
- ['Snack C',1,3,3,'sunny-4',35000],
- ['Artifisial G',2,4,1,'sunny-5',200000],
- ['Snow Rose',0,5,4,'sunny-6',70000]
-]
-const defaultOrder=[2,5,0,1,6,3,4]
+// 1. CATALOG DATA (sourced from src/data/store.js)
+const presets=STORE.presets
+const defaultOrder=STORE.defaultOrder
 const order=[...defaultOrder]
-const kinds=['Bunga segar','Buket camilan','Bunga artifisial']
-const copy=[
- 'Aster merah muda segar berpadu foil holografik berkilau dengan pita kotak kuning yang ceria.',
- 'Hortensia biru lembut berpadu gerbera warna-warni dalam balutan kertas kraft dan pita biru muda.',
- 'Rangkaian bunga artifisial merah muda awet dalam balutan kertas Korea bertingkat dan pita kotak merah.',
- 'Aneka camilan bernuansa biru disusun rapi dengan kertas kraft berserat, koran vintage, dan pita satin biru.',
- 'Camilan warna-warni favorit dalam balutan kertas merah marun satin mengilap dan pita champagne emas.',
- 'Rangkaian bunga artifisial putih-krem elegan berbingkai lis emas, organza biru es, dan pita satin.',
- 'Mawar putih segar beraksen hijau lembut dengan balutan kertas putih salju dan pita kotak hijau.'
-]
-const shortDesc=[
- 'Aster pink · foil holo',
- 'Hortensia biru · kertas kraft',
- 'Artifisial pink · pita kotak',
- 'Camilan biru · kertas kraft',
- 'Camilan mix · marun satin',
- 'Artifisial putih · lis emas',
- 'Mawar putih · pita hijau'
-]
+const kinds=STORE.kinds
+const copy=STORE.descriptions
+const shortDesc=STORE.shortDescriptions
 const money=i=>'Rp'+presets[i][5].toLocaleString('id-ID')
 const gradient=i=>'radial-gradient(ellipse at 56% 48%, '+['#f7d9d0','#d8e6ef','#fae6df','#c7deeb','#f5d7c4','#e4edf4','#e5ece4'][i]+'cc,#fff8eef2 66%,#fff5e6d8),url(assets/fields.webp)'
 
-// Curated Type Garden botanical palettes tuned to SunnyRose sections & each bouquet
-const TG_HERO={rose:'#c43a59',stem:'#58724b',line:'#ffe6ea',vein:'#fcf0df'}
+// Curated botanical typography palettes tuned to page sections & each bouquet
 const TG_STUDIO={rose:'#c43a5c',stem:'#59744d',line:'#ffe7ee',vein:'#fff9f2'}
 const TG_ATURAN={rose:'#f27289',stem:'#cbb589',line:'#fff3dc',vein:'#601a2d'}
 const TG_KONTAK=[
@@ -69,7 +44,7 @@ const TG_BOUQUET=[
  {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 5 Artifisial G
  {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 6 Snow Rose
 ]
-let heroGarden=null,headlineGarden=null,studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null,introRevealed=false
+let headlineGarden=null,studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null
 
 // 2. CASA MOMO ROLLING SPLIT-CHARACTER NAVBAR DECORATOR + INTRO CURTAIN
 function applyRollingText(el){
@@ -88,7 +63,7 @@ document.querySelectorAll('[data-roll]').forEach(applyRollingText)
 document.querySelectorAll('[data-roll-btn] > span').forEach(applyRollingText)
 
 import {openRose} from './split.js'
-openRose(reduced,()=>{introRevealed=true})
+openRose(reduced,()=>{})
 
 // 3. LENIS SMOOTH SCROLL + HERO AUTO-SCROLL SNAP (#snap)
 const lenis=new Lenis({infinite:false,lerp:.1,smoothWheel:!reduced.matches,touchMultiplier:2,syncTouch:!reduced.matches})
@@ -416,7 +391,7 @@ function updatePhotoFrame(i=index,animateSwap=false){
  const name=presets[i][0], src='assets/'+presets[i][4]+'.jpg'
  $('photo-title').textContent=name
  $('photo-price').textContent=kinds[presets[i][1]]+' · '+money(i)
- $('photo-wa').href='https://wa.me/6282313344190?text='+encodeURIComponent('Halo SunnyRose Florist, saya tertarik dengan '+name+' ('+kinds[presets[i][1]]+', harga katalog '+money(i)+'). Boleh cek ketersediaan dan total biayanya?')
+ $('photo-wa').href=STORE.whatsappUrl('Halo '+STORE.brandName+', saya tertarik dengan '+name+' ('+kinds[presets[i][1]]+', harga katalog '+money(i)+'). Boleh cek ketersediaan dan total biayanya?')
  if(animateSwap&&!reduced.matches){
   gsap.to(photoImg,{opacity:0,scale:1.06,duration:.2,onComplete:()=>{
    photoImg.src=src;photoImg.alt='Foto asli '+name
@@ -904,7 +879,6 @@ header.addEventListener('click',e=>{if(e.target.closest('a'))closeMenu()})
 addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()})
 
 const cover=document.querySelector('.cover')
-flight(cover,reduced)
 petalTouch(cover,reduced)
  journey({cover,reduced,gsap,finish(ids,moment){
  const rest=defaultOrder.filter(id=>!ids.includes(id))
@@ -926,19 +900,7 @@ panel.style.backgroundImage=gradient(index)
 headline(true)
 decorate(0,0,0)
 
-// 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Hero, Pilihan, Studio)
-function bindHeroGarden(){
- const h1=$('story')?.querySelector('.intro-head h1')
- if(!h1||h1.classList.contains('tg-host'))return
- heroGarden?.destroy()
- heroGarden=attachTypeGarden({host:h1,textEl:h1,palette:TG_HERO,mode:'manual',density:.58,reach:.72,allowDown:false,stride:2,seed:19,reduced})
- if(introRevealed){
-  gsap.delayedCall(reduced.matches?0:.42,()=>heroGarden?.sprout())
- }
-}
-bindHeroGarden()
-new MutationObserver(()=>bindHeroGarden()).observe($('story'),{childList:true,subtree:true})
-
+// 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Pilihan, Studio)
 const headlineSlot=document.querySelector('.tg-headline-slot')
 if(headlineSlot){
  headlineGarden=attachTypeGarden({host:headlineSlot,textEl:$('headline'),palette:TG_BOUQUET[index],mode:'manual',density:.64,reach:.72,allowDown:false,seed:101+index*37,reduced})
@@ -957,7 +919,7 @@ if(studioH2){
 }
 
 document.fonts?.ready.then(()=>{
- ;[heroGarden,headlineGarden,studioGarden,monGarden,...monRowGardens,...kontakGardens].forEach(g=>g?.refresh())
+ ;[headlineGarden,studioGarden,monGarden,...monRowGardens,...kontakGardens].forEach(g=>g?.refresh())
 })
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))

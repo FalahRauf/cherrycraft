@@ -107,9 +107,3 @@ export function createButterflyRig(cover,reduced){
 
  return {root,update,getScreenPos:()=>({x:screenX,y:screenY,r:hitRadius})}
 }
-
-// Backwards-compatible no-op export (butterfly is now mounted inside petalTouch's single WebGL context).
-export function flight(){
- const oldCanvas=document.getElementById('wings')
- if(oldCanvas)oldCanvas.style.display='none'
-}
