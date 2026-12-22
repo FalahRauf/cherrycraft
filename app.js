@@ -97,37 +97,60 @@ gsap.ticker.add(t=>lenis.raf(t*1000))
 gsap.ticker.lagSmoothing(500,33)
 const snap=reduced.matches?null:installSnap($('snap'),lenis)
 
-// 4. THREE.JS PHOTOREALISTIC PBR ENGINE (MengTo Retina + Softbox + Translucency)
-let renderer,index=order[0],slide=0,photoOpen=false
+// 4. THREE.JS PHOTOREALISTIC PBR ENGINE (Lazy GPU context + VRAM-safe + self-healing recovery)
+let renderer=null,rendererLost=false,index=order[0],slide=0,photoOpen=false
 const stage=new T.Scene()
 const camera=new T.PerspectiveCamera(27,1,.1,60)
 camera.position.set(0,0.08,16.8)
 camera.lookAt(0,0,0)
 
-try{
- renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'default'})
- renderer.toneMapping=T.ACESFilmicToneMapping
- renderer.toneMappingExposure=1.02
- renderer.outputColorSpace=T.SRGBColorSpace
- renderer.shadowMap.enabled=true
- renderer.shadowMap.type=T.PCFSoftShadowMap
- model.append(renderer.domElement)
- renderer.domElement.addEventListener('webglcontextlost',e=>{
-  e.preventDefault()
-  needsRender=false
-  if(bouquetCache.size===0){panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'}
- },false)
- renderer.domElement.addEventListener('webglcontextrestored',()=>{
-  stage.environment=null
-  prepareSoftbox()
-  panel.classList.remove('no-model')
-  model.style.display=''
-  needsRender=true
- },false)
-}catch{model.innerHTML='<img alt="Contoh produk, tampilan 3D tidak tersedia">'}
+function initModelRenderer(){
+ if(renderer&&!rendererLost)return true
+ if(renderer){
+  try{renderer.domElement.remove();renderer.dispose()}catch{}
+  renderer=null
+ }
+ try{
+  renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'default'})
+  renderer.toneMapping=T.ACESFilmicToneMapping
+  renderer.toneMappingExposure=1.02
+  renderer.outputColorSpace=T.SRGBColorSpace
+  renderer.shadowMap.enabled=true
+  renderer.shadowMap.type=T.PCFSoftShadowMap
+  rendererLost=false
+  model.replaceChildren(renderer.domElement)
+  renderer.domElement.addEventListener('webglcontextlost',e=>{
+   e.preventDefault()
+   rendererLost=true
+   needsRender=false
+   renderer.domElement.style.display='none'
+   panel.classList.add('no-model')
+   $('actual').src='assets/'+presets[index][4]+'.jpg'
+  },false)
+  renderer.domElement.addEventListener('webglcontextrestored',()=>{
+   rendererLost=false
+   stage.environment=null
+   prepareSoftbox()
+   renderer.domElement.style.display=''
+   panel.classList.remove('no-model')
+   model.style.display=''
+   resizeView()
+   needsRender=true
+  },false)
+  resizeView()
+  return true
+ }catch{
+  renderer=null
+  model.replaceChildren()
+  model.style.display='none'
+  panel.classList.add('no-model')
+  $('actual').src='assets/'+presets[index][4]+'.jpg'
+  return false
+ }
+}
 
 function prepareSoftbox(){
- if(!renderer||stage.environment)return
+ if(!renderer||rendererLost||stage.environment)return
  try{
   const pmrem=new T.PMREMGenerator(renderer)
   const room=new RoomEnvironment()
@@ -143,7 +166,7 @@ function prepareSoftbox(){
 // 3-point softbox lighting rig tightly fitted to bouquet bounds
 stage.add(new T.HemisphereLight(0xfff9f3,0xd2b8c3,.54))
 const keyLight=new T.DirectionalLight(0xffeed9,2.35)
-const shadowRes=innerWidth<800?768:1024
+const shadowRes=innerWidth<800?512:768
 keyLight.castShadow=true
 keyLight.shadow.mapSize.set(shadowRes,shadowRes)
 keyLight.shadow.camera.near=1.5
@@ -261,8 +284,9 @@ function preloadNeighbors(){
  })
 }
 function ensureModel(targetIndex=index,attempt=0){
- prepareSoftbox()
  requested=true
+ if(!initModelRenderer())return
+ prepareSoftbox()
  loadBouquet(targetIndex).then(()=>preloadNeighbors()).catch(()=>{
   if(attempt<2){
    setTimeout(()=>{if(requested)ensureModel(targetIndex,attempt+1)},700*(attempt+1))
@@ -274,13 +298,13 @@ function ensureModel(targetIndex=index,attempt=0){
  })
 }
 function syncVisibleModel(){
- if(!renderer){model.firstChild.src='assets/'+presets[index][4]+'.jpg';return}
+ if(!renderer||rendererLost){$('actual').src='assets/'+presets[index][4]+'.jpg';return}
  for(const [i,root] of bouquetCache.entries())root.visible=i===index
  needsRender=true
 }
 
 // 5. RESPONSIVE VIEWPORT & CENTERED 3D STAGE SIZING
-const pixelRatio=()=>Math.min(innerWidth<800?1.75:2,devicePixelRatio||1)
+const pixelRatio=()=>Math.min(innerWidth<800?1.5:1.75,devicePixelRatio||1)
 function resizeView(){
  const w=panel.clientWidth||innerWidth,h=panel.clientHeight||innerHeight
  renderer?.setPixelRatio(pixelRatio())
@@ -622,7 +646,7 @@ function frame(now){
  model.style.opacity=reduced.matches?1:clamp(enterRaw*1.45)
 
  const renderKey=[index,posX,posY,rotX,rotY,rotZ,w,h].map(v=>v.toFixed(4)).join('/')
- if((needsRender||renderKey!==lastRenderKey)&&renderer&&requested&&bouquetCache.has(index)){
+ if((needsRender||renderKey!==lastRenderKey)&&renderer&&!rendererLost&&requested&&bouquetCache.has(index)){
   stage.updateMatrixWorld(true)
   bouquetRig.getWorldPosition(worldCenter)
   keyLight.target.position.copy(worldCenter)
@@ -937,9 +961,13 @@ document.fonts?.ready.then(()=>{
 })
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))
-function warmAfterOpening(){
- if(requested)return
- if(!introRevealed){setTimeout(warmAfterOpening,300);return}
- ;(window.requestIdleCallback||(fn=>setTimeout(fn,750)))(()=>{if(!requested)ensureModel(index)})
-}
-setTimeout(warmAfterOpening,2400)
+// Lazily allocate the bouquet WebGL context only once the user scrolls into Pilihan SunnyRose (keeps initial Hero load to 1 WebGL context!).
+new IntersectionObserver(([entry])=>{
+ if(entry.isIntersecting&&(!requested||!renderer||rendererLost))ensureModel(index)
+},{rootMargin:'0px 0px -10px 0px'}).observe(tour)
+addEventListener('focus',()=>{
+ if(requested&&(!renderer||rendererLost)){
+  const r=tour.getBoundingClientRect()
+  if(r.top<innerHeight*1.2&&r.bottom>-innerHeight*.2)ensureModel(index)
+ }
+})

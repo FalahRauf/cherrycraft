@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {flower} from './wind-shape.js'
 import light from './wind-light.js'
+import {createButterflyRig} from './flight.js'
 
 // One repeatable surface for all petals. The long grain follows the growth axis.
 function cuticle(){
@@ -36,13 +37,11 @@ function cuticle(){
 
 export function petalTouch(cover,reduced){
  const dawn=cover.querySelector('.dawn')
+ const oldWings=document.getElementById('wings')
+ if(oldWings)oldWings.style.display='none'
  if(!dawn || navigator.connection?.saveData)return
- let renderer
- try{renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power'})}catch{return}
- let contextLost=false
- const canvas=renderer.domElement, scene=new T.Scene()
- canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();contextLost=true;if(frame){cancelAnimationFrame(frame);frame=0}},false)
- canvas.addEventListener('webglcontextrestored',()=>{contextLost=false;fit();wake()},false)
+ let renderer,canvas,contextLost=false
+ const scene=new T.Scene()
  const camera=new T.OrthographicCamera(-1,1,1,-1,.1,20)
  camera.position.z=5
  const positions=[],attrs=[],indices=[],ao=atob(light),anchors=[]
@@ -153,12 +152,10 @@ export function petalTouch(cover,reduced){
  })
  const rose=new T.Mesh(geo,mat)
  scene.add(rose)
+ const butterfly=createButterflyRig(cover,reduced)
+ scene.add(butterfly.root)
  const phone=matchMedia('(max-width:760px) and (orientation:portrait)')
  const anchor=new T.Vector3(),perch=new T.Vector3()
- const wings=document.getElementById('wings')
- canvas.setAttribute('aria-hidden','true')
- canvas.style.cssText='position:absolute;pointer-events:none;left:0;top:0;width:100%;height:100%'
- dawn.append(canvas)
  const style=document.createElement('style')
  style.textContent=`
  .cover[data-scene="0"] .dawn.wind{background:#fff1df}
@@ -166,31 +163,61 @@ export function petalTouch(cover,reduced){
  @media(max-width:760px) and (orientation:portrait){.cover[data-scene="0"] .dawn.wind:before{background-image:url(assets/morning-small.webp);background-position:70% center}}
  .cover:not([data-scene="0"]) .wind canvas{display:none}`
  document.head.append(style)
- let size,cx,cy,phoneRatio=1.5,slowFrames=0
+ let size=200,cx=0,cy=0,viewW=1,viewH=1,isPortrait=false,phoneRatio=1.5,slowFrames=0,retryTimer=0
+ function mountRenderer(){
+  if(renderer&&!contextLost)return true
+  if(canvas){canvas.remove();canvas=null}
+  if(renderer){try{renderer.dispose()}catch{} renderer=null}
+  try{
+   renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:'default'})
+  }catch{
+   dawn.classList.remove('wind')
+   return false
+  }
+  contextLost=false
+  canvas=renderer.domElement
+  canvas.setAttribute('aria-hidden','true')
+  canvas.style.cssText='position:absolute;pointer-events:none;left:0;top:0;width:100%;height:100%'
+  canvas.addEventListener('webglcontextlost',e=>{
+   e.preventDefault()
+   contextLost=true
+   if(frame){cancelAnimationFrame(frame);frame=0}
+   canvas.style.display='none'
+   dawn.classList.remove('wind')
+   clearTimeout(retryTimer)
+   retryTimer=setTimeout(()=>{if(contextLost&&visible&&!document.hidden){if(mountRenderer()){fit();wake()}}},2600)
+  },false)
+  canvas.addEventListener('webglcontextrestored',()=>{
+   clearTimeout(retryTimer)
+   contextLost=false
+   canvas.style.display=''
+   fit();wake()
+  },false)
+  dawn.append(canvas)
+  return true
+ }
  function fit(){
   const w=dawn.clientWidth,h=dawn.clientHeight
-  const portrait=h>w
-  size=portrait?Math.min(w*.409,h*(h<660?.198:.224)):Math.min(w*.195,h*.334)
-  cx=w*(portrait?.553:.529);cy=h*(portrait?.507:.524)
+  if(!w||!h||!renderer||!canvas)return
+  viewW=w;viewH=h;isPortrait=h>w
+  size=isPortrait?Math.min(w*.409,h*(h<660?.198:.224)):Math.min(w*.195,h*.334)
+  cx=w*(isPortrait?.553:.529);cy=h*(isPortrait?.507:.524)
   anchor.fromBufferAttribute(geo.attributes.position,anchors[phone.matches?32:30])
-  Object.assign(camera,{right:(w-cx)/size,bottom:(cy-h)/size})
-  const top=Math.max(0,Math.floor(cy-size*1.75))
-  const left=Math.max(0,Math.floor(cx-size*1.88))
-  camera.left=(left-cx)/size
-  camera.top=(cy-top)/size
+  camera.left=-cx/size
+  camera.right=(w-cx)/size
+  camera.top=cy/size
+  camera.bottom=(cy-h)/size
   camera.updateProjectionMatrix()
-  canvas.style.cssText='position:absolute;pointer-events:none;left:'+left+'px;top:'+top+'px;width:'+(w-left)+'px;height:'+(h-top)+'px'
-  renderer.setPixelRatio(Math.min(devicePixelRatio,phone.matches?phoneRatio:1,Math.sqrt(1250000/((w-left)*(h-top)))))
-  renderer.setSize(w-left,h-top,false)
+  canvas.style.cssText='position:absolute;pointer-events:none;left:0;top:0;width:'+w+'px;height:'+h+'px'
+  renderer.setPixelRatio(Math.min(devicePixelRatio,phone.matches?phoneRatio:1.25,Math.sqrt(1250000/(w*h))))
+  renderer.setSize(w,h,false)
  }
- let frame=0,prev=0,lastDraw=0,visible=true,clock=0,lastMove=0
+ let frame=0,prev=0,visible=true,clock=0,lastMove=0,rectCache=null,rectAt=0
  const velocity=new T.Vector2(),wind=new T.Vector2(),target=new T.Vector2(),point=new T.Vector2()
  function tick(now){
   frame=0
-  if(!visible||document.hidden||contextLost||cover.dataset.scene!=='0')return
+  if(!visible||document.hidden||contextLost||!renderer||cover.dataset.scene!=='0')return
   if(!reduced.matches)frame=requestAnimationFrame(tick)
-  // Simulate every frame so the perched butterfly glides smoothly; only the rose redraw is throttled.
-  const drawDue=reduced.matches||now-lastDraw>=(wind.length()>.08&&!phone.matches?15:31)
   const elapsed=prev?now-prev:16
   if(phone.matches && phoneRatio>1 && !reduced.matches && prev && elapsed<1000){
    slowFrames=Math.max(0,slowFrames+Math.min(elapsed-48,110))
@@ -208,14 +235,17 @@ export function petalTouch(cover,reduced){
   rose.rotation.set(-.52+.03*Math.cos(clock*1.28)-.1*wind.y,-.35+sway*.85,-.35-sway*.62)
   rose.position.set(sway-.04,-.04+.022*Math.sin(clock*1.66)+wind.y*.085,0)
   rose.updateMatrixWorld()
-  if(drawDue){lastDraw=now;try{renderer.render(scene,camera)}catch{return}}
   perch.copy(anchor).applyMatrix4(rose.matrixWorld)
-  wings.style.left='0'
-  wings.style.top='0'
-  wings.style.translate='calc('+ (cx+size*perch.x)+'px - 50%) calc('+ (cy-size*perch.y)+'px - 50%)'
+  if(!rectCache||now-rectAt>400){rectCache=dawn.getBoundingClientRect();rectAt=now}
+  butterfly.update(now,dt,perch,{w:viewW,h:viewH,cx,cy,size,portrait:isPortrait,rect:rectCache})
+  try{renderer.render(scene,camera)}catch{return}
   dawn.classList.add('wind')
  }
- function wake(){if(!frame)frame=requestAnimationFrame(tick)}
+ function wake(){
+  if(!visible||document.hidden||cover.dataset.scene!=='0')return
+  if(!renderer||contextLost){if(!mountRenderer())return;fit()}
+  if(!frame){prev=0;frame=requestAnimationFrame(tick)}
+ }
  function brush(e){
   if(!visible||reduced.matches||cover.dataset.scene!=='0')return
   const rect=dawn.getBoundingClientRect()
@@ -227,11 +257,13 @@ export function petalTouch(cover,reduced){
   point.set(x,y);lastMove=now
  }
  for(const e of ['pointermove','pointerdown'])cover.addEventListener(e,brush,{passive:true})
- const resize=new ResizeObserver(()=>{fit();wake()})
+ const resize=new ResizeObserver(()=>{rectCache=null;fit();wake()})
  resize.observe(dawn)
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;wake()}).observe(cover)
  new MutationObserver(wake).observe(cover,{attributes:true,attributeFilter:['data-scene']})
  reduced.addEventListener('change',wake)
  document.addEventListener('visibilitychange',wake)
- fit();wake()
+ addEventListener('focus',()=>{if((!renderer||contextLost)&&visible)wake()})
+ if(mountRenderer()){fit();wake()}
+ else{retryTimer=setTimeout(()=>{if(visible)wake()},2000)}
 }

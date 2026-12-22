@@ -5,6 +5,7 @@
    ========================================================================== */
 
 /* 1. CASA MOMO INTRO ENTRANCE */
+#wings{display:none!important}
 #casa-intro{position:fixed;inset:0;z-index:60;pointer-events:none;display:grid;place-items:center;overflow:hidden}
 #casa-intro.done{display:none}
 #casa-intro .casa-mask-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
