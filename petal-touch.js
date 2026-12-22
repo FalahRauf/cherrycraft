@@ -48,7 +48,7 @@ export function petalTouch(cover, reduced) {
   const layers = petals.map(([x,y,u,v,d],index) => {
     const outline = new Path2D(d)
     const length = Math.hypot(u-x,v-y)
-    return {x,y,nx:(u-x)/length,ny:(v-y)/length,outline,index}
+    return {x,y,nx:(u-x)/length,ny:(v-y)/length,length,outline,index}
   }).reverse()
   let image, pending, moving, raf, last
   const active = new Set()
@@ -72,25 +72,45 @@ export function petalTouch(cover, reduced) {
   }
   function animate(now){
     if (!enabled()) return reset()
-    const dt = Math.min(.034, (now-last)/1000)
+    const dt = Math.max(0,Math.min(.064, (now-last)/1000))
     last = now
     for (const layer of active) {
-      const goal = layer === moving && now < layer.pressed ? 1 : 0
-      layer.speed += (240*(goal-layer.amount) - 21*layer.speed)*dt
-      layer.amount += layer.speed*dt
-      if (!goal && Math.abs(layer.amount)<.003 && Math.abs(layer.speed)<.05) release(layer)
+      const held = now < layer.pressed
+      // Even a brief brush imparts momentum. Short petals recover sooner.
+      const omega = (held ? 19 : 12) * layer.stiffness
+      const decay = held ? 1.7 : 1.36
+      const steps = Math.max(1,Math.ceil(dt*120)), step = dt/steps
+      for(let i=0;i<steps;i++){
+        layer.speed += (omega*omega*((held ? layer.target : 0)-layer.amount) - decay*omega*layer.speed)*step
+        layer.amount += layer.speed*step
+      }
+      if (!held && Math.abs(layer.amount)<.004 && Math.abs(layer.speed)<.07) release(layer)
       else draw(layer)
     }
     raf = active.size ? requestAnimationFrame(animate) : 0
   }
 
-  function draw({x,y,nx,ny,outline,box,canvas,direction,amount}){
+  // Feather the silhouette once per contact, rather than blurring the flower each frame.
+  function cutout({canvas,box,outline}){
+    const sprite = canvas.sprite ||= document.createElement('canvas')
+    sprite.width = canvas.width
+    sprite.height = canvas.height
+    const c = sprite.getContext('2d')
+    c.translate(-box.x,-box.y)
+    c.filter = 'blur(3px)'
+    c.fill(outline)
+    c.filter = 'none'
+    c.globalCompositeOperation = 'source-in'
+    c.drawImage(image,-640,-40,1672,941)
+  }
+
+  function draw({x,y,nx,ny,length,outline,box,canvas,amount,index}){
     const ctx = canvas.getContext('2d')
     ctx.setTransform(1,0,0,1,-box.x,-box.y)
     ctx.clearRect(box.x,box.y,canvas.width,canvas.height)
     ctx.save()
     ctx.clip(outline)
-    const shade = ctx.createLinearGradient(x,y,x+nx*80,y+ny*80)
+    const shade = ctx.createLinearGradient(x,y,x+nx*length,y+ny*length)
     shade.addColorStop(0,'rgba(88,12,16,0)')
     shade.addColorStop(1,'rgba(104,24,20,' + Math.abs(amount)*.16 + ')')
     ctx.fillStyle = shade
@@ -98,18 +118,28 @@ export function petalTouch(cover, reduced) {
     ctx.restore()
 
     // The hinge line stays still. The outer lip swings across it and catches light.
-    const bend = direction*amount*.082
-    const dx = -ny*bend + nx*.022*amount
-    const dy = nx*bend + ny*.022*amount
+    const lip = [14,20,21,22,23].includes(index)
+    const bend = amount*Math.min(.21,(lip ? 16 : 23)/length)
+    const lift = Math.abs(bend)*.29
+    const dx = -ny*bend + nx*lift
+    const dy = nx*bend + ny*lift
     ctx.save()
     ctx.translate(x,y)
     ctx.transform(1+nx*dx,nx*dy,ny*dx,1+ny*dy,0,0)
     ctx.translate(-x,-y)
-    ctx.clip(outline)
-    ctx.drawImage(image,-640,-40,1672,941)
-    ctx.fillStyle = 'rgba(255,222,178,' + Math.abs(amount)*.045 + ')'
+    ctx.drawImage(canvas.sprite,box.x,box.y)
+    ctx.globalCompositeOperation = 'source-atop'
+    ctx.fillStyle = 'rgba(255,222,178,' + Math.abs(amount)*.055 + ')'
     ctx.fillRect(box.x,box.y,canvas.width,canvas.height)
     ctx.restore()
+    // Hide the cut at the base where it meets the adjacent folds.
+    const fade = ctx.createLinearGradient(x,y,x+nx*length,y+ny*length)
+    fade.addColorStop(0,'transparent')
+    fade.addColorStop(.54,'black')
+    ctx.globalCompositeOperation = 'destination-in'
+    ctx.fillStyle = fade
+    ctx.fillRect(box.x,box.y,canvas.width,canvas.height)
+    ctx.globalCompositeOperation = 'source-over'
   }
 
   function prepare(){
@@ -140,14 +170,17 @@ export function petalTouch(cover, reduced) {
     if (!hit) return
     prepare()
     if (!image.complete || !image.naturalWidth) { pending=event; return }
+    const lateral = event.movementY*hit.nx-event.movementX*hit.ny
+    const sign = Math.sign(lateral) || (hit.nx<0 ? -1 : 1)
     if (hit !== moving) {
       moving = hit
       if (!active.has(hit)) {
-        if (active.size >= 3) release(active.values().next().value)
+        if (active.size >= 6) release([...active].sort((a,b)=>a.pressed-b.pressed)[0])
         hit.canvas = pool.pop() || document.createElement('canvas')
         hit.canvas.setAttribute('aria-hidden','true')
         hit.amount = 0
-        hit.speed = 6
+        hit.speed = sign*7
+        hit.stiffness = Math.max(.88, Math.min(1.14, 1.3-hit.length*.002))
         active.add(hit)
       }
       const canvas = hit.canvas
@@ -157,17 +190,19 @@ export function petalTouch(cover, reduced) {
       const box = hit.box = {x:Math.min(...xs)-44,y:Math.min(...ys)-44}
       canvas.width = Math.max(...xs)-box.x+44
       canvas.height = Math.max(...ys)-box.y+44
+      cutout(hit)
       canvas.style.width = canvas.width*sx+'px'
       canvas.style.height = canvas.height*sy+'px'
       canvas.style.transform = 'translate3d('+(left+box.x*sx)+'px,'+(top+box.y*sy)+'px,0)'
-      hit.direction = Math.sign(event.movementY*hit.nx-event.movementX*hit.ny) || (hit.nx<0 ? -1 : 1)
+      hit.target = sign
       canvas.dataset.petal = hit.index
       if (!raf) {
         last = performance.now()
         raf = requestAnimationFrame(animate)
       }
     }
-    hit.pressed = performance.now() + (event.type==='pointerdown' ? 270 : 140)
+    if (Math.abs(lateral)>1.2) hit.target = sign
+    hit.pressed = performance.now() + (event.type==='pointerdown' ? 270 : 165)
   }
   for (const type of ['pointermove','pointerdown']) cover.addEventListener(type,touch,{passive:true})
   prepare()
