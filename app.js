@@ -12,85 +12,71 @@ const scene=new T.Scene(), camera=new T.OrthographicCamera(-4,4,4,-4,.1,60)
 camera.position.z=15
 try{
  renderer=new T.WebGLRenderer({alpha:true,antialias:true,preserveDrawingBuffer:true})
+ renderer.toneMapping=T.ACESFilmicToneMapping
+ renderer.toneMappingExposure=1.06
+ renderer.outputColorSpace=T.SRGBColorSpace
  model.append(renderer.domElement)
 }catch{model.innerHTML='<img alt="Contoh produk, tampilan 3D tidak tersedia">'}
-scene.add(new T.HemisphereLight(0xfffaff,0xffd8e0,1.56))
-for(const [x,y,z,p] of [[-5,8,6,2],[4,3,-4,2.1]]){
- const light=new T.DirectionalLight(0xfff8ef,p);light.position.set(x,y,z);scene.add(light)
-}
 import {loadPart} from './load.js'
 import {flight} from './flight.js'
 import {petalTouch} from './petal-touch.js'
-import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
-const meshes=[],loaded=new Set()
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
+const gltfLoader=new GLTFLoader(),bouquetCache=new Map(),bouquetPending=new Map()
 group=new T.Group();scene.add(group)
-async function addKit(blue){
- const name=blue?'fabric':'model'
- if(!renderer||loaded.has(name))return
- await loadPart(name)
- if(loaded.has(name))return
- loaded.add(name)
- const {parts,occlusion}=window[name+'Kit']
-const ao=atob(occlusion)
-let offset=0
-const created=parts.map(([name,hex,n,data],idx)=>{
- const src=new Int16Array(Uint8Array.from(atob(data),c=>c.charCodeAt(0)).buffer),verts=[],indices=[],shades=[]
- for(let i=0;i<n;i+=3){
- verts.push(src[i]/7000,src[i+2]/7000,-src[i+1]/7000)
- const q=Math.max(.25,1-ao.charCodeAt(offset++)*.018)
- shades.push(q,q,q)
- }
- for(let i=n;i<src.length;i+=4)indices.push(src[i],src[i+1],src[i+2],src[i],src[i+2],src[i+3])
- const geo=new T.BufferGeometry()
- geo.setIndex(indices);geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setAttribute('color',new T.Float32BufferAttribute(shades,3));geo.computeVertexNormals()
- const tag=name.split('_')[1],shiny=['silk','pink'].includes(tag)
- const mat=new T.MeshStandardMaterial({side:T.DoubleSide,vertexColors:true,roughness:shiny?.27:.87})
- if(['rose','wine','blush','ivory','moss','leaf'].includes(tag)){
- mat.onBeforeCompile=shader=>{
- shader.fragmentShader=shader.fragmentShader.replace('#include <roughnessmap_fragment>','#include <roughnessmap_fragment>\n diffuseColor.rgb*=0.83+0.34*fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453);')
- }
- }
- return {obj:new T.Mesh(geo,mat),slot:/^[fb]\d/.test(name)?Number(name[1]):-1,tag,hex,blue}
-})
-meshes.push(...created);created.forEach(m=>group.add(m.obj))
- window[name+'Kit']=null
- build();last='';queue()
+function loadBouquet(i){
+ if(!renderer)return Promise.resolve(null)
+ if(bouquetCache.has(i))return Promise.resolve(bouquetCache.get(i))
+ if(bouquetPending.has(i))return bouquetPending.get(i)
+ const url='assets/'+presets[i][4]+'.glb'
+ const task=gltfLoader.loadAsync(url).then(gltf=>{
+  const root=gltf.scene
+  root.traverse(o=>{
+   if(!o.isMesh||!o.material)return
+   const mats=Array.isArray(o.material)?o.material:[o.material]
+   for(const m of mats){
+    m.side=T.DoubleSide
+    if(m.transparent&&m.opacity<0.5)m.depthWrite=false
+   }
+  })
+  root.visible=i===index
+  group.add(root)
+  bouquetCache.set(i,root)
+  bouquetPending.delete(i)
+  if(i===index){
+   model.style.display='';panel.classList.remove('no-model')
+   build();last='';queue()
+  }
+  return root
+ }).catch(err=>{
+  bouquetPending.delete(i)
+  throw err
+ })
+ bouquetPending.set(i,task)
+ return task
 }
 let requested=false
-function ensureModel(){
- requested=true
- addKit(index===1).catch(()=>{model.style.display='none';panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'})
+function preloadNeighbors(){
+ const idle=window.requestIdleCallback||(fn=>setTimeout(fn,450))
+ order.forEach(i=>{
+  if(i!==index&&!bouquetCache.has(i)&&!bouquetPending.has(i)){
+   idle(()=>{if(requested)loadBouquet(i).catch(()=>{})})
+  }
+ })
 }
-const snacks=[[0,1.38,1.59],[-1.4,1.12,1.13],[1.4,1.12,1.13],[-.73,2.08,.8],[.73,2.08,.8],[-.62,.54,1.92],[.62,.54,1.92]].map(([x,y,z],i)=>{
- const g=new T.Group();group.add(g);g.position.set(x,y,z);g.rotation.z=-x*.28
- const tex=document.createElement('canvas');tex.width=256;tex.height=416
- const c=tex.getContext('2d')
- c.fillStyle=['#9f2846','#663423','#ce5d72','#7b4134'][i%4];c.fillRect(0,0,256,416)
- c.fillStyle='#ffc58a';for(const h of [0,379]){c.fillRect(0,h,256,37);for(let j=0;j<256;j+=6){c.fillStyle='#7e382769';c.fillRect(j,h,2,37)}c.fillStyle='#ffc58a'}
- c.fillStyle='#fff5d5';c.textAlign='center';c.font='italic bold 55px Georgia';c.fillText(i%2?'Choco':'Berry',128,137)
- c.font='18px Arial';c.fillText('C O O K I E S',128,170)
- c.fillStyle='#f3ba78';c.beginPath();c.arc(128,265,68,0,7);c.fill()
- for(let j=0;j<14;j++){c.fillStyle='#55261b';c.beginPath();c.arc(128+Math.cos(j*2.4)*14*Math.sqrt(j),265+Math.sin(j*2.4)*14*Math.sqrt(j),6,0,7);c.fill()}
- const map=new T.CanvasTexture(tex);map.colorSpace=T.SRGBColorSpace
- g.add(new T.Mesh(new RoundedBoxGeometry(1.06,1.8,.31,5,.14),new T.MeshStandardMaterial({map,roughness:.41})))
- return g
-})
+function ensureModel(targetIndex=index){
+ requested=true
+ loadBouquet(targetIndex).then(()=>{
+  preloadNeighbors()
+ }).catch(()=>{
+  if(targetIndex===index){
+   model.style.display='none';panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'
+  }
+ })
+}
 function build(){
  if(!renderer){model.firstChild.src='assets/'+presets[index][4]+'.jpg';return}
- const map={wrap:colors[paper],silk:ribbons[tie],pink:colors[paper]}
- if(index===5||index===6)Object.assign(map,{wine:'#ffedca',blush:'#fffcef',rose:'#f3e2ba',fold:'#fffaf0'})
- if(paper===1)Object.assign(map,{wine:'#394674',rose:'#50628f',blush:'#748abd',fold:'#f3f6ff'})
- if(paper===3)Object.assign(map,{wine:'#814589',rose:'#b768ae',blush:'#de9add'})
- if(paper===4)Object.assign(map,{wine:'#de8456',rose:'#f5a670',blush:'#ffe9bc'})
- const isSnack=i=>kind===1
- const useBlue=index===1&&kind!==1
- for(const {obj,slot,hex,tag,blue} of meshes){
- if(blue!==useBlue){obj.visible=false;continue}
- obj.material.color.set(blue&&paper===5&&['wrap','fold','pink'].includes(tag)?'#'+hex:map[tag]||'#'+hex)
- obj.visible=slot<0||slot<count&&!isSnack(slot)
- if(kind===1&&['wine','blush','rose','ivory','card'].includes(tag))obj.visible=false
- }
- snacks.forEach((snack,i)=>snack.visible=i<count&&isSnack(i))
+ for(const [i,root] of bouquetCache.entries())root.visible=i===index
 }
 const reduced=matchMedia('(prefers-reduced-motion: reduce)'),panel=$('showcase'),track=$('track')
 const clamp=x=>Math.max(0,Math.min(1,x)),lerp=(a,b,t)=>a+(b-a)*t
@@ -108,28 +94,6 @@ async function ensureStudio(){
  }
 }
 const gradient=i=>'radial-gradient(ellipse at 75% 44%, '+['#f6d9ce','#d9e6ed','#f9efd6','#c4dce9','#f4dbbb','#ffdee0','#e4d9e9'][i]+'aa,#fff8ecf0 68%,#fff6e8ca),url(assets/fields.webp)'
-const back=new T.PlaneGeometry(1,1,64,28)
-const pos=back.attributes.position
-for(let i=0;i<pos.count;i++){
- const u=pos.getX(i)*2,v=pos.getY(i)+.5,a=u*1.02
- const l=v*(4.04+.12*Math.sin(u*17))
- pos.setXYZ(i,Math.sin(a)*l,-1.02+Math.cos(a)*l,-.59-v*(1.79+.11*Math.cos(23*u)-.51*u*u))
-}
-back.computeVertexNormals()
-const backing=new T.Mesh(back,new T.MeshStandardMaterial({side:T.DoubleSide,roughness:.82}))
-group.add(backing)
-const seal=document.createElement('canvas');seal.width=seal.height=512
-const stamp=seal.getContext('2d')
-stamp.fillStyle='#fff9ef';stamp.fillRect(0,0,512,512)
-stamp.strokeStyle=stamp.fillStyle='#9c153e';stamp.lineWidth=6;stamp.beginPath();stamp.arc(256,256,232,0,pi*2);stamp.stroke()
-stamp.textAlign='center';stamp.font='104px Georgia';stamp.fillText('✿',256,173)
-stamp.font='italic bold 46px Georgia';stamp.fillText('SunnyRose Florist',256,285)
-stamp.font='29px Arial';stamp.fillText('P U R W O K E R T O',256,366)
-const logo=new T.CanvasTexture(seal);logo.colorSpace=T.SRGBColorSpace
-const label=new T.Mesh(new T.CircleGeometry(.64,64),new T.MeshBasicMaterial({map:logo}))
-label.rotation.set(.42,pi,0,'YXZ');label.position.set(0,1,-1.75);group.add(label)
-const tieBack=new T.Mesh(new T.CylinderGeometry(.48,.42,.26,48),new T.MeshStandardMaterial({roughness:.35}))
-tieBack.position.set(0,-1.04,-.29);group.add(tieBack)
 
 const petals=Array.from({length:14},(_,i)=>{
  const petal=document.createElement('i')
@@ -164,7 +128,16 @@ function headline(dir=0){
 import {DialedMotion,textTransition,wipe,installSnap} from './dialed-motion.js'
 import {gsap} from 'gsap'
 const stage=new T.Scene(),pivot=new T.Group()
-scene.children.filter(o=>o.isLight).forEach(l=>{const twin=l.clone();twin.position.applyAxisAngle(new T.Vector3(0,1,0),pi);stage.add(twin)})
+if(renderer){
+ const pmrem=new T.PMREMGenerator(renderer)
+ stage.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture
+ stage.environmentIntensity=.52
+ pmrem.dispose()
+}
+stage.add(new T.HemisphereLight(0xfffdf8,0xebd8e0,.95))
+for(const [x,y,z,p,c] of [[4.5,6.5,-6.5,1.35,0xfffaf2],[-5.5,3.2,-4.5,.68,0xf6f8ff],[-2.5,5.0,6.5,1.15,0xfff6ec]]){
+ const light=new T.DirectionalLight(c,p);light.position.set(x,y,z);stage.add(light)
+}
 pivot.add(group)
 const rig=new DialedMotion(track,panel,pivot,stage,step)
 const snap=reduced.matches?null:installSnap(document.getElementById('snap'),rig.lenis)
@@ -185,6 +158,7 @@ function apply(i){
 function swap(i,dir=1){
  if(turn||i===index)return
  if($('original').open)$('original').close()
+ if(requested)loadBouquet(i).catch(()=>{})
  const to=order.indexOf(i)
  if(reduced.matches){panel.style.backgroundImage=gradient(i);apply(i);headline();return}
  const flick=rig.drag.pendingSpin!==null
@@ -231,8 +205,8 @@ function draw(now){
  const snap=p>=.25?1:0
  rig.scrollTl.progress(snap*.5);parents.mouse.position.y=0;parents.default.rotation.y=0
  }
- const key=[lift,rig.scrollTl.progress(),spin,parents.reveal.position.y,parents.reveal.rotation.z,parents.mouse.rotation.x,parents.default.rotation.y,parents.mouse.position.y,rig.minHeightViewOffset].map(v=>v.toFixed(5)).join('/')
- if(last!==key&&renderer&&requested&&loaded.has(index===1?'fabric':'model')){
+ const key=[index,lift,rig.scrollTl.progress(),spin,parents.reveal.position.y,parents.reveal.rotation.z,parents.mouse.rotation.x,parents.default.rotation.y,parents.mouse.position.y,rig.minHeightViewOffset].map(v=>v.toFixed(5)).join('/')
+ if(last!==key&&renderer&&requested&&bouquetCache.has(index)){
  // Reframe the opening inside the camera so the canvas never crops the ribbon.
  const projection=rig.camera.projectionMatrix.elements
  const [sx,sy,offset]=[projection[0],projection[5],projection[9]]
@@ -269,8 +243,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',
 
 function update(){
  $('title').textContent=presets[index][0]
- backing.material.color.set(colors[paper]);tieBack.material.color.set(ribbons[tie])
- if(requested)ensureModel();build();openStudio?.(index);last='';queue()
+ if(requested)ensureModel(index);build();openStudio?.(index);last='';queue()
 }
 presets.forEach(([name,,,,photo],i)=>{
  const button=document.createElement('button')
