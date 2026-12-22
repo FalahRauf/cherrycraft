@@ -24,8 +24,13 @@ export function flight(cover,reduced){
   moth.add(wing);return {wing,side}
  })
  const start=performance.now()
- let id=0,last=0,visible=true,px=0,py=0
- cover.addEventListener('pointermove',e=>{px=e.clientX/innerWidth-.5;py=e.clientY/innerHeight-.5})
+ let id=0,last=0,visible=true,launch=-6000
+ function disturb(e){
+  if(!visible||reduced.matches||performance.now()-launch<4600||performance.now()-start<3200)return
+  const box=canvas.getBoundingClientRect()
+  if(Math.hypot(e.clientX-box.left-box.width/2,e.clientY-box.top-box.height/2)<box.width*.58)launch=performance.now()
+ }
+ for(const event of ['pointermove','pointerdown'])cover.addEventListener(event,disturb,{passive:true})
  function frame(now){
   id=0
   if(!visible||cover.dataset.scene!=='0'||document.hidden)return
@@ -34,15 +39,18 @@ export function flight(cover,reduced){
   last=now
   const t=reduced.matches?4:(now-start)/1000
   const u=Math.min(1,t/3.1),approach=(1-u)**2
-  const angle=.68+.4*Math.sin(t*5+u*27)*(.46+.54*Math.max(approach,Math.sin(t*1.65)))
+  const phase=reduced.matches?1:Math.min(1,(now-launch)/2600)
+  const lift=Math.sin(Math.PI*phase)**2
+  const angle=.61+.14*Math.sin(t*3.4)+.47*Math.sin(t*29)*Math.max(lift,1-u)
   for(const {wing,side} of shapes)wing.rotation.y=-side*angle
-  moth.rotation.set(-.43+.08*Math.cos(t*2),.26+.18*Math.sin(t*1.7),-.72+.19*Math.sin(t*1.4)+approach*2)
-  canvas.style.transform='translate3d('+(-approach*23+1.2*Math.sin(t*.82)+px*2)+'vw,'+(approach*51+1.7*Math.cos(t*1.3)+py*2)+'svh,0)'
+  moth.rotation.set(-.43+.05*Math.cos(t*2),.26+.17*Math.sin(t*1.7),-.72+.08*Math.sin(t*1.4)+approach*2+lift*Math.sin(phase*6))
+  canvas.style.transform='translate3d('+(-approach*23-lift*(13+6*Math.cos(phase*6)))+'vw,'+(approach*51-lift*12)+'svh,0)'
   renderer.render(scene,cam)
  }
  const wake=()=>{if(!id)id=requestAnimationFrame(frame)}
  new IntersectionObserver(([e])=>{visible=e.isIntersecting;wake()}).observe(cover)
  new MutationObserver(wake).observe(cover,{attributes:true,attributeFilter:['data-scene']})
  document.addEventListener('visibilitychange',wake)
+ reduced.addEventListener('change',wake)
  wake()
 }
