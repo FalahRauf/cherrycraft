@@ -9,6 +9,7 @@ import {flight} from './flight.js'
 import {petalTouch} from './petal-touch.js'
 import {journey} from './journey.js'
 import {textTransition,wipe,installSnap} from './dialed-motion.js'
+import {attachTypeGarden} from './type-garden.js'
 
 gsap.registerPlugin(ScrollTrigger)
 
@@ -50,6 +51,26 @@ const shortDesc=[
 const money=i=>'Rp'+presets[i][5].toLocaleString('id-ID')
 const gradient=i=>'radial-gradient(ellipse at 56% 48%, '+['#f7d9d0','#d8e6ef','#fae6df','#c7deeb','#f5d7c4','#e4edf4','#e5ece4'][i]+'cc,#fff8eef2 66%,#fff5e6d8),url(assets/fields.webp)'
 
+// Curated Type Garden botanical palettes tuned to SunnyRose sections & each bouquet
+const TG_HERO={rose:'#c43a59',stem:'#58724b',line:'#ffe6ea',vein:'#fcf0df'}
+const TG_STUDIO={rose:'#c43a5c',stem:'#59744d',line:'#ffe7ee',vein:'#fff9f2'}
+const TG_ATURAN={rose:'#f27289',stem:'#cbb589',line:'#fff3dc',vein:'#601a2d'}
+const TG_KONTAK=[
+ {rose:'#ff8095',stem:'#d6be92',line:'#fff4de',vein:'#66182c'},
+ {rose:'#ffc9d2',stem:'#9ad0b3',line:'#fff8f0',vein:'#345d69'},
+ {rose:'#781d34',stem:'#3d5e3a',line:'#ffedd6',vein:'#eba65c'}
+]
+const TG_BOUQUET=[
+ {rose:'#d43f7d',stem:'#617a46',line:'#ffe3ef',vein:'#fff7ee'}, // 0 Bright Aster
+ {rose:'#4c82bd',stem:'#6f7349',line:'#e6f3ff',vein:'#fff7ee'}, // 1 Blue Hydrangea
+ {rose:'#cf4267',stem:'#58744d',line:'#ffe4ec',vein:'#fff7ee'}, // 2 Artifisial F
+ {rose:'#356bb5',stem:'#8a6d48',line:'#e0edff',vein:'#fff7ee'}, // 3 Snack D
+ {rose:'#9e1f3a',stem:'#b88f42',line:'#ffe5d4',vein:'#fff7ee'}, // 4 Snack C
+ {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 5 Artifisial G
+ {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 6 Snow Rose
+]
+let heroGarden=null,headlineGarden=null,studioGarden=null,monGarden=null,kontakGardens=[],tgSwapCall=null,introRevealed=false
+
 // 2. CASA MOMO ROLLING SPLIT-CHARACTER NAVBAR DECORATOR + INTRO CURTAIN
 function applyRollingText(el){
  const txt=el.textContent.trim()
@@ -68,8 +89,8 @@ document.querySelectorAll('[data-roll-btn] > span').forEach(applyRollingText)
 
 function runCasaIntro(){
  const intro=$('casa-intro')
- if(!intro)return
- if(reduced.matches){intro.classList.add('done');return}
+ if(!intro){introRevealed=true;return}
+ if(reduced.matches){intro.classList.add('done');introRevealed=true;return}
  const hole=$('casa-hole'), wL=intro.querySelector('.casa-word-l'), wR=intro.querySelector('.casa-word-r')
  gsap.set(header,{y:-18,opacity:0})
  // Start timeline on the first clean rendered frame AFTER WebGL PMREM setup so frame 0 is never skipped!
@@ -86,6 +107,7 @@ function runCasaIntro(){
   .to(hole,{attr:{x:-120,y:-120,width:1680,height:1140,rx:0,ry:0},duration:.8,ease:'expo.inOut'},1.20)
   .to([wL,wR],{opacity:0,duration:.42,ease:'power2.out'},1.58)
   .to(header,{y:0,opacity:1,duration:.68,ease:'power3.out'},1.48)
+  .call(()=>{introRevealed=true;heroGarden?.sprout()},null,1.62)
  }))
 }
 runCasaIntro()
@@ -431,10 +453,19 @@ function activateSlide(nextSlide,dir=1,animate=true){
   panel.style.backgroundImage=gradient(index)
   headline(true)
   renderThumbs(slide)
+  tgSwapCall?.kill()
+  headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37+slide*13})
   return
  }
  animateThumbs(prevSlide,slide,dir)
+ headlineGarden?.wither()
+ tgSwapCall?.kill()
+ const swapIdx=index, swapSlide=slide
  textTransition($('headline'),()=>headline(false))
+ // Sync bloom strictly to GSAP's clock so it blooms right as the new letters finish landing!
+ tgSwapCall=gsap.delayedCall(1.16,()=>{
+  if(index===swapIdx)headlineGarden?.sprout({palette:TG_BOUQUET[swapIdx],seed:101+swapIdx*37+swapSlide*13})
+ })
  gsap.to([$('copy'),$('desc')],{
   opacity:0,y:-6,duration:.2,overwrite:true,
   onComplete:()=>{
@@ -618,8 +649,18 @@ function initMonumentTransitions(){
  const rows=[...sec.querySelectorAll('.mon-row')]
  const monInner=sec.querySelector('.mon-inner')
 
+ const monTitleWrap=sec.querySelector('.mon-title-wrap')
+ if(monTitleWrap){
+  monGarden=attachTypeGarden({host:monTitleWrap,textEl:title,palette:TG_ATURAN,mode:'manual',density:.76,reach:.92,seed:73,reduced})
+ }
+ kontakGardens=[...toko.querySelectorAll('.k-band')].map((band,idx)=>{
+  const h2=band.querySelector('h2')
+  return h2?attachTypeGarden({host:h2,textEl:h2,hoverTarget:band,palette:TG_KONTAK[idx]||TG_KONTAK[0],mode:'hover',density:.82,reach:.72,allowDown:false,seed:211+idx*41,reduced}):null
+ })
+
  if(reduced.matches){
   sec.classList.remove('is-closed');toko.classList.remove('is-closed')
+  monGarden?.sprout()
   return
  }
 
@@ -641,6 +682,7 @@ function initMonumentTransitions(){
   .fromTo(tBot,{yPercent:-70},{yPercent:0,duration:1.1,ease:'power3.out'},.35)
   .fromTo(rows,{y:26,opacity:0},{y:0,opacity:1,duration:.8,stagger:.08,ease:'power2.out'},.75)
 
+ let monBloomed=false
  const aturanST=ScrollTrigger.create({
   trigger:sec,
   start:'top top',
@@ -650,6 +692,8 @@ function initMonumentTransitions(){
   onUpdate:self=>{
    aturanTl.progress(self.progress)
    sec.classList.toggle('is-closed',self.progress<.04)
+   if(self.progress>=.92&&!monBloomed){monBloomed=true;monGarden?.sprout()}
+   else if(self.progress<.22&&monBloomed){monBloomed=false;monGarden?.wither()}
   }
  })
 
@@ -664,6 +708,8 @@ function initMonumentTransitions(){
   .fromTo(toko,{'--kb2':'100%'},{'--kb2':'0%',duration:2,ease:'power2.inOut'},0)
   .fromTo(monInner,{scale:1,opacity:1},{scale:.9,opacity:.35,duration:2,ease:'power2.inOut'},0)
 
+ let kontakTouchBloomed=false
+ const isCoarse=matchMedia('(pointer: coarse)').matches
  const kontakST=ScrollTrigger.create({
   trigger:toko,
   start:'top top',
@@ -673,6 +719,10 @@ function initMonumentTransitions(){
   onUpdate:self=>{
    kontakTl.progress(self.progress)
    toko.classList.toggle('is-closed',self.progress<.04)
+   if(isCoarse){
+    if(self.progress>=.88&&!kontakTouchBloomed){kontakTouchBloomed=true;kontakGardens.forEach(g=>g?.sprout())}
+    else if(self.progress<.2&&kontakTouchBloomed){kontakTouchBloomed=false;kontakGardens.forEach(g=>g?.wither())}
+   }
   }
  })
 
@@ -745,7 +795,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()})
 const cover=document.querySelector('.cover')
 flight(cover,reduced)
 petalTouch(cover,reduced)
-journey({cover,reduced,gsap,finish(ids,moment){
+ journey({cover,reduced,gsap,finish(ids,moment){
  const rest=defaultOrder.filter(id=>!ids.includes(id))
  order.splice(0,order.length,...ids,...rest)
  slide=0;lastScrollSlide=0;index=order[0]
@@ -753,6 +803,8 @@ journey({cover,reduced,gsap,finish(ids,moment){
  panel.style.backgroundImage=gradient(index)
  $('resultLabel').innerHTML='PILIHAN UNTUK '+moment.toUpperCase()+' · <span id="sc-step">01 / '+String(order.length).padStart(2,'0')+'</span>'
  ensureModel(index);syncVisibleModel()
+ tgSwapCall?.kill()
+ tgSwapCall=gsap.delayedCall(.55,()=>headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37}))
  goTo(tour)
 }})
 
@@ -762,6 +814,40 @@ renderThumbs(0)
 panel.style.backgroundImage=gradient(index)
 headline(true)
 decorate(0,0,0)
+
+// 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Hero, Pilihan, Studio)
+function bindHeroGarden(){
+ const h1=$('story')?.querySelector('.intro-head h1')
+ if(!h1||h1.classList.contains('tg-host'))return
+ heroGarden?.destroy()
+ heroGarden=attachTypeGarden({host:h1,textEl:h1,palette:TG_HERO,mode:'manual',density:.58,reach:.72,allowDown:false,stride:2,seed:19,reduced})
+ if(introRevealed){
+  gsap.delayedCall(reduced.matches?0:.42,()=>heroGarden?.sprout())
+ }
+}
+bindHeroGarden()
+new MutationObserver(()=>bindHeroGarden()).observe($('story'),{childList:true,subtree:true})
+
+const headlineSlot=document.querySelector('.tg-headline-slot')
+if(headlineSlot){
+ headlineGarden=attachTypeGarden({host:headlineSlot,textEl:$('headline'),palette:TG_BOUQUET[index],mode:'manual',density:.64,reach:.72,allowDown:false,seed:101+index*37,reduced})
+ let headlineBooted=false
+ new IntersectionObserver(([entry])=>{
+  if(entry.isIntersecting&&!headlineBooted){
+   headlineBooted=true
+   headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37})
+  }
+ },{threshold:.15}).observe(headlineSlot)
+}
+
+const studioH2=document.querySelector('#studio .tray h2')
+if(studioH2){
+ studioGarden=attachTypeGarden({host:studioH2,textEl:studioH2,palette:TG_STUDIO,mode:'both',density:.64,reach:.76,allowDown:false,seed:42,reduced})
+}
+
+document.fonts?.ready.then(()=>{
+ ;[heroGarden,headlineGarden,studioGarden,monGarden,...kontakGardens].forEach(g=>g?.refresh())
+})
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))
 ;(window.requestIdleCallback||(fn=>setTimeout(fn,750)))(()=>{if(!requested)ensureModel(index)})
