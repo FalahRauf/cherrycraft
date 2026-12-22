@@ -69,7 +69,7 @@ const TG_BOUQUET=[
  {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 5 Artifisial G
  {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 6 Snow Rose
 ]
-let heroGarden=null,headlineGarden=null,studioGarden=null,monGarden=null,kontakGardens=[],tgSwapCall=null,introRevealed=false
+let heroGarden=null,headlineGarden=null,studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null,introRevealed=false
 
 // 2. CASA MOMO ROLLING SPLIT-CHARACTER NAVBAR DECORATOR + INTRO CURTAIN
 function applyRollingText(el){
@@ -661,6 +661,74 @@ function initMonumentTransitions(){
  if(monTitleWrap){
   monGarden=attachTypeGarden({host:monTitleWrap,textEl:title,palette:TG_ATURAN,mode:'manual',density:.76,reach:.92,seed:73,reduced})
  }
+ // Exclusive animated accordion for Sebelum Memesan (01..05) + click-triggered Type Garden bloom!
+ monRowGardens=rows.map((row,idx)=>{
+  const label=row.querySelector('.mon-label')
+  return label?attachTypeGarden({
+   host:label,textEl:label,palette:TG_ATURAN,mode:'manual',
+   density:.6,reach:.56,allowDown:false,stride:2,seed:311+idx*43,reduced
+  }):null
+ })
+ let activeRow=rows.findIndex(r=>r.hasAttribute('open'))
+ let rowClickSeq=0
+ rows.forEach((r,i)=>{
+  if(i===activeRow){r.open=true;r.classList.add('is-open')}
+  else{r.open=false;r.classList.remove('is-open')}
+ })
+ function collapseRow(idx,animate=true){
+  const row=rows[idx]
+  if(!row)return
+  const body=row.querySelector('.mon-body')
+  row.classList.remove('is-open')
+  monRowGardens[idx]?.wither()
+  if(!body||!animate||reduced.matches){
+   if(body)gsap.set(body,{clearProps:'all'})
+   row.open=false
+   return
+  }
+  gsap.killTweensOf(body)
+  gsap.fromTo(body,{height:body.offsetHeight,opacity:1,y:0},{
+   height:0,opacity:0,y:-6,paddingBottom:0,duration:.36,ease:'power3.inOut',
+   onComplete:()=>{row.open=false;gsap.set(body,{clearProps:'all'})}
+  })
+ }
+ function expandRow(idx,animate=true){
+  const row=rows[idx]
+  if(!row)return
+  const body=row.querySelector('.mon-body')
+  row.open=true
+  row.classList.add('is-open')
+  rowClickSeq++
+  monRowGardens[idx]?.sprout({seed:311+idx*43+rowClickSeq*19})
+  if(!body||!animate||reduced.matches){
+   if(body)gsap.set(body,{clearProps:'all'})
+   return
+  }
+  gsap.killTweensOf(body)
+  gsap.set(body,{height:'auto',opacity:1,y:0,clearProps:'paddingBottom'})
+  const targetH=body.offsetHeight
+  const padB=innerWidth<=900?18:24
+  gsap.fromTo(body,{height:0,opacity:0,y:-8,paddingBottom:0},{
+   height:targetH,opacity:1,y:0,paddingBottom:padB,duration:.48,ease:'power3.out',
+   onComplete:()=>gsap.set(body,{clearProps:'height,opacity,transform,paddingBottom'})
+  })
+ }
+ rows.forEach((row,idx)=>{
+  const summary=row.querySelector('summary')
+  if(!summary)return
+  summary.addEventListener('click',ev=>{
+   ev.preventDefault()
+   if(activeRow===idx){
+    collapseRow(idx,true)
+    activeRow=-1
+    return
+   }
+   if(activeRow>=0)collapseRow(activeRow,true)
+   activeRow=idx
+   expandRow(idx,true)
+  })
+ })
+
  kontakGardens=[...toko.querySelectorAll('.k-band')].map((band,idx)=>{
   const h2=band.querySelector('h2')
   return h2?attachTypeGarden({host:h2,textEl:h2,hoverTarget:band,palette:TG_KONTAK[idx]||TG_KONTAK[0],mode:'hover',density:.82,reach:.72,allowDown:false,seed:211+idx*41,reduced}):null
@@ -669,6 +737,7 @@ function initMonumentTransitions(){
  if(reduced.matches){
   sec.classList.remove('is-closed');toko.classList.remove('is-closed')
   monGarden?.sprout()
+  if(activeRow>=0)monRowGardens[activeRow]?.sprout()
   return
  }
 
@@ -693,15 +762,24 @@ function initMonumentTransitions(){
  let monBloomed=false
  const aturanST=ScrollTrigger.create({
   trigger:sec,
-  start:'top top',
-  end:()=>'+='+Math.round(innerHeight*1.0),
+  // On mobile (#studio is static above), start opening immediately as #aturan-stage enters viewport (zero blank gap!)
+  start:()=>innerWidth<=900?'top 88%':'top top',
+  end:()=>innerWidth<=900?'top top':'+='+Math.round(innerHeight*1.0),
   scrub:true,
   invalidateOnRefresh:true,
   onUpdate:self=>{
    aturanTl.progress(self.progress)
    sec.classList.toggle('is-closed',self.progress<.04)
-   if(self.progress>=.92&&!monBloomed){monBloomed=true;monGarden?.sprout()}
-   else if(self.progress<.22&&monBloomed){monBloomed=false;monGarden?.wither()}
+   if(self.progress>=.92&&!monBloomed){
+    monBloomed=true
+    monGarden?.sprout()
+    if(activeRow>=0)gsap.delayedCall(.24,()=>{if(monBloomed&&activeRow>=0)monRowGardens[activeRow]?.sprout()})
+   }
+   else if(self.progress<.22&&monBloomed){
+    monBloomed=false
+    monGarden?.wither()
+    monRowGardens.forEach(g=>g?.wither())
+   }
   }
  })
 
@@ -778,7 +856,8 @@ function goTo(target){
  let dest=target
  // Jump straight to the fully-open settled frame for Monument reveal sections!
  if(target===$('aturan-stage')&&!reduced.matches){
-  dest=target.getBoundingClientRect().top+window.scrollY+Math.round(innerHeight*1.02)
+  const off=innerWidth<=900?2:Math.round(innerHeight*1.02)
+  dest=target.getBoundingClientRect().top+window.scrollY+off
  }else if(target===$('toko')&&!reduced.matches){
   dest=target.getBoundingClientRect().top+window.scrollY+Math.round(innerHeight*.97)
  }
@@ -854,7 +933,7 @@ if(studioH2){
 }
 
 document.fonts?.ready.then(()=>{
- ;[heroGarden,headlineGarden,studioGarden,monGarden,...kontakGardens].forEach(g=>g?.refresh())
+ ;[heroGarden,headlineGarden,studioGarden,monGarden,...monRowGardens,...kontakGardens].forEach(g=>g?.refresh())
 })
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))

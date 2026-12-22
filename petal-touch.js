@@ -183,14 +183,15 @@ export function petalTouch(cover,reduced){
   renderer.setPixelRatio(Math.min(devicePixelRatio,phone.matches?phoneRatio:1,Math.sqrt(1250000/((w-left)*(h-top)))))
   renderer.setSize(w-left,h-top,false)
  }
- let frame=0,prev=0,visible=true,clock=0,lastMove=0
+ let frame=0,prev=0,lastDraw=0,visible=true,clock=0,lastMove=0
  const velocity=new T.Vector2(),wind=new T.Vector2(),target=new T.Vector2(),point=new T.Vector2()
  function tick(now){
   frame=0
   if(!visible||document.hidden||contextLost||cover.dataset.scene!=='0')return
   if(!reduced.matches)frame=requestAnimationFrame(tick)
-  if(!reduced.matches&&now-prev<(wind.length()>.08&&!phone.matches?15:31))return
-  const elapsed=now-prev
+  // Simulate every frame so the perched butterfly glides smoothly; only the rose redraw is throttled.
+  const drawDue=reduced.matches||now-lastDraw>=(wind.length()>.08&&!phone.matches?15:31)
+  const elapsed=prev?now-prev:16
   if(phone.matches && phoneRatio>1 && !reduced.matches && prev && elapsed<1000){
    slowFrames=Math.max(0,slowFrames+Math.min(elapsed-48,110))
    if(slowFrames>=480){phoneRatio=1;fit()}
@@ -206,7 +207,8 @@ export function petalTouch(cover,reduced){
   const sway=Math.sin(clock*1.44)*.047+.023*Math.sin(clock*2.17)+wind.x*.12
   rose.rotation.set(-.52+.03*Math.cos(clock*1.28)-.1*wind.y,-.35+sway*.85,-.35-sway*.62)
   rose.position.set(sway-.04,-.04+.022*Math.sin(clock*1.66)+wind.y*.085,0)
-  try{renderer.render(scene,camera)}catch{return}
+  rose.updateMatrixWorld()
+  if(drawDue){lastDraw=now;try{renderer.render(scene,camera)}catch{return}}
   perch.copy(anchor).applyMatrix4(rose.matrixWorld)
   wings.style.left='0'
   wings.style.top='0'
