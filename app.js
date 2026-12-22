@@ -87,30 +87,8 @@ function applyRollingText(el){
 document.querySelectorAll('[data-roll]').forEach(applyRollingText)
 document.querySelectorAll('[data-roll-btn] > span').forEach(applyRollingText)
 
-function runCasaIntro(){
- const intro=$('casa-intro')
- if(!intro){introRevealed=true;return}
- if(reduced.matches){intro.classList.add('done');introRevealed=true;return}
- const hole=$('casa-hole'), wL=intro.querySelector('.casa-word-l'), wR=intro.querySelector('.casa-word-r')
- gsap.set(header,{y:-18,opacity:0})
- // Start timeline on the first clean rendered frame AFTER WebGL PMREM setup so frame 0 is never skipped!
- requestAnimationFrame(()=>requestAnimationFrame(()=>{
-  const tl=gsap.timeline({
-   onComplete:()=>{intro.classList.add('done');gsap.set(header,{clearProps:'transform,opacity'})}
-  })
-  // Wordmark glides in crisp & centered on rich floral burgundy
-  tl.fromTo([wL,wR],{y:24,opacity:0},{y:0,opacity:1,duration:.58,stagger:.09,ease:'power3.out'},.05)
-  // Split SUNNY left-top & ROSE right-bottom while squircle aperture blooms from exact center!
-  .to(wL,{x:'-22vw',y:'-26vh',scale:.72,duration:1.2,ease:'expo.inOut'},.72)
-  .to(wR,{x:'22vw',y:'26vh',scale:.72,duration:1.2,ease:'expo.inOut'},.72)
-  .to(hole,{attr:{x:460,y:310,width:520,height:280,rx:140,ry:140},duration:.55,ease:'power3.inOut'},.70)
-  .to(hole,{attr:{x:-120,y:-120,width:1680,height:1140,rx:0,ry:0},duration:.8,ease:'expo.inOut'},1.20)
-  .to([wL,wR],{opacity:0,duration:.42,ease:'power2.out'},1.58)
-  .to(header,{y:0,opacity:1,duration:.68,ease:'power3.out'},1.48)
-  .call(()=>{introRevealed=true;heroGarden?.sprout()},null,1.62)
- }))
-}
-runCasaIntro()
+import {openRose} from './split.js'
+openRose(reduced,()=>{introRevealed=true})
 
 // 3. LENIS SMOOTH SCROLL + HERO AUTO-SCROLL SNAP (#snap)
 const lenis=new Lenis({infinite:false,lerp:.1,smoothWheel:!reduced.matches,touchMultiplier:2,syncTouch:!reduced.matches})
@@ -136,9 +114,12 @@ try{
  model.append(renderer.domElement)
 }catch{model.innerHTML='<img alt="Contoh produk, tampilan 3D tidak tersedia">'}
 
-if(renderer){
+function prepareSoftbox(){
+ if(!renderer||stage.environment)return
  const pmrem=new T.PMREMGenerator(renderer)
- stage.environment=pmrem.fromScene(new RoomEnvironment(),.04).texture
+ const room=new RoomEnvironment()
+ stage.environment=pmrem.fromScene(room,.04).texture
+ room.dispose()
  stage.environmentIntensity=.38
  pmrem.dispose()
 }
@@ -264,6 +245,7 @@ function preloadNeighbors(){
  })
 }
 function ensureModel(targetIndex=index){
+ prepareSoftbox()
  requested=true
  loadBouquet(targetIndex).then(()=>preloadNeighbors()).catch(()=>{
   if(targetIndex===index){model.style.display='none';panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'}
@@ -850,4 +832,9 @@ document.fonts?.ready.then(()=>{
 })
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))
-;(window.requestIdleCallback||(fn=>setTimeout(fn,750)))(()=>{if(!requested)ensureModel(index)})
+function warmAfterOpening(){
+ if(requested)return
+ if(!introRevealed){setTimeout(warmAfterOpening,300);return}
+ ;(window.requestIdleCallback||(fn=>setTimeout(fn,750)))(()=>{if(!requested)ensureModel(index)})
+}
+setTimeout(warmAfterOpening,2400)

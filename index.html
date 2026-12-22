@@ -5,22 +5,9 @@
 <link rel="preload" as="image" href="assets/morning-small.webp" media="(max-width:760px) and (orientation:portrait)" fetchpriority="high">
 <link rel="preload" as="image" href="assets/morning.webp" media="not all and (max-width:760px) and (orientation:portrait)" fetchpriority="high">
 
-<!-- Casa Momo-inspired split-wordmark & center-aperture entrance -->
-<div id="casa-intro" aria-hidden="true">
- <svg class="casa-mask-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
-  <defs>
-   <mask id="casa-aperture-mask">
-    <rect width="1440" height="900" fill="#fff"/>
-    <rect id="casa-hole" x="720" y="450" width="0" height="0" rx="220" ry="220" fill="#000"/>
-   </mask>
-  </defs>
-  <rect width="1440" height="900" fill="#1e0b10" mask="url(#casa-aperture-mask)"/>
- </svg>
- <div class="casa-words">
-  <span class="casa-word casa-word-l">SUNNY</span>
-  <span class="casa-word casa-word-r">ROSE</span>
- </div>
-</div>
+<link rel="stylesheet" href="split.css">
+<link rel="preload" as="font" type="font/woff2" href="assets/fraunces-latin-500-normal.woff2" crossorigin>
+<div id="casa-intro" aria-hidden="true"></div>
 
 <!-- Casa Momo-inspired floating navbar with frosted nav pill + rolling characters -->
 <header id="site-header">
@@ -40,10 +27,12 @@
 </header>
 
 <template id="intro">
- <div class="intro-head"><div class="origin"><span></span> FLORIST DI PURWOKERTO</div>
- <h1>Sepucuk <em>Rasa</em></h1>
- <p>Untuk rasa yang sulit diucapkan, biarkan bunga yang bercerita.</p>
- <div class="begin"><button id="start-btn">Temukan buketmu <span>→</span></button><button class="look">Lihat pilihan</button></div></div>
+ <h1 class="split-name" aria-label="SunnyRose"><span>SUNNY</span> <span>ROSE</span></h1>
+ <div class="split-foot">
+  <p>Florist di Purwokerto</p>
+  <button id="start-btn">Temukan buketmu <span aria-hidden="true">↗</span></button>
+  <button class="look" hidden>Lihat pilihan</button>
+ </div>
 </template>
 
 <main id="awal">

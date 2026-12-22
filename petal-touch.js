@@ -166,8 +166,9 @@ export function petalTouch(cover,reduced){
  let size,cx,cy,phoneRatio=1.5,slowFrames=0
  function fit(){
   const w=dawn.clientWidth,h=dawn.clientHeight
-  size=phone.matches?Math.min(w*.5,h*.228):Math.min(w*.218,h*.38)
-  cx=w*(phone.matches?.52:.743);cy=h*(phone.matches?.745:.53)
+  const portrait=h>w
+  size=portrait?Math.min(w*.409,h*(h<660?.198:.224)):Math.min(w*.195,h*.334)
+  cx=w*(portrait?.553:.529);cy=h*(portrait?.507:.524)
   anchor.fromBufferAttribute(geo.attributes.position,anchors[phone.matches?32:30])
   Object.assign(camera,{right:(w-cx)/size,bottom:(cy-h)/size})
   const top=Math.max(0,Math.floor(cy-size*1.75))
