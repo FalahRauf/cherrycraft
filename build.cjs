@@ -5,7 +5,6 @@ function split(key,code){
 }
 split('watercolor',"import art from './watercolor.js'; window.roseArt=art")
 split('studio-kit',"import {createStudio} from './studio.js';window.roseStudio=createStudio")
-split('local-rose',"import wide from './assets/morning.webp';import narrow from './assets/morning-small.webp';window.localRose={wide,narrow}")
 for(const name of ['model','fabric'])split(name,"import {parts,occlusion} from './"+name+".js';window."+name+"Kit={parts,occlusion}")
 // Baku's enamel meshes, indexed and quantized for the browser.
 const {parts,palette}=require('./wings.json')
