@@ -462,37 +462,39 @@ export function drawQrToCanvas(
 }
 
 // ---------------------------------------------------------------------------
-// Deterministic Draft Code & Ultra-Compact Binary v2 Studio State Codec
+// Deterministic Draft Code & Ultra-Compact Binary v3 Studio State Codec
 // ---------------------------------------------------------------------------
-// Binary v2 layout (base64url encoded, fits 16 items + full URL inside V10-L):
-//   Header (5 bytes):
-//     [0] 0x02 format version
-//     [1] container(2b) | backdrop(2b) | fulfillment(1b) | surpriseGift(1b) | hasMeta(1b)
+// Binary v3 layout (base64url encoded, fits 30 stems + seed + full URL inside V10-L):
+//   Header (7 bytes):
+//     [0] 0x03 format version
+//     [1] container(2b) | backdrop(2b) | fulfillment(1b) | surpriseGift(1b) | autoGreenery(1b) | hasMeta(1b)
 //     [2] paperType(3b) | paperColor(5b)
 //     [3] tieStyle(3b)  | tieMat(2b)   | tieColor(3b)
-//     [4] budgetHint(3b)| itemCount(5b)
-//   Items (8 bytes each, full 24-bit RGB preserved):
-//     [0] shapeIdx(4b) | denomIdx(4b, 15 = none)
-//     [1] x quantized (0..1100 -> 0..255)
-//     [2] y quantized (0..1100 -> 0..255)
-//     [3] angle quantized (0..360 -> 0..255)
-//     [4] scale k quantized (0.5..1.8 -> 0..255)
-//     [5..7] R, G, B exact color
+//     [4] budgetHint(3b)| itemCount(5b, max 30)
+//     [5..6] seed (uint16 LE)
+//   Items (4 bytes each, automatic layout handles positioning from seed):
+//     [0] shapeIdx(5b, 0..31) | denomIdx(3b, 7 = none)
+//     [1..3] R, G, B exact color
 //   Optional trailing metadata (only when hasMeta === 1):
 //     [noteLen (1b)] [...noteUtf8] [snackLen (1b)] [...snackUtf8]
 //
-// Byte sizes:
-//   0 items (no text)  ->  5B raw ->   7 chars b64url
-//   9 items (no text)  -> 77B raw -> 103 chars b64url
-//   16 items (no text) -> 133B raw -> 178 chars b64url (+44B URL = 222B <= 271B V10-L)
+// Byte sizes (v3):
+//   0 items (no text)  ->   7B raw ->  10 chars b64url
+//   14 items (no text) ->  63B raw ->  84 chars b64url
+//   30 items (no text) -> 127B raw -> 170 chars b64url (+44B URL = 214B <= 271B V10-L)
 
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
 const FULFILLMENT_KEYS = ['pickup', 'delivery']
 const FORMAT_V2 = 0x02
-const HEADER_BYTES = 5
-const ITEM_BYTES = 8
-const NO_DENOM = 0x0f
-const MAX_ITEMS = 16
+const FORMAT_V3 = 0x03
+const HEADER_V2_BYTES = 5
+const ITEM_V2_BYTES = 8
+const HEADER_V3_BYTES = 7
+const ITEM_V3_BYTES = 4
+const NO_DENOM_V2 = 0x0f
+const NO_DENOM_V3 = 0x07
+const MAX_ITEMS_V2 = 16
+const MAX_ITEMS_V3 = 30
 const MAX_NOTE_BYTES = 160
 const MAX_SNACK_BYTES = 80
 
@@ -564,6 +566,8 @@ function canonicalSummary(state) {
     s.tieMat | 0,
     s.tieColor | 0,
     s.backdrop || 'cream',
+    s.autoGreenery === false ? 0 : 1,
+    ((Number(s.seed) || 1) & 0xffff),
     FULFILLMENT_KEYS[normalizeFulfillment(s.fulfillment)],
     s.surpriseGift ? 1 : 0,
     String(s.budgetHint || 'Belum ditentukan'),
@@ -571,17 +575,13 @@ function canonicalSummary(state) {
     String(s.note || '').trim(),
     items.map(it => [
       it.shapeId || it.id || '',
-      Math.round(Number(it.x) || 0),
-      Math.round(Number(it.y) || 0),
-      Math.round(Number(it.a) || 0),
-      Math.round((Number(it.k) || 1) * 100),
       String(it.colorHex || it.hex || '').toLowerCase(),
       String(it.denomId || it.denom || '')
     ])
   ])
 }
 
-export function makeDraftCode(state) {
+export function makeDraftCode(state, prefix = 'JB') {
   const str = canonicalSummary(state)
   let h = 0x811c9dc5
   for (let i = 0; i < str.length; i++) {
@@ -592,7 +592,7 @@ export function makeDraftCode(state) {
   for (let i = 0; i < 4; i++) {
     code += CODE_ALPHABET[(h >>> (i * 5)) & 31]
   }
-  return `SR-${code}`
+  return `${prefix}-${code}`
 }
 
 export function encodeStudioState(state, { includeText = true, maxQrBytes = null, baseUrl = '' } = {}) {
@@ -601,15 +601,17 @@ export function encodeStudioState(state, { includeText = true, maxQrBytes = null
   const bIdx = clamp(Math.max(0, BACKDROPS.findIndex(b => b.id === s.backdrop)), 0, 3)
   const fIdx = normalizeFulfillment(s.fulfillment)
   const sg = s.surpriseGift ? 1 : 0
+  const ag = s.autoGreenery === false ? 0 : 1
   const pt = clamp(s.paperType | 0, 0, Math.min(7, PAPER_TYPES.length - 1))
   const pc = clamp(s.paperColor | 0, 0, Math.min(31, (PAPER_TYPES[pt]?.colors.length || 1) - 1))
   const ts = clamp(s.tieStyle | 0, 0, Math.min(7, TIE_STYLES.length - 1))
   const tm = clamp(s.tieMat | 0, 0, Math.min(3, TIE_MATS.length - 1))
   const tc = clamp(s.tieColor | 0, 0, Math.min(7, TIE_COLORS.length - 1))
   const budgetIdx = clamp(Math.max(0, BUDGET_HINTS.indexOf(s.budgetHint || 'Belum ditentukan')), 0, 7)
+  const seed = ((Number(s.seed) || 1) >>> 0) & 0xffff
 
-  const rawItems = (Array.isArray(s.items) ? s.items : []).slice(0, MAX_ITEMS)
-  const baseSize = HEADER_BYTES + rawItems.length * ITEM_BYTES
+  const rawItems = (Array.isArray(s.items) ? s.items : []).slice(0, MAX_ITEMS_V3)
+  const baseSize = HEADER_V3_BYTES + rawItems.length * ITEM_V3_BYTES
 
   let noteBytes = new Uint8Array(0)
   let snackBytes = new Uint8Array(0)
@@ -627,7 +629,6 @@ export function encodeStudioState(state, { includeText = true, maxQrBytes = null
         noteBytes = new Uint8Array(0)
         snackBytes = new Uint8Array(0)
       } else if (noteBytes.length + snackBytes.length > metaAvail) {
-        // Reserve up to 40% for snackNote (capped to actual length), remainder for note
         const snackTarget = Math.min(snackBytes.length, Math.max(0, Math.floor(metaAvail * 0.4)))
         snackBytes = utf8Truncate(cleanSnack, snackTarget)
         const noteAvail = metaAvail - snackBytes.length
@@ -640,34 +641,26 @@ export function encodeStudioState(state, { includeText = true, maxQrBytes = null
   const totalBytes = baseSize + (hasMeta ? 2 + noteBytes.length + snackBytes.length : 0)
   const buf = new Uint8Array(totalBytes)
 
-  buf[0] = FORMAT_V2
-  buf[1] = (cIdx & 0x03) | ((bIdx & 0x03) << 2) | (fIdx << 4) | (sg << 5) | (hasMeta << 6)
+  buf[0] = FORMAT_V3
+  buf[1] = (cIdx & 0x03) | ((bIdx & 0x03) << 2) | (fIdx << 4) | (sg << 5) | (ag << 6) | (hasMeta << 7)
   buf[2] = (pt & 0x07) | ((pc & 0x1f) << 3)
   buf[3] = (ts & 0x07) | ((tm & 0x03) << 3) | ((tc & 0x07) << 5)
   buf[4] = (budgetIdx & 0x07) | ((rawItems.length & 0x1f) << 3)
+  buf[5] = seed & 0xff
+  buf[6] = (seed >> 8) & 0xff
 
-  let off = HEADER_BYTES
+  let off = HEADER_V3_BYTES
   for (let i = 0; i < rawItems.length; i++) {
     const it = rawItems[i] || {}
     const shapeId = it.shapeId || it.id
-    const shapeIdx = clamp(Math.max(0, SHAPES.findIndex(sh => sh.id === shapeId)), 0, 15)
+    const shapeIdx = clamp(Math.max(0, SHAPES.findIndex(sh => sh.id === shapeId)), 0, 31)
     const shape = SHAPES[shapeIdx]
     const denomVal = it.denomId || it.denom || ''
     const dRaw = denomVal ? MONEY_DENOMS.findIndex(d => d.id === denomVal) : -1
-    const dIdx = dRaw >= 0 ? Math.min(14, dRaw) : NO_DENOM
-
-    const qx = Math.round((clamp(Number(it.x) || 550, 0, 1100) / 1100) * 255)
-    const qy = Math.round((clamp(Number(it.y) || 360, 0, 1100) / 1100) * 255)
-    const normA = ((((Number(it.a) || 0) % 360) + 360) % 360)
-    const qa = Math.round((normA / 360) * 256) & 0xff
-    const qk = Math.round(((clamp(Number(it.k) || 1, 0.5, 1.8) - 0.5) / 1.3) * 255)
+    const dIdx = dRaw >= 0 ? Math.min(6, dRaw) : NO_DENOM_V3
     const [r, g, b] = parseHexRgb(it.colorHex || it.hex || shape?.defaultHex, shape?.defaultHex || '#d699ab')
 
-    buf[off++] = (shapeIdx & 0x0f) | ((dIdx & 0x0f) << 4)
-    buf[off++] = qx
-    buf[off++] = qy
-    buf[off++] = qa
-    buf[off++] = qk
+    buf[off++] = (shapeIdx & 0x1f) | ((dIdx & 0x07) << 5)
     buf[off++] = r
     buf[off++] = g
     buf[off++] = b
@@ -684,14 +677,15 @@ export function encodeStudioState(state, { includeText = true, maxQrBytes = null
   return bytesToBase64Url(buf)
 }
 
-function decodeBinaryV2(bytes) {
-  if (bytes.length < HEADER_BYTES) return null
+function decodeBinaryV3(bytes) {
+  if (bytes.length < HEADER_V3_BYTES) return null
   const flags = bytes[1]
   const cIdx = flags & 0x03
   const bIdx = (flags >> 2) & 0x03
   const fIdx = (flags >> 4) & 0x01
   const surpriseGift = Boolean((flags >> 5) & 0x01)
-  const hasMeta = Boolean((flags >> 6) & 0x01)
+  const autoGreenery = Boolean((flags >> 6) & 0x01)
+  const hasMeta = Boolean((flags >> 7) & 0x01)
 
   const paperType = clamp(bytes[2] & 0x07, 0, PAPER_TYPES.length - 1)
   const paperColor = clamp((bytes[2] >> 3) & 0x1f, 0, (PAPER_TYPES[paperType]?.colors.length || 1) - 1)
@@ -701,38 +695,32 @@ function decodeBinaryV2(bytes) {
 
   const budgetIdx = clamp(bytes[4] & 0x07, 0, BUDGET_HINTS.length - 1)
   const itemCount = (bytes[4] >> 3) & 0x1f
-  if (itemCount > MAX_ITEMS) return null
+  if (itemCount > MAX_ITEMS_V3) return null
+  const seed = (bytes[5] | (bytes[6] << 8)) || 1
 
-  const itemsEnd = HEADER_BYTES + itemCount * ITEM_BYTES
+  const itemsEnd = HEADER_V3_BYTES + itemCount * ITEM_V3_BYTES
   if (bytes.length < itemsEnd) return null
 
   const items = []
-  let off = HEADER_BYTES
+  let off = HEADER_V3_BYTES
   for (let i = 0; i < itemCount; i++) {
     const b0 = bytes[off++]
-    const qx = bytes[off++]
-    const qy = bytes[off++]
-    const qa = bytes[off++]
-    const qk = bytes[off++]
     const r = bytes[off++]
     const g = bytes[off++]
     const b = bytes[off++]
 
-    const shapeIdx = b0 & 0x0f
-    const dIdx = (b0 >> 4) & 0x0f
+    const shapeIdx = b0 & 0x1f
+    const dIdx = (b0 >> 5) & 0x07
     const shape = SHAPES[shapeIdx]
     if (!shape) continue
 
     const item = {
+      uid: i + 1,
       shapeId: shape.id,
-      x: clamp(Math.round((qx / 255) * 1100), 40, 1060),
-      y: clamp(Math.round((qy / 255) * 1100), 40, 980),
-      a: Math.round((qa / 256) * 360) % 360,
-      k: clamp(Number((0.5 + (qk / 255) * 1.3).toFixed(2)), 0.5, 1.8),
       colorHex: rgbToHex(r, g, b)
     }
 
-    if (dIdx !== NO_DENOM && MONEY_DENOMS[dIdx]) {
+    if (dIdx !== NO_DENOM_V3 && MONEY_DENOMS[dIdx]) {
       item.denomId = MONEY_DENOMS[dIdx].id
     } else if (shape.id === 'money_fan') {
       item.denomId = MONEY_DENOMS[2]?.id || '50k'
@@ -764,6 +752,93 @@ function decodeBinaryV2(bytes) {
     tieMat,
     tieColor,
     backdrop: BACKDROPS[clamp(bIdx, 0, BACKDROPS.length - 1)]?.id || 'cream',
+    autoGreenery,
+    seed,
+    fulfillment: FULFILLMENT_KEYS[fIdx] || 'pickup',
+    surpriseGift,
+    budgetHint: BUDGET_HINTS[budgetIdx] || 'Belum ditentukan',
+    snackNote,
+    note,
+    items
+  }
+}
+
+function decodeBinaryV2(bytes) {
+  if (bytes.length < HEADER_V2_BYTES) return null
+  const flags = bytes[1]
+  const cIdx = flags & 0x03
+  const bIdx = (flags >> 2) & 0x03
+  const fIdx = (flags >> 4) & 0x01
+  const surpriseGift = Boolean((flags >> 5) & 0x01)
+  const hasMeta = Boolean((flags >> 6) & 0x01)
+
+  const paperType = clamp(bytes[2] & 0x07, 0, PAPER_TYPES.length - 1)
+  const paperColor = clamp((bytes[2] >> 3) & 0x1f, 0, (PAPER_TYPES[paperType]?.colors.length || 1) - 1)
+  const tieStyle = clamp(bytes[3] & 0x07, 0, TIE_STYLES.length - 1)
+  const tieMat = clamp((bytes[3] >> 3) & 0x03, 0, TIE_MATS.length - 1)
+  const tieColor = clamp((bytes[3] >> 5) & 0x07, 0, TIE_COLORS.length - 1)
+
+  const budgetIdx = clamp(bytes[4] & 0x07, 0, BUDGET_HINTS.length - 1)
+  const itemCount = (bytes[4] >> 3) & 0x1f
+  if (itemCount > MAX_ITEMS_V2) return null
+
+  const itemsEnd = HEADER_V2_BYTES + itemCount * ITEM_V2_BYTES
+  if (bytes.length < itemsEnd) return null
+
+  const items = []
+  let off = HEADER_V2_BYTES
+  for (let i = 0; i < itemCount; i++) {
+    const b0 = bytes[off++]
+    off += 4 // skip legacy qx, qy, qa, qk (automatic layout places items cleanly)
+    const r = bytes[off++]
+    const g = bytes[off++]
+    const b = bytes[off++]
+
+    const shapeIdx = b0 & 0x0f
+    const dIdx = (b0 >> 4) & 0x0f
+    const shape = SHAPES[shapeIdx]
+    if (!shape) continue
+
+    const item = {
+      uid: i + 1,
+      shapeId: shape.id,
+      colorHex: rgbToHex(r, g, b)
+    }
+
+    if (dIdx !== NO_DENOM_V2 && MONEY_DENOMS[dIdx]) {
+      item.denomId = MONEY_DENOMS[dIdx].id
+    } else if (shape.id === 'money_fan') {
+      item.denomId = MONEY_DENOMS[2]?.id || '50k'
+    }
+    items.push(item)
+  }
+
+  let note = ''
+  let snackNote = ''
+  if (hasMeta && off < bytes.length) {
+    const noteLen = bytes[off++]
+    if (off + noteLen <= bytes.length) {
+      note = utf8Dec.decode(bytes.slice(off, off + noteLen)).slice(0, 160)
+      off += noteLen
+    }
+    if (off < bytes.length) {
+      const snackLen = bytes[off++]
+      if (off + snackLen <= bytes.length) {
+        snackNote = utf8Dec.decode(bytes.slice(off, off + snackLen)).slice(0, 80)
+      }
+    }
+  }
+
+  return {
+    container: CONTAINERS[clamp(cIdx, 0, CONTAINERS.length - 1)]?.id || 'bouquet',
+    paperType,
+    paperColor,
+    tieStyle,
+    tieMat,
+    tieColor,
+    backdrop: BACKDROPS[clamp(bIdx, 0, BACKDROPS.length - 1)]?.id || 'cream',
+    autoGreenery: true,
+    seed: 1,
     fulfillment: FULFILLMENT_KEYS[fIdx] || 'pickup',
     surpriseGift,
     budgetHint: BUDGET_HINTS[budgetIdx] || 'Belum ditentukan',
@@ -782,8 +857,8 @@ function decodeLegacyV1Json(bytes) {
 
   const paperType = clamp(ptRaw | 0, 0, PAPER_TYPES.length - 1)
   const items = rawItems
-    .slice(0, MAX_ITEMS)
-    .map(tup => {
+    .slice(0, MAX_ITEMS_V2)
+    .map((tup, idx) => {
       if (!Array.isArray(tup) || tup.length < 5) return null
       const shape = SHAPES[clamp(tup[0] | 0, 0, SHAPES.length - 1)]
       if (!shape) return null
@@ -794,11 +869,8 @@ function decodeLegacyV1Json(bytes) {
         ? clamp(Math.round(tup[6]), 0, MONEY_DENOMS.length - 1)
         : -1
       const item = {
+        uid: idx + 1,
         shapeId: shape.id,
-        x: clamp(Number(tup[1]) || 550, 40, 1060),
-        y: clamp(Number(tup[2]) || 360, 40, 980),
-        a: (((Number(tup[3]) || 0) % 360) + 360) % 360,
-        k: clamp((Number(tup[4]) || 100) / 100, 0.5, 1.8),
         colorHex
       }
       if (shape.id === 'money_fan') {
@@ -818,6 +890,8 @@ function decodeLegacyV1Json(bytes) {
     tieMat: clamp(tmRaw | 0, 0, TIE_MATS.length - 1),
     tieColor: clamp(tcRaw | 0, 0, TIE_COLORS.length - 1),
     backdrop: BACKDROPS[clamp(bIdx | 0, 0, BACKDROPS.length - 1)]?.id || 'cream',
+    autoGreenery: true,
+    seed: 1,
     fulfillment: FULFILLMENT_KEYS[clamp(fIdx | 0, 0, FULFILLMENT_KEYS.length - 1)] || 'pickup',
     surpriseGift: Boolean(sg),
     budgetHint: BUDGET_HINTS.includes(budgetHint) ? budgetHint : 'Belum ditentukan',
@@ -834,6 +908,7 @@ export function decodeStudioState(str) {
   try {
     const bytes = base64UrlToBytes(str)
     if (!bytes.length) return null
+    if (bytes[0] === FORMAT_V3) return decodeBinaryV3(bytes)
     if (bytes[0] === FORMAT_V2) return decodeBinaryV2(bytes)
     if (bytes[0] === 0x5b) return decodeLegacyV1Json(bytes)
     return null

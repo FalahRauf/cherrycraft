@@ -235,7 +235,7 @@ function buildReply(rawText) {
   // 3. Color Match / Outfit
   if (/\b(color\s*match|cocok.?in|outfit|baju|dress|kebaya|seragam|foto baju)\b/.test(t)) {
     return {
-      text: 'Di Studio Buket ada fitur Color Match lokal (foto diproses langsung di browser tanpa diunggah ke server). Unggah foto outfit, lalu terapkan rekomendasi kertas & pita yang serasi dalam 1 klik.',
+      text: 'Di Studio Buket ada fitur Color Match lokal (foto diproses langsung di browser tanpa diunggah ke server). Buka menu Wadah & Pita (Auto Color-Match), unggah foto outfit, lalu terapkan rekomendasi kertas & pita yang serasi dalam 1 klik.',
       actions: [
         { label: 'Buka Studio ↗', type: 'goto', target: '#studio' }
       ]
@@ -277,7 +277,7 @@ function buildReply(rawText) {
     const picks = pickByNames(['Aster Merah Muda', 'Camilan Biru', 'Mawar Putih'])
     const listText = formatCatalogList(picks)
     return {
-      text: `Untuk ulang tahun yang ceria & berkesan, ini beberapa inspirasi:\n${listText}\n\nDi tab Ucapan pada Studio Buket tersedia generator ide kalimat otomatis sesuai penerima & nada.`,
+      text: `Untuk ulang tahun yang ceria & berkesan, ini beberapa inspirasi:\n${listText}\n\nDi ikon Kartu Ucapan pada Studio Buket tersedia generator ide kalimat otomatis sesuai penerima & nada.`,
       actions: [
         { label: 'Lihat Katalog ↗', type: 'goto', target: '#showcase-tour' },
         { label: 'Rangkai di Studio ↗', type: 'template', id: 'mix' }
@@ -358,7 +358,7 @@ function buildReply(rawText) {
     const isHampers = /hampers|parsel/.test(t)
     const msg = isHampers
       ? 'Untuk hampers musiman, kamu juga bisa meninjau wadah Gift Box di Studio Buket. Tanyakan periode pemesanan ke admin.'
-      : 'Di Studio Buket, buka tab pertama untuk mengganti wadah dari Buket Tangan ke Bloombox atau Gift Box secara langsung.'
+      : 'Di Studio Buket, ketuk ikon Wadah & Pita di bilah bawah untuk mengganti wadah dari Buket Tangan ke Bloombox atau Gift Box secara langsung.'
     const actions = [{ label: 'Buka Studio ↗', type: 'goto', target: '#studio' }]
     if (isHampers) actions.push({ label: 'Tanya admin ↗', type: 'wa', text: 'Halo, apakah bisa memesan hampers?' })
     return { text: msg, actions }

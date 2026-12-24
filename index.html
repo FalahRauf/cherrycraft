@@ -149,24 +149,71 @@
  </div>
 </div>
 
-<!-- Simplified, Structured Studio Buket wrapped for Monument center-split overlap -->
+<!-- Studio Buket Custom (Bunchy-inspired tactile builder) wrapped for Monument center-split overlap -->
 <div id="studio-stage">
 <section id="studio" aria-busy="true" aria-label="Studio buket">
  <div class="worktop">
   <div class="desk" data-backdrop="cream">
-   <div class="deskhead"><span id="count"></span><div id="studio-scale" class="st-scale-pill"></div><div id="history"></div></div>
-   <div id="board"><canvas width="1100" height="1100" id="art" aria-label="Rancangan buket. Pilih isi untuk memindahkan atau mengubahnya." tabindex="0"></canvas><div id="guide">Lepas di sini</div></div>
-   <div id="studio-backdrops" class="st-backdrop-switch" role="group" aria-label="Latar belakang studio"></div>
-   <div id="tools"></div>
-   <div id="status" role="status"></div>
+   <div class="deskhead">
+    <button id="count" type="button" class="st-count-pill" aria-expanded="false" aria-controls="stem-sheet">14 tangkai · Medium ▾</button>
+    <div id="studio-scale" class="st-scale-pill"></div>
+    <div id="studio-backdrops" class="st-backdrop-switch" role="group" aria-label="Latar belakang studio"></div>
+   </div>
+   <div id="board">
+    <canvas id="art" width="600" height="660" aria-label="Pratinjau buket. Ketuk isi di buket untuk mengeluarkan." tabindex="0"></canvas>
+   </div>
+   <div class="st-float-controls">
+    <div class="st-float-left">
+     <button id="btn-undo" type="button" class="st-fab" aria-label="Urungkan" title="Urungkan (Ctrl+Z)" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+     </button>
+     <button id="btn-redo" type="button" class="st-fab st-fab--sub" aria-label="Ulangi" title="Ulangi (Ctrl+Shift+Z)" hidden>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+     </button>
+    </div>
+    <p id="st-tapout" class="st-tapout">Ketuk isi di buket untuk mengeluarkan</p>
+    <button id="btn-shuffle" type="button" class="st-fab" aria-label="Acak susunan buket" title="Acak susunan">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>
+    </button>
+   </div>
+   <div id="status" class="st-toast" role="status" aria-live="polite"></div>
+   <div id="stem-sheet" class="st-sheet" hidden role="dialog" aria-modal="false" aria-label="Ringkasan isi buket" data-lenis-prevent>
+    <div class="st-sheet-head">
+     <strong id="stem-sheet-title">Isi Buket Saat Ini</strong>
+     <button id="stem-sheet-close" type="button" aria-label="Tutup ringkasan">×</button>
+    </div>
+    <ul id="stem-sheet-list" class="st-sheet-list"></ul>
+    <div class="st-sheet-foot">
+     <button id="clear" type="button" class="js-clear">Kosongkan</button>
+     <button id="reset" type="button" class="js-reset">Reset contoh ↺</button>
+    </div>
+   </div>
   </div>
   <div class="tray">
    <small>STUDIO BUKET</small>
    <h2>Susun <i>sendiri.</i></h2>
    <div id="studio-templates" class="st-templates" role="group" aria-label="Template cepat"></div>
-   <div id="studio-tabs" class="tabs st-tabs" role="tablist" aria-label="Kategori studio"></div>
-   <div id="studio-pages" class="pages"></div>
-   <div class="order"><button id="save" type="button" disabled>Memuat…</button><button id="copyLink" type="button">Salin Link</button><a target="_blank" rel="noopener" class="btn" id="wa">Tanya via WhatsApp ↗</a></div>
+   <div id="studio-pages" class="pages st-pages"></div>
+   <div class="st-bottom-bar">
+    <button id="nav-picker" type="button" class="st-bar-icon" data-tab-target="picker" aria-label="Isi buket" aria-pressed="true" title="Isi Buket">
+     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8.5" r="2.2"/><path d="M12 13v8"/><path d="M12 17c-2.8 0-4.2-1.4-4.5-3.2 2.2.1 3.8 1.2 4.5 3.2Z"/><path d="M12 6.3C10.5 3.8 7.5 3.5 7 6.2c-.3 1.7 1.3 2.5 2.7 2.4-1.4.4-2.8 1.6-1.9 3.3 1 1.9 3.4 1.2 4.2-.8.8 2 3.2 2.7 4.2.8.9-1.7-.5-2.9-1.9-3.3 1.4.1 3-.7 2.7-2.4-.5-2.7-3.5-2.4-5 .1Z"/></svg>
+    </button>
+    <a target="_blank" rel="noopener" class="st-cta-pill" id="wa">Pesan Buket Ini ↗</a>
+    <div class="st-bar-right">
+     <button id="nav-holder" type="button" class="st-bar-icon" data-tab-target="holder" aria-label="Wadah dan pita" aria-pressed="false" title="Wadah &amp; Pita">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 3h6l-1 4c2.4 1.8 3.6 4.7 3 8.4-.4 2.4-1.5 4.2-2.6 5.6H9.6c-1.1-1.4-2.2-3.2-2.6-5.6-.6-3.7.6-6.6 3-8.4L9 3Z"/><path d="M8.5 7h7"/></svg>
+     </button>
+     <button id="nav-card" type="button" class="st-bar-icon" data-tab-target="card" aria-label="Kartu ucapan" aria-pressed="false" title="Kartu Ucapan">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2.5"/><path d="m3.5 7 8.5 6 8.5-6"/></svg>
+      <i id="card-dot" class="st-icon-dot" hidden aria-hidden="true"></i>
+     </button>
+    </div>
+   </div>
+   <div class="st-util-row">
+    <button id="save" type="button" disabled>Memuat…</button>
+    <button id="copyLink" type="button">Salin Link</button>
+    <button id="btn-reset-quick" type="button" class="js-reset">Reset ↺</button>
+   </div>
   </div>
  </div>
 </section>
@@ -254,6 +301,7 @@
     </div>
     <div class="toko-colophon">
      <span>Pustaka &amp; font: Three.js (MIT) · Lenis (MIT) · GSAP · Fraunces, Cormorant Garamond, DM Sans, Pinyon Script (OFL) · type-garden.js</span>
+     <span>Foto studio tambahan: Wikimedia Commons (PD / CC BY-SA 3.0) · Rawpixel (CC0)</span>
      <span>Visualisasi 3D &amp; hero adalah ilustrasi demo · aset uang Studio adalah ilustrasi contoh · data toko sementara berstatus menunggu konfirmasi pemilik.</span>
      <span>Tim Zhangg bebas katanya · SMK Telkom Purwokerto XI PPLG 2</span>
     </div>
