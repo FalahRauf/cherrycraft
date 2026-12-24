@@ -1777,6 +1777,40 @@ main #showcase.is-empty #grip {
  background: #541626;
 }
 
+.bot-send:disabled,
+.bot-chip:disabled,
+.bot-input:disabled {
+ opacity: .58;
+ cursor: not-allowed;
+}
+
+.bot-msg.is-typing {
+ color: #7e525d;
+ font-style: italic;
+}
+
+.bot-act-btn.is-studio {
+ background: var(--wine);
+ color: #fff8ee;
+ border-color: var(--wine);
+ font-weight: 600;
+}
+
+.bot-act-btn.is-studio:hover {
+ background: #541626;
+ border-color: #541626;
+ color: #fff8ee;
+}
+
+.bot-disclaimer {
+ margin: 0;
+ padding: 6px 13px 10px;
+ background: rgba(255, 252, 246, .88);
+ font: 400 10px/1.35 D, sans-serif;
+ color: #824455;
+ text-align: center;
+}
+
 /* --------------------------------------------------------------------------
    6. RESPONSIVE BREAKPOINTS (1080px, 900px, 480px)
    -------------------------------------------------------------------------- */

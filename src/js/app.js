@@ -1305,12 +1305,17 @@ if(racikParam){
  }).catch(()=>{})
 }
 
-// Local Florist Assistant (rule-based, zero network)
+// AI Florist Assistant (proxied via /api/chat)
 if(STORE.features.enableAssistant){
  initAssistant({
-  onFilterCatalog:({category,budget,sameDay})=>applyFilters({category,budget,sameDay},{scroll:false}),
-  onApplyStudioTemplate:tpl=>{ensureStudio().then(api=>api?.applyTemplate?.(tpl)).catch(()=>{})},
-  onApplyHarmony:id=>{ensureStudio().then(api=>api?.applyHarmony?.(id)).catch(()=>{})},
+  onApplyChatbotPreset:preset=>{
+   ensureStudio()
+    .then(api=>{
+     api?.applyChatbotPreset?.(preset)
+     goTo($('studio-stage'))
+    })
+    .catch(()=>{})
+  },
   onGoTo:sel=>{const t=document.querySelector(sel);if(t)goTo(t)}
  })
 }

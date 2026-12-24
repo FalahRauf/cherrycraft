@@ -2021,8 +2021,162 @@ export function createStudio({ presets = [] } = {}) {
   }
 
   // -------------------------------------------------------------------------
-  // Public API: openPreset(i), applyTemplate, applyHarmony, loadEncoded, getEncoded
+  // Public API: openPreset(i), applyTemplate, applyHarmony, applyChatbotPreset, loadEncoded, getEncoded
   // -------------------------------------------------------------------------
+  const WRAPPER_ALIAS_MAP = {
+    matte: 0,
+    'paper-classic': 0,
+    cellophane: 0,
+    kraft: 1,
+    'paper-kraft': 1,
+    gold: 2,
+    'paper-gold': 2,
+    'list-emas': 2,
+    satin: 3,
+    holo: 3,
+    'paper-satin': 3
+  }
+
+  function findClosestColorIndex(hex, colorList) {
+    if (!Array.isArray(colorList) || !colorList.length || typeof hex !== 'string') return 0
+    const clean = hex.trim().replace(/^#/, '')
+    const full = clean.length === 3 ? clean.split('').map(ch => ch + ch).join('') : clean
+    if (!/^[0-9a-fA-F]{6}$/.test(full)) return 0
+    const target = [
+      parseInt(full.slice(0, 2), 16),
+      parseInt(full.slice(2, 4), 16),
+      parseInt(full.slice(4, 6), 16)
+    ]
+    let bestIdx = 0
+    let bestDist = Infinity
+    for (let i = 0; i < colorList.length; i++) {
+      const cHex = String(colorList[i]?.hex || '').replace(/^#/, '')
+      if (!/^[0-9a-fA-F]{6}$/.test(cHex)) continue
+      const r = parseInt(cHex.slice(0, 2), 16)
+      const g = parseInt(cHex.slice(2, 4), 16)
+      const b = parseInt(cHex.slice(4, 6), 16)
+      const d = Math.hypot(target[0] - r, target[1] - g, target[2] - b)
+      if (d < bestDist) {
+        bestDist = d
+        bestIdx = i
+      }
+    }
+    return bestIdx
+  }
+
+  function stripPresetUrls(text) {
+    return String(text || '')
+      .replace(/\[([^\]]*)\]\((?:[^)]*)\)/g, '$1')
+      .replace(/https?:\/\/\S+/gi, '')
+      .replace(/\bwww\.\S+/gi, '')
+      .replace(/\s{2,}/g, ' ')
+      .trim()
+  }
+
+  function applyChatbotPreset(preset) {
+    if (!preset || typeof preset !== 'object') return false
+    const templateKey = TEMPLATES[preset.template] ? preset.template : 'bunga'
+    const baseState = normalizeState(TEMPLATES[templateKey]())
+
+    const container = CONTAINERS.some(c => c.id === preset.container)
+      ? preset.container
+      : (templateKey === 'bloombox' ? 'bloombox' : templateKey === 'giftbox' ? 'giftbox' : baseState.container)
+    const backdrop = BACKDROPS.some(b => b.id === preset.backdrop) ? preset.backdrop : baseState.backdrop
+
+    const wrapperKey = String(preset.wrapperId || '').trim().toLowerCase()
+    const paperType = Object.prototype.hasOwnProperty.call(WRAPPER_ALIAS_MAP, wrapperKey)
+      ? WRAPPER_ALIAS_MAP[wrapperKey]
+      : 0
+    const paperColor = findClosestColorIndex(preset.wrapperColor, PAPER_TYPES[paperType]?.colors || [])
+    const tieColor = findClosestColorIndex(preset.ribbonColor, TIE_COLORS)
+
+    const nextItems = []
+    if (Array.isArray(preset.items) && preset.items.length > 0) {
+      const expanded = []
+      let budget = MAX_ITEMS
+      for (const entry of preset.items) {
+        if (budget <= 0) break
+        if (!entry || typeof entry !== 'object') continue
+        const rawId = typeof entry.id === 'string' ? entry.id.trim() : typeof entry.shapeId === 'string' ? entry.shapeId.trim() : ''
+        const shape = getShapeById(rawId) || getShapeById('rose') || SHAPES[0]
+        const rawHex = typeof (entry.color || entry.colorHex) === 'string' ? String(entry.color || entry.colorHex).trim() : ''
+        const colorHex = /^#(?:[0-9a-f]{3}|[0-9a-f]{6})$/i.test(rawHex) ? rawHex.toLowerCase() : shape.defaultHex
+        const rawQty = Number(entry.qty)
+        const qty = Math.min(budget, Math.max(1, Number.isFinite(rawQty) ? Math.round(rawQty) : 1))
+        const rawDenom = typeof (entry.denom || entry.denomId) === 'string' ? String(entry.denom || entry.denomId).trim() : ''
+        const denomId = shape.id === 'money_fan'
+          ? (MONEY_DENOMS.some(d => d.id === rawDenom) ? rawDenom : '50k')
+          : null
+
+        for (let i = 0; i < qty; i++) {
+          expanded.push({ shape, colorHex, denomId })
+        }
+        budget -= qty
+      }
+
+      // Arrange layers cleanly: band 0 outer spots -> band 1 center spots -> band 2 front accents
+      const outerOrder = [3, 6, 0, 2, 7, 11, 1, 12, 15, 4, 5, 8, 9, 10, 13, 14]
+      const centerOrder = [9, 4, 5, 13, 14, 1, 8, 10, 0, 2, 12, 15, 3, 6, 7, 11]
+      const frontOrder = [13, 14, 1, 9, 4, 5, 12, 15, 0, 2, 8, 10, 3, 6, 7, 11]
+      const usedSpots = new Set()
+
+      const pickSpot = orderList => {
+        for (const idx of orderList) {
+          if (!usedSpots.has(idx)) {
+            usedSpots.add(idx)
+            return POSITIONS_16[idx]
+          }
+        }
+        return POSITIONS_16[usedSpots.size % POSITIONS_16.length]
+      }
+
+      const sortedEntries = [
+        ...expanded.filter(e => e.shape.band === 0),
+        ...expanded.filter(e => e.shape.band === 1),
+        ...expanded.filter(e => e.shape.band === 2)
+      ]
+
+      for (const entry of sortedEntries) {
+        const orderList = entry.shape.band === 0 ? outerOrder : entry.shape.band === 2 ? frontOrder : centerOrder
+        const [x, y] = pickSpot(orderList)
+        const item = {
+          shapeId: entry.shape.id,
+          x,
+          y,
+          k: 1,
+          a: Number(((x - 550) * 0.065).toFixed(1)),
+          colorHex: entry.colorHex
+        }
+        if (entry.denomId) item.denomId = entry.denomId
+        nextItems.push(item)
+      }
+    }
+
+    const cleanNote = stripPresetUrls(preset.cardText).slice(0, 160)
+
+    skipAutoSaveLoad = true
+    hasOpenedOnce = true
+    change(() => {
+      state = normalizeState({
+        ...baseState,
+        container,
+        backdrop,
+        paperType,
+        paperColor,
+        tieColor,
+        note: cleanNote,
+        items: nextItems.length ? nextItems : baseState.items
+      })
+      state.items.forEach(fit)
+      activeTemplateId = templateKey
+      activeHarmonyId = null
+      selected = -1
+    })
+    refreshAllPreviews()
+    tell('Racikan dari Asisten diterapkan ke Studio.', 2800)
+    return true
+  }
+
   function applyTemplate(templateId) {
     const factory = TEMPLATES[templateId]
     if (!factory) return false
@@ -2154,6 +2308,7 @@ export function createStudio({ presets = [] } = {}) {
 
   openPreset.applyTemplate = applyTemplate
   openPreset.applyHarmony = applyHarmony
+  openPreset.applyChatbotPreset = applyChatbotPreset
   openPreset.loadEncoded = loadEncoded
   openPreset.getEncoded = getEncoded
 
