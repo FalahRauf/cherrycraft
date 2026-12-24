@@ -6,3 +6,4 @@ assets/[1-7].jpg
 assets/wc/item-*.webp
 .vercel
 .env*
+!.env.example

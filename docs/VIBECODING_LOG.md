@@ -112,3 +112,15 @@ Tujuannya sederhana: menunjukkan **bagaimana tim memakai AI secara terarah untuk
   - Blueprint PNG kini menyertakan header `Jasmine Bouquet`, kode `JB-XXXX`, dan metadata cabang terpilih (`Cabang Unsoed` / `Cabang UMP`); `CANONICAL_SHARE_ORIGIN` memakai `location.origin + location.pathname` (fallback HTTPS jika non-HTTP).
   - Teks panduan navigasi `src/js/assistant.js` diselaraskan ke 3 tombol bilah bawah Studio baru.
 - **Ukuran Build & Validasi:** `Built bundle.js, 4 chunks, and styles.css (10 layers).`; `studio-kit.min.js` menyusut dari ~`600 KB` ke **`126,6 KB`**; seluruh 14 `.webp` di `dist/assets/studio/`. Node sanity check (0/1/5/14/30 tangkai, QR v3 `<= 270/271 B`, compat v2) dan verifikasi ulang Desktop/Mobile lulus tanpa error console/network.
+
+### [2026-12-24] Implementasi Chatbot Asisten Florist v2.0 & Sinkronisasi ke `origin/main` (`95f5f1d`)
+- **PIC** Tim bersama AI Agent
+- **Masalah / Target** Mengacu ke `docs/prd_fitur_chatbot_asisten_florist.md`: mengubah widget Asisten Florist lokal (*rule-based*) menjadi arsitektur Full AI via **Vercel Serverless Proxy (`api/chat.js`)** dengan perlindungan keamanan berlapis, HTTP security headers di `vercel.json`, dan integrasi satu klik ke Studio Buket 2D (`applyChatbotPreset`).
+- **Strategi AI** Memisahkan validasi/sanitasi ke modul murni `src/lib/chat-security.js`, memakai Gemini Interactions API (`@google/genai`, `store: false`, `gemini-3.5-flash-lite`, `max_output_tokens: 350`, `safety_settings`, JSON schema ketat, timeout 15 detik server / 18 detik client), merender balasan strictly dengan `textContent` (nol Markdown/`innerHTML`), serta menambahkan rate limit 15 req/menit per IP (Upstash Redis opsional dengan fallback in-memory).
+- **Hasil Teknis**
+  - Backend: `api/chat.js`, `src/lib/chat-security.js`, `scripts/dev-server.cjs`, `.env.example`, header keamanan di `vercel.json`, serta `.gitignore` (`!.env.example`).
+  - Frontend: `src/js/assistant.js` (4 quick chips, `sessionStorage` riwayat sesi, disclaimer permanen, *graceful error fallback* ke Studio 2D & WA), integrasi `onApplyChatbotPreset` di `src/js/app.js`, dan perbaikan `flex: 0 0 auto` pada `.bot-chips` di `src/styles/09-stage3.css`.
+  - Adaptasi Tahap 4 (`95f5f1d`): `applyChatbotPreset(preset)` di `src/js/studio.js` diperbarui agar memakai auto-arrangement solver (`normalizeState`, `bumpUidCounter`, `renderPickerCategory`, 18 `SHAPES` termasuk `ranunculus`, `tulip`, `leaf_fern`).
+- **Validasi & Koreksi Manusia**
+  - Menyiapkan `.env.example` tanpa secret; `AI_API_KEY` (Google AI Studio Free Tier) diisi oleh pengguna di `.env.local` dan Vercel Environment Variables.
+  - Uji otomatis meliputi validasi role `history`, truncation, pre-filter injeksi/Base64/Morse, URL stripping, post-filter output, rate limiting 15 req/menit, origin check, error 503 saat API key kosong, sanitasi preset Studio, build produksi, dan smoke-test HTTP server lokal beserta 4 security headers.
