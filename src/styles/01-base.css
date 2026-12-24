@@ -32,7 +32,7 @@ main{background:#fff7f0}
 #wipe,#dust,#paper{position:absolute;inset:0;pointer-events:none}
 #paper i,#dust i{position:absolute;display:block;will-change:transform}
 #paper i{background:linear-gradient(110deg,#fff9f0,#f6d3dc);box-shadow:0 12px 24px #44152826;aspect-ratio:1.68;text-align:center;color:#962d50;font:italic 2vw F;align-content:center;filter:blur(2px);opacity:.76}
-#paper i:after{content:"SunnyRose Florist";display:block}
+#paper i:after{content:"Jasmine Bouquet";display:block}
 #dust i{background:radial-gradient(ellipse at 30% 15%,#fffe,#ffafbf 40%,#9d2045 95%);border-radius:85% 15% 60% 30%;box-shadow:inset -3px -5px 9px #6f152c40,0 8px 15px #2b091633;aspect-ratio:.69}
 .dial-heading{top:max(68px,9.5%);color:white;font-size:min(14.5vw,22svh);line-height:.86;text-transform:uppercase;pointer-events:none}
 .dial-heading span{display:block;overflow:hidden;padding:.06em .12em .09em 0;margin-bottom:-.15em}

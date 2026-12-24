@@ -607,7 +607,7 @@ export const TEMPLATE_LIST = [
 
 // 7 factory functions mirroring STORE.catalog[0..6]
 export const PRESET_TO_STUDIO = [
-  // 0: Bright Aster
+  // 0: Aster Merah Muda
   () =>
     makeState({
       container: 'bouquet',
@@ -627,7 +627,7 @@ export const PRESET_TO_STUDIO = [
         makeItem('aster', 533, 327, 1.08, '#eb8eb1')
       ]
     }),
-  // 1: Blue Hydrangea
+  // 1: Hortensia Biru
   () =>
     makeState({
       container: 'bouquet',
@@ -645,7 +645,7 @@ export const PRESET_TO_STUDIO = [
         makeItem('rose', 605, 224, 1.0, '#f6f2eb')
       ]
     }),
-  // 2: Artifisial F
+  // 2: Rosé Artifisial
   () =>
     makeState({
       container: 'bouquet',
@@ -664,7 +664,7 @@ export const PRESET_TO_STUDIO = [
         makeItem('rose', 654, 432, 1.0, '#c23656')
       ]
     }),
-  // 3: Snack D
+  // 3: Camilan Biru
   () =>
     makeState({
       container: 'bouquet',
@@ -683,7 +683,7 @@ export const PRESET_TO_STUDIO = [
         makeItem('snack_candy', 654, 435, 0.96, '#3e72b5')
       ]
     }),
-  // 4: Snack C
+  // 4: Camilan Marun
   () =>
     makeState({
       container: 'bouquet',
@@ -702,7 +702,7 @@ export const PRESET_TO_STUDIO = [
         makeItem('snack_candy', 654, 436, 0.96, '#e3b842')
       ]
     }),
-  // 5: Artifisial G
+  // 5: Krem Emas
   () =>
     makeState({
       container: 'bouquet',
@@ -722,7 +722,7 @@ export const PRESET_TO_STUDIO = [
         makeItem('pompon', 536, 326, 0.98, '#f6f2eb')
       ]
     }),
-  // 6: Snow Rose
+  // 6: Mawar Putih
   () =>
     makeState({
       container: 'bouquet',

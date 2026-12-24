@@ -52,7 +52,7 @@ function formatCutoff(cutoff) {
 
 function formatHoursSummary() {
   const h = STORE.hours
-  if (!h) return 'Jam operasional belum tersedia — silakan konfirmasi ke admin.'
+  if (!h?.verified) return 'Jam operasional belum tersedia — silakan konfirmasi ke admin.'
   const openStr = `${pad2(h.openHour)}.${pad2(h.openMin)}`
   const closeStr = `${pad2(h.closeHour)}.${pad2(h.closeMin)}`
   const now = getWibNow()
@@ -70,6 +70,7 @@ function formatHoursSummary() {
 
 function formatAddressSummary() {
   const a = STORE.address
+  if (STORE.branches) return STORE.branches.map(b => b.name + ' — ' + b.street + ', ' + b.area).join('\n') + '\nCabang pilihanmu: ' + a.name
   if (!a) return 'Silakan hubungi admin melalui WhatsApp untuk alamat lengkap toko.'
   const parts = [a.street, a.area].filter(Boolean).join(', ')
   const plus = a.plusCode ? ` (${a.plusCode})` : ''
@@ -137,7 +138,7 @@ function formatCatalogList(items) {
   if (!items.length) return ''
   return items
     .slice(0, 4)
-    .map(item => `• ${item.name} (${formatIdr(item.priceIdr)}) — ${item.shortDesc || item.kind || ''}`)
+    .map(item => `• ${item.name} (simulasi ${formatIdr(item.priceIdr)}) — ${item.shortDesc || item.kind || ''}`)
     .join('\n')
 }
 
@@ -183,11 +184,10 @@ function buildReply(rawText) {
   const t = text.toLowerCase()
   const catalog = getCatalog()
   const brand = STORE.shortName || STORE.brandName || 'kami'
-  const cutoff = formatCutoff(STORE.hours?.cutoffSameDay)
 
   const budgetMax = parseBudget(t)
   const wantsOver100 = /\b(di\s*atas\s*100|>\s*(?:rp\.?\s*)?100|premium|grand|mewah)\b/.test(t)
-  const wantsSameDay = /\b(same\s*day|sameday|hari ini|dadakan|kilat|cepat)\b/.test(t)
+  const wantsSameDay = STORE.features.sameDayConfirmed && /\b(same\s*day|sameday|hari ini|dadakan|kilat|cepat)\b/.test(t)
 
   // 1. Greeting
   if (/^(halo|hai|hi|hello|pagi|siang|sore|malam|permisi|assalam|p\b)/.test(t) && t.length < 36) {
@@ -245,7 +245,7 @@ function buildReply(rawText) {
   // 4. Money Bouquet
   if (/\b(money|uang|duit|lembar|pecahan|buket uang)\b/.test(t)) {
     return {
-      text: 'Untuk Money Bouquet, kamu bisa mencoba susunan pecahan Rp5.000, Rp20.000, Rp50.000, atau Rp100.000 di Studio Buket. Catatan penting: gambar uang di studio adalah ilustrasi simulasi/referensi visual saja (bukan uang asli), dan nominal jasa rangkai wajib dikonfirmasi ke admin.',
+      text: 'Untuk buket uang Jasmine, tanyakan pilihan warna pembungkus dan kombinasi bunga segar atau artifisial ke admin. Kamu bisa mencoba susunan pecahan Rp5.000, Rp20.000, Rp50.000, atau Rp100.000 di Studio Buket. Catatan penting: gambar uang di studio adalah ilustrasi simulasi/referensi visual saja (bukan uang asli), dan nominal jasa rangkai wajib dikonfirmasi ke admin.',
       actions: [
         { label: 'Coba Template Money ↗', type: 'template', id: 'money' },
         { label: 'Tanya Admin WA ↗', type: 'wa', text: `Halo ${STORE.brandName}, saya ingin konsultasi Money Bouquet.` }
@@ -255,7 +255,7 @@ function buildReply(rawText) {
 
   // 5. Occasion: Wisuda
   if (/\b(wisuda|lulus|sidang|toga|sempro|pendadaran|yudisium)\b/.test(t)) {
-    const picks = pickByNames(['Artifisial F', 'Blue Hydrangea', 'Artifisial G'])
+    const picks = pickByNames(['Rosé Artifisial', 'Hortensia Biru', 'Krem Emas'])
     const filtered = budgetMax ? picks.filter(i => Number(i.priceIdr) <= budgetMax) : picks
     const listText = formatCatalogList(filtered.length ? filtered : picks)
     const tip = 'Tips: di Studio Buket ada tombol latar "Toga" hitam supaya kamu bisa cek kontras warna buket terhadap toga wisuda!'
@@ -267,17 +267,17 @@ function buildReply(rawText) {
       actions.unshift({ label: 'Filter Budget Ini ↗', type: 'filter', payload: { category: 'all', budget: budgetToBucket(budgetMax), sameDay: wantsSameDay } })
     }
     return {
-      text: `Rekomendasi buket untuk momen wisuda:\n${listText || '• Artifisial F\n• Blue Hydrangea\n• Artifisial G'}\n\n${tip}`,
+      text: `Rekomendasi buket untuk momen wisuda:\n${listText || '• Rosé Artifisial\n• Hortensia Biru\n• Krem Emas'}\n\n${tip}`,
       actions
     }
   }
 
   // 6. Occasion: Ulang Tahun
   if (/\b(ultah|ulang tahun|birthday|hbd|milad)\b/.test(t)) {
-    const picks = pickByNames(['Bright Aster', 'Snack D', 'Snow Rose'])
+    const picks = pickByNames(['Aster Merah Muda', 'Camilan Biru', 'Mawar Putih'])
     const listText = formatCatalogList(picks)
     return {
-      text: `Untuk ulang tahun yang ceria & berkesan, ini beberapa pilihan populer:\n${listText}\n\nDi tab Ucapan pada Studio Buket tersedia generator ide kalimat otomatis sesuai penerima & nada.`,
+      text: `Untuk ulang tahun yang ceria & berkesan, ini beberapa inspirasi:\n${listText}\n\nDi tab Ucapan pada Studio Buket tersedia generator ide kalimat otomatis sesuai penerima & nada.`,
       actions: [
         { label: 'Lihat Katalog ↗', type: 'goto', target: '#showcase-tour' },
         { label: 'Rangkai di Studio ↗', type: 'template', id: 'mix' }
@@ -287,7 +287,7 @@ function buildReply(rawText) {
 
   // 7. Occasion: Anniversary / Romantis
   if (/\b(anniv|anniversary|pasangan|pacar|valentine|romantis|doi|tunangan|lamaran)\b/.test(t)) {
-    const picks = pickByNames(['Snow Rose', 'Artifisial F', 'Artifisial G'])
+    const picks = pickByNames(['Mawar Putih', 'Rosé Artifisial', 'Krem Emas'])
     return {
       text: `Pilihan bernuansa hangat & romantis:\n${formatCatalogList(picks)}\n\nKamu bisa memadukannya dengan palet Pastel di Studio Buket atau meminta kartu ucapan tulisan tangan/cetak.`,
       actions: [
@@ -299,7 +299,7 @@ function buildReply(rawText) {
 
   // 8. Occasion: Dosen / Guru / Orang Tua
   if (/\b(dosen|guru|orang tua|ortu|ibu|mama|bunda|ayah|papa|keluarga|besuk|formal|pensiun)\b/.test(t)) {
-    const picks = pickByNames(['Artifisial G', 'Snow Rose', 'Blue Hydrangea'])
+    const picks = pickByNames(['Krem Emas', 'Mawar Putih', 'Hortensia Biru'])
     return {
       text: `Untuk figur yang dihormati seperti dosen, guru, atau orang tua, nuansa rapi & elegan sangat cocok:\n${formatCatalogList(picks)}\n\nCoba palet Monokrom atau Earth Tone untuk kesan berkelas.`,
       actions: [
@@ -310,7 +310,7 @@ function buildReply(rawText) {
   }
 
   // 9. Store info: Hours & Location
-  if (/\b(buka|jam|tutup|operasional|lokasi|alamat|maps|dimana|di mana|unsoed|grendeng|purwokerto|patokan|rute)\b/.test(t)) {
+  if (/\b(buka|jam|tutup|operasional|lokasi|alamat|maps|dimana|di mana|unsoed|ump|cabang|dukuhwaluh|grendeng|purwokerto|patokan|rute)\b/.test(t)) {
     return {
       text: `Jam operasional:\n${formatHoursSummary()}\n\nAlamat:\n${formatAddressSummary()}`,
       actions: [
@@ -326,7 +326,7 @@ function buildReply(rawText) {
       ? STORE.paymentMethods.map(m => `• ${m.label}${m.detail ? `: ${m.detail}` : ''}`).join('\n')
       : '• Konfirmasi metode pembayaran langsung dengan admin WhatsApp.'
     return {
-      text: `Alur pemesanan:\n1. Pilih katalog atau rangkai referensi di Studio Buket.\n2. Unduh PNG & kirim draf pesan ke WhatsApp admin.\n3. Lengkapi form & tunggu total termasuk ongkir.\n\nMetode pembayaran (cek status akhir ke admin):\n${payList}\n\nBatas pengiriman/ambil hari yang sama: ${cutoff} (GrabExpress / GoSend, ongkir ditanggung pemesan).`,
+      text: `Alur pemesanan:\n1. Pilih katalog atau rangkai referensi di Studio Buket.\n2. Unduh PNG & kirim draf pesan ke WhatsApp admin.\n3. Lengkapi form & tunggu total termasuk ongkir.\n\nMetode pembayaran (cek status akhir ke admin):\n${payList}\n\nTanyakan jadwal ambil atau kirim hari ini kepada admin cabang pilihanmu.`,
       actions: [
         { label: 'Baca Panduan Lengkap ↗', type: 'goto', target: '#aturan-stage' },
         { label: 'Chat Admin WA ↗', type: 'wa', text: `Halo ${STORE.brandName}, saya ingin menanyakan cara pesan dan slot hari ini.` }
@@ -357,10 +357,10 @@ function buildReply(rawText) {
   if (/\b(bloom\s*box|bloombox|gift\s*box|giftbox|kotak|kado|hampers|parsel)\b/.test(t)) {
     const isHampers = /hampers|parsel/.test(t)
     const msg = isHampers
-      ? 'Untuk hampers musiman, kamu juga bisa meninjau wadah Gift Box di Studio Buket. Catatan: jadwal pada brosur tidak mencantumkan tahun — pastikan periode aktif ke admin sebelum memesan.'
+      ? 'Untuk hampers musiman, kamu juga bisa meninjau wadah Gift Box di Studio Buket. Tanyakan periode pemesanan ke admin.'
       : 'Di Studio Buket, buka tab pertama untuk mengganti wadah dari Buket Tangan ke Bloombox atau Gift Box secara langsung.'
     const actions = [{ label: 'Buka Studio ↗', type: 'goto', target: '#studio' }]
-    if (isHampers) actions.push({ label: 'Info Hampers ↗', type: 'goto', target: '#aturan-stage' })
+    if (isHampers) actions.push({ label: 'Tanya admin ↗', type: 'wa', text: 'Halo, apakah bisa memesan hampers?' })
     return { text: msg, actions }
   }
 
@@ -573,7 +573,7 @@ export function initAssistant({ onFilterCatalog, onApplyStudioTemplate, onApplyH
   // Initial welcome message
   appendMessage(
     'bot',
-    `Halo! Aku panduan cepat lokal ${STORE.shortName || STORE.brandName}. Pilih topik di bawah atau ketik acara, budget, warna, hingga jam buka.`,
+    `Halo! Aku asisten ${STORE.brandName}. Aku bisa bantu cari inspirasi buket dan lokasi cabang Unsoed atau UMP. Pilih topik di bawah atau ketik acara, budget, warna, hingga jam buka.`,
     [
       { label: 'Buka Studio ↗', type: 'goto', target: '#studio' },
       { label: 'Info Pemesanan ↗', type: 'goto', target: '#aturan-stage' }

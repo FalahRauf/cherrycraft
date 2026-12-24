@@ -1,24 +1,27 @@
 // Single source of truth for store identity, links, and catalog data.
 // Update this file to verify partner details or swap to a backup florist.
 export const STORE = {
-  brandName: 'SunnyRose Florist',
-  shortName: 'SunnyRose',
+  brandName: 'Jasmine Bouquet',
+  shortName: 'Jasmine',
   tagline: 'Florist & Studio Buket Purwokerto',
   verificationStatus: 'MENUNGGU KONFIRMASI',
-  whatsappNumber: '6282313344190',
-  whatsappDisplay: '0823 1334 4190',
+  // Pin Google Maps dari pengguna (Unsoed berupa listing, UMP berupa koordinat).
+  branches: [
+    {name:'Unsoed', lat:-7.4066482, lng:109.2486487, maps:"https://maps.app.goo.gl/2fCuvwtkTAiShjqV8", street:'Jl. Gunung Muria No. 28',
+      streetView:'https://www.google.com/maps/embed?pb=!3m2!1sid!2sid!4v1798083201580!5m2!1sid!2sid!6m8!1m7!1sn_k9qal3qV9ChQJ9TB_kmA!2m2!1d-7.406594092493074!2d109.24869957941993!3f204.588!4f-0.24351500000000215!5f0.7820865974627469', area:'Grendeng, Purwokerto'},
+    {name:'UMP', lat:-7.415, lng:109.2734, maps:"https://maps.app.goo.gl/RDeidqij8TKvwdA76?g_st=iw", street:'Jl. Tegal Mulya III',
+      streetView:'https://www.google.com/maps/embed?pb=!3m2!1sen!2sid!4v1798083199483!5m2!1sen!2sid!6m8!1m7!1sSlDHIo4QierSZODLnljxXg!2m2!1d-7.415042301153807!2d109.27334923959901!3f77!4f0!5f0.7820865974627469', area:'Dukuhwaluh, Banyumas'}
+  ],
+  branchIndex: 0,
+  get address(){ return this.branches[this.branchIndex] },
+  get mapsUrl(){ return this.address.maps },
+  catalogUrl: 'https://www.instagram.com/jasmine_bouquett/',
+  // Nomor dari katalog Money Bouquet, perlu verifikasi pemilik sebelum publikasi.
+  whatsappNumber: '6282276123166',
+  whatsappDisplay: '0822 7612 3166',
   whatsappUrl(text = '') {
-    const base = 'https://wa.me/' + this.whatsappNumber
-    return text ? base + '?text=' + encodeURIComponent(text) : base
-  },
-  mapsUrl: 'https://share.google/j2diwQa1Up3wHyavK',
-  catalogUrl: 'https://linktr.ee/sunnyrose.florist',
-  address: {
-    street: 'Karang Bawang, Grendeng',
-    area: 'Purwokerto Utara, Banyumas, Jawa Tengah',
-    plusCode: 'H6VX+953',
-    landmark: 'Area Grendeng · dekat kampus Unsoed',
-    deliveryNote: 'Ambil di toko · GoSend · GrabExpress'
+    const message = text || 'Halo '+this.brandName+', boleh tanya info buket?'
+    return 'https://wa.me/'+this.whatsappNumber+'?text='+encodeURIComponent(message+'\nCabang pilihan: '+this.address.name)
   },
   hours: {
     tz: 'Asia/Jakarta',
@@ -36,16 +39,16 @@ export const STORE = {
       detail: 'Stok bunga, revisi, ongkir, dan total akhir dikonfirmasi via WhatsApp sebelum pembayaran.'
     },
     {
-      label: 'Transfer bank / e-wallet / QRIS resmi toko',
-      detail: 'Nomor rekening atau QRIS resmi dikirim langsung oleh admin saat pesanan siap diproses (tanpa tombol bayar otomatis di web).'
+      label: 'Metode pembayaran',
+      detail: 'Tanyakan metode pembayaran yang tersedia langsung ke admin cabang.'
     },
     {
       label: 'DP & pembatalan',
-      detail: 'Pesanan diproses setelah pembayaran diterima. Untuk pre-order hampers, DP 50% hangus jika dibatalkan.'
+      detail: 'Tanyakan ketentuan uang muka dan pembatalan kepada admin cabang pilihanmu.'
     }
   ],
   features: {
-    showSameDayFilter: true,
+    showSameDayFilter: false,
     sameDayConfirmed: false,
     showAcrylicPanel: false,
     moneyBouquetRulesConfirmed: false,
@@ -67,17 +70,18 @@ export const STORE = {
     { id: '60-100', label: 'Rp60rb–100rb', min: 60000, max: 100000 },
     { id: 'over-100', label: '> Rp100rb', min: 100001, max: Infinity }
   ],
+  // Contoh desain dan simulasi budget, bukan daftar harga resmi.
   catalog: [
     {
       id: 'bright-aster',
-      name: 'Bright Aster',
+      name: 'Aster Merah Muda',
       kind: 0,
       category: 'bunga-segar',
       paperHint: 0,
       ribbonHint: 0,
       assetKey: 'sunny-0',
       priceIdr: 80000,
-      sameDay: true,
+      sameDay: false,
       careType: 'segar',
       quizProfile: [0, 1, 0, 0],
       desc: 'Aster merah muda segar berpadu foil holografik berkilau dengan pita kotak kuning yang ceria.',
@@ -85,14 +89,14 @@ export const STORE = {
     },
     {
       id: 'blue-hydrangea',
-      name: 'Blue Hydrangea',
+      name: 'Hortensia Biru',
       kind: 0,
       category: 'bunga-segar',
       paperHint: 1,
       ribbonHint: 1,
       assetKey: 'sunny-1',
       priceIdr: 70000,
-      sameDay: true,
+      sameDay: false,
       careType: 'segar',
       quizProfile: [2, 0, 0, 1],
       desc: 'Hortensia biru lembut berpadu gerbera warna-warni dalam balutan kertas kraft dan pita biru muda.',
@@ -100,14 +104,14 @@ export const STORE = {
     },
     {
       id: 'artifisial-f',
-      name: 'Artifisial F',
+      name: 'Rosé Artifisial',
       kind: 2,
       category: 'artifisial',
       paperHint: 2,
       ribbonHint: 2,
       assetKey: 'sunny-2',
       priceIdr: 135000,
-      sameDay: true,
+      sameDay: false,
       careType: 'artifisial',
       quizProfile: [1, 1, 2, 0],
       desc: 'Rangkaian bunga artifisial merah muda awet dalam balutan kertas Korea bertingkat dan pita kotak merah.',
@@ -115,14 +119,14 @@ export const STORE = {
     },
     {
       id: 'snack-d',
-      name: 'Snack D',
+      name: 'Camilan Biru',
       kind: 1,
       category: 'snack',
       paperHint: 1,
       ribbonHint: 1,
       assetKey: 'sunny-3',
       priceIdr: 55000,
-      sameDay: true,
+      sameDay: false,
       careType: 'snack',
       quizProfile: [0, 0, 1, 1],
       desc: 'Aneka camilan bernuansa biru disusun rapi dengan kertas kraft berserat, koran vintage, dan pita satin biru.',
@@ -130,14 +134,14 @@ export const STORE = {
     },
     {
       id: 'snack-c',
-      name: 'Snack C',
+      name: 'Camilan Marun',
       kind: 1,
       category: 'snack',
       paperHint: 3,
       ribbonHint: 3,
       assetKey: 'sunny-4',
       priceIdr: 35000,
-      sameDay: true,
+      sameDay: false,
       careType: 'snack',
       quizProfile: [1, 1, 1, 0],
       desc: 'Camilan warna-warni favorit dalam balutan kertas merah marun satin mengilap dan pita champagne emas.',
@@ -145,7 +149,7 @@ export const STORE = {
     },
     {
       id: 'artifisial-g',
-      name: 'Artifisial G',
+      name: 'Krem Emas',
       kind: 2,
       category: 'artifisial',
       paperHint: 4,
@@ -160,14 +164,14 @@ export const STORE = {
     },
     {
       id: 'snow-rose',
-      name: 'Snow Rose',
+      name: 'Mawar Putih',
       kind: 0,
       category: 'bunga-segar',
       paperHint: 5,
       ribbonHint: 4,
       assetKey: 'sunny-6',
       priceIdr: 70000,
-      sameDay: true,
+      sameDay: false,
       careType: 'segar',
       quizProfile: [1, 2, 0, 2],
       desc: 'Mawar putih segar beraksen hijau lembut dengan balutan kertas putih salju dan pita kotak hijau.',

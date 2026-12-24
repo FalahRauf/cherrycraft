@@ -1,7 +1,9 @@
 # PRD — Landing Page Interaktif UMKM Florist (*Studio Buket Custom*)
 
 > **Status Dokumen:** `v2.0 (Tahap 3)` — 24 Desember 2026
-> **Objek UMKM:** Kategori **Florist / Buket** (data acuan sementara: **SunnyRose Florist**, Purwokerto Utara — **menunggu konfirmasi resmi partner**; arsitektur dirancang *brand-agnostic* melalui `src/data/store.js` agar mudah ditukar ke florist cadangan jika diperlukan).
+> **Objek UMKM** Jasmine Bouquet, Purwokerto. [TERVERIFIKASI oleh pengguna] Instagram @jasmine_bouquett serta dua pin Google Maps, Unsoed dan UMP.
+> **Pilih cabang** membuka peta satelit Esri dari beranda dan Kontak. Pilihan tersimpan lokal dan masuk draf WhatsApp. Gerakan perspektif 2,65 detik dinonaktifkan bila pengguna memilih pengurangan gerak.
+> **[MENUNGGU KONFIRMASI]** Foto, harga, ketentuan, jam dan kontak. Nomor sementara bersumber dari https://id.scribd.com/document/1026546716/Money-Bouquet-2. Semua penyebutan SunnyRose di bawah merupakan riwayat prototipe.
 > **Tim:** Tim *Zhangg bebas katanya* — SMK Telkom Purwokerto (XI PPLG 2)
 > **Ajang:** Lomba VibeCoding Landing Page UMKM — Universitas Islam Indonesia (UII)
 
@@ -132,3 +134,6 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 * [ ] Audit lisensi/orisinalitas akhir selesai (review `type-garden.js`, orisinalitas `journey.js`/`journey-scene.js`, serta izin foto katalog).
 * [x] Struktur folder rapi (`src/`, `scripts/`, `docs/`), 9 lapisan CSS terurut tanpa file override baru `!important`, dan build produksi (`npm run build && npm run publish`) berhasil menghasilkan `dist/`.
 * [ ] Final deploy ke Vercel setelah verifikasi Tahap 3 dan rekaman video showcase 3–5 menit.
+
+### Pratinjau jalan dan perpindahan cabang
+Peta dibuka pada panorama Google Street View dari listing cabang. Pengunjung bisa menggeser pandangan atau beralih ke Satelit. Saat memilih cabang lain, kamera naik dan melintas di atas citra Esri, lalu membuka panorama tujuan. Mode pengurangan gerak melewati penerbangan. Kedua penyedia peta membutuhkan internet.

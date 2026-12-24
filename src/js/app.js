@@ -1,3 +1,4 @@
+import {initBranchMap} from './branch-map.js'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js'
@@ -28,29 +29,30 @@ const WISHLIST_KEY='sr_wishlist_v1'
 const kinds=STORE.kinds
 const copy=STORE.descriptions
 const shortDesc=STORE.shortDescriptions
-const money=i=>'Rp'+presets[i][5].toLocaleString('id-ID')
+const money=i=>'± Rp'+presets[i][5].toLocaleString('id-ID')
 const gradient=i=>'radial-gradient(ellipse at 56% 48%, '+['#f7d9d0','#d8e6ef','#fae6df','#c7deeb','#f5d7c4','#e4edf4','#e5ece4'][i]+'cc,#fff8eef2 66%,#fff5e6d8),url(assets/fields.webp)'
 
 // Sync brand-agnostic store links & details from STORE
 function syncStoreMeta(){
  const headerWa=$('header-wa')
  if(headerWa)headerWa.href=STORE.whatsappUrl()
- const hampersLink=document.querySelector('#aturan-stage .mon-link')
- if(hampersLink)hampersLink.href=STORE.whatsappUrl('Halo '+STORE.brandName+', boleh cek jadwal dan katalog hampers?')
+ const moneyLink=document.querySelector('#aturan-stage .mon-link')
+ if(moneyLink)moneyLink.href=STORE.whatsappUrl('Halo '+STORE.brandName+', boleh tanya biaya rangkai buket uang dan pilihan bunganya?')
  const tokoWa=$('toko-wa')
  if(tokoWa)tokoWa.href=STORE.whatsappUrl()
  const tokoWaDesc=$('toko-wa-desc')
- if(tokoWaDesc)tokoWaDesc.textContent=STORE.whatsappDisplay+' · Konsultasi & pemesanan setiap hari · Batas kirim '+STORE.hours.cutoffSameDay.replace(':','.')+' WIB'
+ if(tokoWaDesc)tokoWaDesc.textContent=STORE.whatsappDisplay+' · Cabang '+STORE.address.name+' · Konfirmasi nomor via Instagram'
  const tokoMaps=$('toko-maps')
  if(tokoMaps)tokoMaps.href=STORE.mapsUrl
  const tokoAddress=$('toko-address')
  if(tokoAddress){
   const a=STORE.address
-  tokoAddress.textContent=[a.street+', '+a.area,a.plusCode,a.landmark,a.deliveryNote].filter(Boolean).join(' · ')
+  tokoAddress.textContent=[a.name+' · '+a.street+', '+a.area,a.plusCode,a.landmark,a.deliveryNote].filter(Boolean).join(' · ')
  }
  const tokoCatalog=$('toko-catalog')
  if(tokoCatalog)tokoCatalog.href=STORE.catalogUrl
 }
+initBranchMap(STORE,syncStoreMeta)
 syncStoreMeta()
 
 // Curated botanical typography palettes tuned to page sections & each bouquet
@@ -62,13 +64,13 @@ const TG_KONTAK=[
  {rose:'#781d34',stem:'#3d5e3a',line:'#ffedd6',vein:'#eba65c'}
 ]
 const TG_BOUQUET=[
- {rose:'#d43f7d',stem:'#617a46',line:'#ffe3ef',vein:'#fff7ee'}, // 0 Bright Aster
- {rose:'#4c82bd',stem:'#6f7349',line:'#e6f3ff',vein:'#fff7ee'}, // 1 Blue Hydrangea
- {rose:'#cf4267',stem:'#58744d',line:'#ffe4ec',vein:'#fff7ee'}, // 2 Artifisial F
- {rose:'#356bb5',stem:'#8a6d48',line:'#e0edff',vein:'#fff7ee'}, // 3 Snack D
- {rose:'#9e1f3a',stem:'#b88f42',line:'#ffe5d4',vein:'#fff7ee'}, // 4 Snack C
- {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 5 Artifisial G
- {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 6 Snow Rose
+ {rose:'#d43f7d',stem:'#617a46',line:'#ffe3ef',vein:'#fff7ee'}, // 0 Aster Merah Muda
+ {rose:'#4c82bd',stem:'#6f7349',line:'#e6f3ff',vein:'#fff7ee'}, // 1 Hortensia Biru
+ {rose:'#cf4267',stem:'#58744d',line:'#ffe4ec',vein:'#fff7ee'}, // 2 Rosé Artifisial
+ {rose:'#356bb5',stem:'#8a6d48',line:'#e0edff',vein:'#fff7ee'}, // 3 Camilan Biru
+ {rose:'#9e1f3a',stem:'#b88f42',line:'#ffe5d4',vein:'#fff7ee'}, // 4 Camilan Marun
+ {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 5 Krem Emas
+ {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 6 Mawar Putih
 ]
 let headlineGarden=null,studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null
 
@@ -355,7 +357,7 @@ function syncMeta(i=index,sIdx=slide){
  }
  $('title').textContent=presets[i][0]
  if(stepEl)stepEl.textContent=String(sIdx+1).padStart(2,'0')+' / '+String(order.length).padStart(2,'0')
- $('copy').textContent=kinds[presets[i][1]]+' · '+money(i)
+ $('copy').textContent=kinds[presets[i][1]]+' · Estimasi '+money(i)
  $('desc').textContent=copy[i]
  if(photoOpen)updatePhotoFrame(i,true)
 }
@@ -464,15 +466,15 @@ const photoStage=$('photo-stage'), photoFrame=photoStage.querySelector('.photo-f
 function updatePhotoFrame(i=index,animateSwap=false){
  const name=presets[i][0], src='assets/'+presets[i][4]+'.jpg'
  $('photo-title').textContent=name
- $('photo-price').textContent=kinds[presets[i][1]]+' · '+money(i)
- $('photo-wa').href=STORE.whatsappUrl('Halo '+STORE.brandName+', saya tertarik dengan '+name+' ('+kinds[presets[i][1]]+', harga katalog '+money(i)+'). Boleh cek ketersediaan dan total biayanya?')
+ $('photo-price').textContent=kinds[presets[i][1]]+' · Estimasi '+money(i)
+ $('photo-wa').href=STORE.whatsappUrl('Halo '+STORE.brandName+', saya tertarik dengan '+name+' ('+kinds[presets[i][1]]+', estimasi contoh '+money(i)+'). Boleh cek ketersediaan dan total biayanya?')
  if(animateSwap&&!reduced.matches){
   gsap.to(photoImg,{opacity:0,scale:1.06,duration:.2,onComplete:()=>{
-   photoImg.src=src;photoImg.alt='Foto asli '+name
+   photoImg.src=src;photoImg.alt='Foto referensi '+name
    gsap.fromTo(photoImg,{opacity:0,scale:1.1},{opacity:1,scale:1,duration:.45,ease:'power3.out'})
   }})
  }else{
-  photoImg.src=src;photoImg.alt='Foto asli '+name
+  photoImg.src=src;photoImg.alt='Foto referensi '+name
  }
 }
 function setPhotoOpen(open){
@@ -482,7 +484,7 @@ function setPhotoOpen(open){
  photoOpen=open
  panel.classList.toggle('photo-open',open)
  $('photo').setAttribute('aria-pressed',String(open))
- $('photo').textContent=open?'Kembali ke 3D ↺':'Lihat foto asli ↗'
+ $('photo').textContent=open?'Kembali ke 3D ↺':'Lihat foto referensi ↗'
  photoStage.setAttribute('aria-hidden',String(!open))
  if(open){
   updatePhotoFrame(index,false)
@@ -1174,7 +1176,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>{
   if(target){ev.preventDefault();goTo(target)}
  })
 })
-// Capture hero `.look` ("Lihat pilihan") cleanly since #koleksi was replaced by Pilihan SunnyRose
+// Capture hero `.look` ("Lihat pilihan") cleanly since #koleksi was replaced by Contoh Buket
 document.addEventListener('click',e=>{
  const lk=e.target.closest('.look')
  if(lk){e.preventDefault();e.stopImmediatePropagation();goTo(tour)}
@@ -1254,6 +1256,7 @@ function initPaymentMethods(){
 function updateWibStatus(){
  const el=$('wib-status'),h=STORE.hours
  if(!el||!h)return
+ if(!h.verified){el.textContent='Tanyakan jam buka ke admin';return}
  const pad=n=>String(n).padStart(2,'0')
  let curMin=0
  try{
@@ -1335,7 +1338,7 @@ document.fonts?.ready.then(()=>{
 })
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))
-// Lazily allocate the bouquet WebGL context only once the user scrolls into Pilihan SunnyRose (keeps initial Hero load to 1 WebGL context!).
+// Lazily allocate the bouquet WebGL context only once the user scrolls into Contoh Buket (keeps initial Hero load to 1 WebGL context!).
 new IntersectionObserver(([entry])=>{
  if(entry.isIntersecting&&(!requested||!renderer||rendererLost))ensureModel(index)
 },{rootMargin:'0px 0px -10px 0px'}).observe(tour)

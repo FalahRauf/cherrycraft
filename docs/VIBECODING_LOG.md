@@ -70,3 +70,23 @@ Tujuannya sederhana: menunjukkan **bagaimana tim memakai AI secara terarah untuk
     - **0 console errors** di Desktop & Mobile: Filter Cepat, empty state `Uang`, Wishlist & Compare 2 buket, 7 tab Studio, Color Tinting, `CONTOH · ILUSTRASI` Money Bouquet, Toggle `Toga Hitam`/`Outdoor`, Blueprint PNG (`626 KB`) terunduh, `?racik=` hydrate lintas tab, WIB status, Care Tips, pembayaran resmi, Asisten Florist lokal, dan Mobile bebas *horizontal overflow*.
     - **4 koreksi visual hasil inspeksi screenshot langsung (re-verified PASS):** (1) perbaiki logika `.on-dark` header di `src/js/app.js` agar tidak aktif saat `#aturan-stage` masih `.is-closed` (link navbar Desktop Studio kembali kontras), (2) naikkan posisi toast `#status` di atas `#studio-backdrops`, (3) beri *overflow clipping* pada `.dial-heading` mobile & `padding-top: 84px` pada `#studio` mobile agar bersih di bawah header sticky, dan (4) ubah tombol `#florist-bot` mobile menjadi ikon bulat `44×44px` + ruang bawah `.toko-colophon` agar tidak menutupi panah carousel maupun teks kredit.
     - *Catatan:* uji unggah file langsung di UI Auto Color-Match perlu dicoba manual di browser pengguna dengan foto kebaya/outfit asli (panel UI & mesin lokal `color-match.js` sudah terverifikasi).
+
+### [2026-12-24] Peta dua cabang Jasmine Bouquet
+- **PIC** Tim bersama Codex
+- **Target** Memilih cabang Unsoed atau UMP dari beranda dan Kontak.
+- **Strategi AI** Salin kondisi kerja Gemini secara terpisah. Gunakan koordinat Google Maps dari pengguna dan perspektif CSS di atas citra Esri.
+- **Hasil** Modul branch-map, data cabang di store.js, tautan Maps, pilihan lokal dan draf WhatsApp. Build dan uji HTTP Chrome 1280 dan 390 piksel berhasil, termasuk kembali ke Unsoed dan mode pengurangan gerak.
+- **Validasi & koreksi manusia** Pengguna memberikan dua tautan pin, menggantikan penanda kampus. Foto produk, tarif, nomor WhatsApp dan jam masih perlu konfirmasi.
+
+### [2026-12-24] Penyesuaian koleksi Jasmine
+- **PIC** Tim bersama Codex
+- **Target dan strategi** Pisahkan simulasi katalog dari data cabang dan arahkan pengunjung ke Instagram yang diberikan pengguna.
+- **Hasil** Nama desain deskriptif, panduan buket uang, asisten dua cabang, estimasi harga, serta konfirmasi jam dan ongkir melalui admin.
+- **Validasi manusia** Foto katalog asli dan nomor admin terkini belum dikonfirmasi.
+
+### [2026-12-24] Street View sebagai tampilan awal
+- **PIC** Tim bersama Codex
+- **Target** Lihat sekitar toko dari jalan, tampilkan satelit ketika pindah cabang.
+- **Strategi AI** Sematan Street View dari menu Bagikan di Google Maps per lokasi, kontrol di luar panorama, dan pengurangan pembesaran satelit.
+- **Hasil** Panorama interaktif, pilihan Satelit, dan perpindahan dua arah. Tautan pin asli tetap dipakai untuk navigasi.
+- **Validasi manusia** Pengguna meminta tampilan jalan dan menilai satelit sebelumnya buram. Validasi akhir pengguna masih menunggu.

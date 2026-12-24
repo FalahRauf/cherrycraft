@@ -47,7 +47,7 @@ const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
 const MAX_ITEMS = 16
 const MAX_HISTORY = 45
 const DRAFT_STORAGE_KEY = 'sr_studio_draft_v2'
-const CANONICAL_SHARE_ORIGIN = 'https://sunnyrose-florist.vercel.app/'
+const CANONICAL_SHARE_ORIGIN = location.origin + location.pathname
 const MIN_SCALE = 0.62
 const MAX_SCALE = 1.46
 
