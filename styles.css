@@ -2919,6 +2919,7 @@ main #showcase.is-empty #grip {
 }
 
 .bot-head {
+ flex: 0 0 auto;
  display: flex;
  align-items: center;
  justify-content: space-between;
@@ -3034,7 +3035,9 @@ main #showcase.is-empty #grip {
 }
 
 .bot-chips {
+ flex: 0 0 auto;
  display: flex;
+ align-items: center;
  gap: 6px;
  overflow-x: auto;
  scrollbar-width: none;
@@ -3066,6 +3069,7 @@ main #showcase.is-empty #grip {
 }
 
 .bot-form {
+ flex: 0 0 auto;
  display: flex;
  align-items: center;
  gap: 7px;
@@ -3131,6 +3135,7 @@ main #showcase.is-empty #grip {
 }
 
 .bot-disclaimer {
+ flex: 0 0 auto;
  margin: 0;
  padding: 6px 13px 10px;
  background: rgba(255, 252, 246, .88);

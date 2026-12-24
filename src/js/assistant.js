@@ -11,7 +11,7 @@ const SESSION_HISTORY_KEY = 'sr_chat_history_v1'
 const MAX_STORED_HISTORY = 12
 const MAX_SEND_HISTORY = 6
 const MAX_MSG_CHARS = 250
-const REQUEST_TIMEOUT_MS = 8000
+const REQUEST_TIMEOUT_MS = 18000
 const DISCLAIMER_TEXT =
   'Estimasi & saran asisten tidak mengikat; harga final, promo, dan ketersediaan stok dikonfirmasi resmi via WhatsApp admin.'
 

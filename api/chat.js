@@ -14,7 +14,7 @@ import {
 } from '../src/lib/chat-security.js'
 
 const MAX_BODY_BYTES = 8192
-const AI_TIMEOUT_MS = 7000
+const AI_TIMEOUT_MS = 15000
 const UPSTASH_TIMEOUT_MS = 1500
 const DEFAULT_MODEL = 'gemini-3.5-flash-lite'
 
