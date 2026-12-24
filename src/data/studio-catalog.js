@@ -760,7 +760,7 @@ export const TEMPLATE_LIST = [
   { id: 'kosong', label: 'Kosong' }
 ]
 
-// 7 factory functions mirroring STORE.catalog[0..6]
+// 5 factory functions mirroring STORE.catalog[0..4]
 export const PRESET_TO_STUDIO = [
   // 0: Aster Merah Muda
   () =>
@@ -824,49 +824,7 @@ export const PRESET_TO_STUDIO = [
         mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
-  // 3: Camilan Biru
-  () =>
-    makeState({
-      container: 'bouquet',
-      paperType: 1,
-      paperColor: 0,
-      tieStyle: 1,
-      tieMat: 0,
-      tieColor: 2,
-      seed: 104,
-      autoGreenery: false,
-      items: [
-        mkItem('snack_pouch', '#3e72b5'),
-        mkItem('snack_pouch', '#3e72b5'),
-        mkItem('snack_box', '#3e72b5'),
-        mkItem('snack_bar', '#3e72b5'),
-        mkItem('snack_bar', '#6d422d'),
-        mkItem('snack_candy', '#3e72b5'),
-        mkItem('leaf_babysbreath', '#f5f2eb')
-      ]
-    }),
-  // 4: Camilan Marun
-  () =>
-    makeState({
-      container: 'bouquet',
-      paperType: 3,
-      paperColor: 0,
-      tieStyle: 1,
-      tieMat: 0,
-      tieColor: 5,
-      seed: 105,
-      autoGreenery: false,
-      items: [
-        mkItem('snack_pouch', '#c9383c'),
-        mkItem('snack_box', '#e3b842'),
-        mkItem('snack_bar', '#6d422d'),
-        mkItem('snack_candy', '#df7c9c'),
-        mkItem('snack_pouch', '#7a4a96'),
-        mkItem('snack_bar', '#6d422d'),
-        mkItem('snack_candy', '#e3b842')
-      ]
-    }),
-  // 5: Krem Emas
+  // 3: Krem Emas
   () =>
     makeState({
       container: 'bouquet',
@@ -887,7 +845,7 @@ export const PRESET_TO_STUDIO = [
         mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
-  // 6: Mawar Putih
+  // 4: Mawar Putih
   () =>
     makeState({
       container: 'bouquet',

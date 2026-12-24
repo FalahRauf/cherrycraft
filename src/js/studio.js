@@ -2118,18 +2118,19 @@ export function createStudio({ presets = [] } = {}) {
     }
 
     if (!explicit && activePreset === idx) return
+    const prevWasDefault = explicit && activePreset === idx && activeTemplateId === 'bunga' && previous.length === 0
     if (activePreset >= 0 && activePreset !== idx) {
       drafts.set(activePreset, { state, previous, future, activeTemplateId, activeHarmonyId })
     }
     activePreset = idx
     const stored = drafts.get(idx)
-    if (stored) {
+    if (stored && !(explicit && stored.activeTemplateId === 'bunga' && (!stored.previous || stored.previous.length === 0))) {
       state = stored.state
       previous = stored.previous
       future = stored.future
       activeTemplateId = stored.activeTemplateId
       activeHarmonyId = stored.activeHarmonyId
-    } else {
+    } else if (!stored || prevWasDefault || explicit) {
       state = initialPreset(idx)
       previous = []
       future = []

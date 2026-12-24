@@ -50,16 +50,75 @@
 
  <div id="snap" aria-hidden="true"></div>
 
- <!-- Multi-chapter Scroll-Driven 3D Bouquet Tour -->
+ <!-- Vertical 5-Row Alternating Zig-Zag Showcase with Floating 3D Bouquet -->
  <div id="showcase-tour">
   <section id="showcase" aria-label="Pilihan buket">
-   <img id="actual" loading="lazy" alt="Foto produk">
-   <div id="wipe"></div>
-   <div id="dust"></div>
-   <div id="model" aria-label="Buket 3D"></div>
+   <!-- Layer A: Sticky Ambient Backdrop, Drifting Petals & Live Floor Halo (z-index: 0) -->
+   <div class="sc-bg-wrap" aria-hidden="true">
+    <div class="sc-bg-sticky">
+     <div id="showcase-bg"></div>
+     <div id="wipe"></div>
+     <div id="dust"></div>
+     <div id="stage-halo">
+      <i class="sh-ring"></i>
+      <i class="sh-ring sh-ring--2"></i>
+      <i class="sh-shadow"></i>
+     </div>
+    </div>
+   </div>
 
-   <!-- Inline Animated Framed Real Photo (replaces modal popup) -->
-   <div id="photo-stage" aria-hidden="true">
+   <!-- Layer B: Real Vertical Scrolling Flow — Header/Filters + 5 Stacked Zig-Zag Rows (z-index: 2) -->
+   <div class="sc-flow">
+    <div class="sc-header">
+     <div class="sc-header-top">
+      <div class="sc-header-copy">
+       <div id="resultLabel">PILIHAN BUKET · <span id="sc-step">01 / 05</span></div>
+       <h2 class="sc-section-title">Lima rangkaian <em>bunga pilihan.</em></h2>
+      </div>
+      <div class="sc-header-meta">
+       <button id="sc-compare-btn" type="button" class="sc-compare-btn" hidden>Bandingkan (0/2)</button>
+       <p id="cf-note" class="cf-note">Foto dan harga hanya contoh. <a href="https://www.instagram.com/jasmine_bouquett/" target="_blank" rel="noopener">Lihat koleksi Jasmine ↗</a></p>
+      </div>
+     </div>
+     <div id="catalog-filters" class="cf-panel" role="region" aria-label="Filter cepat katalog">
+      <div class="cf-row">
+       <span class="cf-label">Kategori</span>
+       <div id="cf-categories" class="cf-pills" role="group" aria-label="Filter kategori"></div>
+      </div>
+      <div class="cf-row cf-row--budget">
+       <span class="cf-label">Budget</span>
+       <div id="cf-budgets" class="cf-pills" role="group" aria-label="Filter budget"></div>
+       <button id="cf-sameday" type="button" class="cf-sameday" aria-pressed="false" hidden>Same-Day</button>
+      </div>
+     </div>
+    </div>
+
+    <!-- Empty State Card (in normal flow when filter matches 0 items) -->
+    <div id="sc-empty" hidden role="status" aria-live="polite">
+     <small>FILTER KATALOG</small>
+     <h3 id="sc-empty-title">Belum ada buket yang cocok</h3>
+     <p id="sc-empty-desc">Kombinasi filter ini belum tersedia di katalog acuan. Kamu bisa mengatur ulang filter atau langsung merangkainya di Studio Buket.</p>
+     <div class="sc-empty-actions">
+      <button id="sc-empty-reset" type="button">Reset Filter</button>
+      <a id="sc-empty-studio" href="#studio">Rangkai di Studio ↗</a>
+     </div>
+    </div>
+
+    <!-- All 5 Stacked Zig-Zag Bouquet Rows (populated dynamically from STORE.catalog / order) -->
+    <div id="bouquet-rows" class="sc-rows"></div>
+   </div>
+
+   <!-- Layer C: Sticky Floating 3D Bouquet WebGL Canvas + Zero-WebGL Petal Burst + Side Step Rail (z-index: 4) -->
+   <div class="sc-fg-wrap" aria-hidden="true">
+    <div class="sc-fg-sticky">
+     <div id="model" aria-label="Buket 3D"></div>
+     <canvas id="petal-burst"></canvas>
+     <nav id="bouquet-rail" class="sc-rail" aria-label="Navigasi urutan buket"></nav>
+    </div>
+   </div>
+
+   <!-- Layer D: Viewport-Centered Framed Photo & Compare Drawer (fixed when open, z-index: 25) -->
+   <div id="photo-stage" aria-hidden="true" role="dialog" aria-modal="false" aria-label="Foto referensi buket">
     <div class="photo-frame">
      <i class="pf-corner tl" aria-hidden="true"></i>
      <i class="pf-corner tr" aria-hidden="true"></i>
@@ -78,36 +137,6 @@
     </div>
    </div>
 
-   <!-- Left Editorial Column -->
-   <div class="sc-left">
-    <div id="resultLabel">CONTOH BUKET · <span id="sc-step">01 / 07</span></div>
-    <div class="tg-headline-slot"><h2 id="headline" class="dial-heading" aria-live="polite"></h2></div>
-    <div class="info home-product-content-w">
-     <strong id="title" hidden></strong>
-     <div id="copy"></div>
-     <p id="desc"></p>
-     <div class="sc-cta-row">
-      <a href="#studio" class="sc-cta-main">Rangkai versi ini ↗</a>
-      <button id="photo" type="button" class="sc-cta-ghost" aria-pressed="false">Lihat foto referensi ↗</button>
-      <button id="sc-fav" type="button" class="sc-fav-btn" aria-pressed="false" aria-label="Simpan ke favorit">♡</button>
-      <button id="sc-compare-btn" type="button" class="sc-compare-btn" hidden>Bandingkan (0/2)</button>
-     </div>
-    </div>
-    <div class="switch"><button id="prev" aria-label="Sebelumnya">←</button><div id="thumbs"></div><button id="next" aria-label="Berikutnya">→</button></div>
-   </div>
-
-   <!-- Empty State Card (when filter has 0 matches) -->
-   <div id="sc-empty" hidden role="status" aria-live="polite">
-    <small>FILTER KATALOG</small>
-    <h3 id="sc-empty-title">Belum ada buket yang cocok</h3>
-    <p id="sc-empty-desc">Kombinasi filter ini belum tersedia di katalog acuan. Kamu bisa mengatur ulang filter atau langsung merangkainya di Studio Buket.</p>
-    <div class="sc-empty-actions">
-     <button id="sc-empty-reset" type="button">Reset Filter</button>
-     <a id="sc-empty-studio" href="#studio">Rangkai di Studio ↗</a>
-    </div>
-   </div>
-
-   <!-- Inline Framed Comparison Drawer (max 2 favorites) -->
    <div id="compare-drawer" aria-hidden="true" role="dialog" aria-modal="false" aria-label="Bandingkan buket favorit" data-lenis-prevent>
     <div class="cmp-frame">
      <i class="pf-corner tl" aria-hidden="true"></i>
@@ -121,30 +150,6 @@
      <div id="cmp-grid" class="cmp-grid"></div>
     </div>
    </div>
-
-   <!-- Right Column: Quick Filters + Interactive Bouquet List -->
-   <div class="sc-side">
-    <div id="catalog-filters" class="cf-panel" role="region" aria-label="Filter cepat katalog">
-     <div class="cf-row">
-      <span class="cf-label">Kategori</span>
-      <div id="cf-categories" class="cf-pills" role="group" aria-label="Filter kategori"></div>
-     </div>
-     <div class="cf-row cf-row--meta">
-      <span class="cf-label">Budget</span>
-      <button id="cf-sameday" type="button" class="cf-sameday" aria-pressed="false" hidden>Same-Day</button>
-     </div>
-     <div class="cf-row">
-      <div id="cf-budgets" class="cf-pills" role="group" aria-label="Filter budget"></div>
-     </div>
-     <p id="cf-note" class="cf-note">Foto dan harga hanya contoh. <a href="https://www.instagram.com/jasmine_bouquett/" target="_blank" rel="noopener">Lihat koleksi Jasmine ↗</a></p>
-    </div>
-    <aside class="sc-right" aria-label="Daftar pilihan buket">
-     <div class="sc-list-head"><span>DAFTAR BUKET</span><small>Gulir atau pilih</small></div>
-     <ol id="bouquet-list" class="sc-list"></ol>
-    </aside>
-   </div>
-
-   <div id="grip">↔ Geser untuk putar · ↓ Gulir untuk ganti buket</div>
   </section>
  </div>
 </div>

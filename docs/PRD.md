@@ -46,11 +46,13 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 2. **Interactive Bouquet Finder Quiz (4 Langkah)**
    * 4 pertanyaan singkat (penerima, momen, jenis isi, nuansa warna) di atas adegan cat air 3D.
    * Perhitungan rekomendasi **sinkron dinamis** ke `STORE.catalog[i].quizProfile` di `src/data/store.js`, lalu langsung mengurutkan ulang daftar katalog.
-3. **Katalog Interaktif + Filter Cepat** *(Pengganti PDF GDrive)*
-   * **Filter Kategori:** *Semua / Bunga Segar / Artifisial / Snack / Uang / Bloombox / Gift Box* (kategori tanpa item di katalog acuan menampilkan *empty state* yang mengarah ke template Studio).
+3. **Katalog Interaktif Zig-Zag 5 Buket + Filter Cepat** *(Pengganti PDF GDrive)*
+   * **5 Buket Bunga Pilihan (berakhir di Mawar Putih; item camilan dihapus dari katalog utama):** `Rosé Artifisial`, `Krem Emas`, `Aster Merah Muda`, `Hortensia Biru`, dan `Mawar Putih`. (Buket camilan tetap tersedia sebagai template simulasi di Studio Buket.)
+   * **Layout Zig-Zag Vertikal:** seluruh 5 baris tampil berurutan dari atas ke bawah — **Baris 1 (buket kiri · teks kanan) → Baris 2 (teks kiri · buket kanan) → Baris 3 (kiri) → Baris 4 (kanan) → Baris 5 (kiri)** — dengan satu model 3D `.glb` *lazy-load* yang melayang diagonal mengikuti scroll, berputar `360°` penuh (*front-facing* di tiap baris), dan menampilkan animasi *Whirl-Bloom* + semburan kelopak bunga Canvas 2D (`petal-burst.js`) saat berganti buket.
+   * **Filter Kategori:** *Semua / Bunga Segar / Artifisial / Uang / Bloombox / Gift Box* (kategori tanpa item di katalog acuan menampilkan *empty state* yang mengarah ke template Studio).
    * **Filter Rentang Budget:** *Semua Budget / `< Rp60rb` / `Rp60rb–100rb` / `> Rp100rb`*.
    * **Toggle `Same-Day`:** terikat flag `STORE.features.showSameDayFilter` dan berstatus **`[MENUNGGU KONFIRMASI]`** (`sameDayConfirmed: false`) agar tidak diklaim final sebelum dikonfirmasi toko.
-   * Showcase interaktif (rotasi 3D `.glb` *lazy-load* + navigasi daftar & thumbnail) + toggle **Foto Asli Inline** berbingkai (tanpa popup modal) lengkap dengan harga acuan & tombol WhatsApp per produk.
+   * **Kartu Penjelasan & Harga + Aksi:** kartu editorial berbingkai menampilkan estimasi harga, jenis, spesifikasi singkat, deskripsi, tombol **Rangkai versi ini ↗** (sinkron eksplisit ke preset Studio Buket terkait), **Foto referensi ↗** berbingkai inline, serta **Wishlist `♡` & Bandingkan 2 Buket**.
 4. **Studio Buket (*Bunchy-Inspired Auto-Arrangement Customizer*) — Fitur Unggulan**
    User merangkai buket seintuitif memilih bunga asli lewat **3 tampilan *bottom-bar*** (`Isi Buket`, `Wadah & Pita`, `Ucapan`), lalu engine otomatis menyusun buket dengan *golden-angle phyllotaxis*, *color dispersion*, *circle packing*, *auto-greenery*, dan fisika pegas (**maks. 30 tangkai/isi**, *tap-to-remove* langsung di kanvas + toast `Urungkan` 6 detik, tombol *Undo/Redo* 45 riwayat, tombol *Shuffle* `seed`, serta ringkasan `#stem-sheet` dari pill `#count`):
    * **3 Wadah:** *Buket Tangan*, *Bloombox Tabung*, dan *Gift Box*.
@@ -107,8 +109,8 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 | Nomor WhatsApp Order | `0823 1334 4190` (dari Linktree) | `[MENUNGGU KONFIRMASI]` | Pastikan nomor aktif & boleh dipasang di landing page. |
 | Alamat / Lokasi | Karang Bawang, Grendeng, Purwokerto Utara (`H6VX+953`) | `[TERVERIFIKASI PUBLIK]` | Cek ulang tautan Maps & jam operasional terbaru. |
 | Jam Operasional & Same-Day | Estimasi `09:00–17:00 WIB`, batas `16:30 WIB` (`hours.verified: false`, `sameDayConfirmed: false`) | `[MENUNGGU KONFIRMASI]` | Konfirmasi jam buka, hari libur, dan ketersediaan layanan Same-Day. |
-| Daftar Produk & Harga (7 item) | Rp35.000 – Rp200.000 (PDF GDrive hal. 9, 19, 21) | `[MENUNGGU KONFIRMASI]` | Verifikasi apakah harga di PDF masih *up-to-date*. |
-| Foto Produk Asli (`sunny-0..6.jpg`) | 7 foto katalog berstiker SunnyRose | `[MENUNGGU KONFIRMASI]` | Wajib izin penggunaan tertulis/chat dari pemilik sebelum tayang/submit. |
+| Daftar Produk & Harga (5 item bunga) | Rp70.000 – Rp200.000 (camilan dihapus dari katalog utama; hanya di Studio) | `[MENUNGGU KONFIRMASI]` | Verifikasi apakah harga di PDF masih *up-to-date*. |
+| Foto Produk Asli (`sunny-0,1,2,5,6.jpg`) | 5 foto katalog bunga aktif | `[MENUNGGU KONFIRMASI]` | Wajib izin penggunaan tertulis/chat dari pemilik sebelum tayang/submit. |
 | Ketentuan Pesan, Tarif Revisi, Pembayaran & Hampers | Dari 2 brosur & PDF hal. 3 | `[MENUNGGU KONFIRMASI]` | Konfirmasi periode hampers aktif & rincian rekening/QRIS resmi (tidak ditaruh di web sebelum izin). |
 | Foto Hero (`morning.webp`) & Model 3D | Ilustrasi AI & visualisasi demo 3D | `[TERVERIFIKASI DEMO]` | Wajib diberi label transparan sebagai visualisasi/ilustrasi demo (sudah dicantumkan di colophon). |
 | Aset Snack & Uang di Studio | Ilustrasi vektor generik bebas merek & berlabel `ILUSTRASI` / `CONTOH` | `[TERVERIFIKASI DEMO]` | Aman untuk simulasi visual custom bouquet. |

@@ -124,3 +124,28 @@ Tujuannya sederhana: menunjukkan **bagaimana tim memakai AI secara terarah untuk
 - **Validasi & Koreksi Manusia**
   - Menyiapkan `.env.example` tanpa secret; `AI_API_KEY` (Google AI Studio Free Tier) diisi oleh pengguna di `.env.local` dan Vercel Environment Variables.
   - Uji otomatis meliputi validasi role `history`, truncation, pre-filter injeksi/Base64/Morse, URL stripping, post-filter output, rate limiting 15 req/menit, origin check, error 503 saat API key kosong, sanitasi preset Studio, build produksi, dan smoke-test HTTP server lokal beserta 4 security headers.
+
+### [2026-12-24] Rombak Bagian Pilihan (`#showcase-tour`) Menjadi 5 Baris Zig-Zag Vertikal dengan Buket 3D Melayang & Semburan Kelopak Bunga
+- **PIC:** Tim (AI-assisted)
+- **Masalah / Target:** Mengacu permintaan pengguna & `docs/PRD.md`: tampilan sticky 1 kartu sebelumnya terlalu kaku dan tidak sesuai keinginan; pengguna menginginkan **daftar vertikal 1–5 langsung tampil dari atas ke bawah** dengan buket 3D berukuran lebih proporsional yang **berpindah melayang zig-zag (kiri→kanan→kiri→kanan→kiri)** saat di-scroll, diberi animasi *Whirl-Bloom* + kelopak bunga saat berganti buket, serta menghapus 2 buket camilan (`Camilan Biru`, `Camilan Marun`) dari katalog utama hingga berakhir di `Mawar Putih`.
+- **Strategi AI / Ringkasan Prompt:**
+  1. Memeriksa repositori referensi `https://github.com/mattpocock/skills.git` sesuai permintaan pengguna (berisi skill workflow rekayasa seperti `grill-me`, `prototype`, `code-review`, `tdd` — tidak perlu diinstal untuk rombak 3D/UI ini).
+  2. Membangun katalog 5 buket bunga terpusat (`src/data/store.js`, `src/data/studio-catalog.js`, `src/js/assistant.js`) dengan `thumbKey` eksplisit dan menghapus kategori `snack` dari filter katalog.
+  3. Iterasi 1 sempat berupa stage sticky + panel kanan + dock bawah; setelah dikoreksi pengguna, langsung dirombak menjadi **arsitektur 3 lapis scroll alami** (`.sc-bg-sticky` latar/halo, `.sc-flow` 5 baris zig-zag, `.sc-fg-sticky` 1 konteks WebGL 3D + Canvas 2D `src/js/petal-burst.js` + rail langkah samping).
+- **Hasil Teknis:**
+  - `src/data/store.js` & `src/data/studio-catalog.js`: 5 katalog bunga (`Rosé Artifisial`, `Krem Emas`, `Aster Merah Muda`, `Hortensia Biru`, `Mawar Putih`), `PRESET_TO_STUDIO` 5 entri selaras; `src/js/assistant.js` diselaraskan (rekomendasi Ulang Tahun → `Hortensia Biru`, pertanyaan snack diarahkan ke template Studio).
+  - `src/js/petal-burst.js` (baru, Canvas 2D murni / nol WebGL): semburan kelopak spiral, bunga mini 5 kelopak, kilau emas, dan cincin halo botanis.
+  - `index.html`, `src/js/app.js`, `src/styles/07-redesign.css`, `src/styles/09-stage3.css`: 5 baris zig-zag vertikal (`.sc-row--left` / `.sc-row--right`), penerbangan kurva cubic smoothstep *DOM-anchored* antar `.sc-row-stage`, `velocity banking`, *Whirl-Bloom* 3D, keluar mulus di bawah Baris 5 tanpa menutupi `#studio`, serta `#photo-stage` & `#compare-drawer` berpusat di viewport.
+  - `src/js/studio.js`: memperbaiki handoff `openPreset(i, { explicit: true })` agar klik `Rangkai versi ini ↗` pada `Mawar Putih` benar-benar memuat **8 tangkai** preset `Mawar Putih` (bukan default 14 tangkai `TEMPLATES.bunga()`).
+- **Validasi & Koreksi Manusia (Browser HTTP Desktop `1440×900` & Mobile `390×844`):**
+  - Menemukan & memperbaiki **4 masalah nyata** dari pengujian & inspeksi screenshot langsung:
+    1. `<header class="sc-header">` mewarisi `position: fixed` global dari `01-base.css` → diubah menjadi `<div class="sc-header">` sehingga tidak lagi menutupi Hero, navbar, `#sc-compare-btn`, maupun filter mobile.
+    2. `ReferenceError: tourProg is not defined` pada `decorate(...)` → diganti ke rasio `floatSlot / Math.max(1, order.length - 1)`.
+    3. Sudut `scrollSpin = floatSlot * pi * 1.15` membuat buket berhenti menghadap belakang pada Baris 2 & 5 → diperbaiki menjadi `floatSlot * pi * 2` (`360°` penuh per baris) agar **seluruh 5 buket selalu menghadap depan** saat berhenti.
+    4. Skala buket mobile `0.44` sedikit menyentuh judul kartu → disesuaikan menjadi `0.39` dengan `min-height: 296px` pada `.sc-row-stage` mobile.
+  - Re-verifikasi pasca-perbaikan: **0 console errors**, **0 failed network requests**, build & publish bersih (`Built bundle.js, 4 chunks, and styles.css (10 layers).`), *zig-zag* kiri→kanan→kiri→kanan→kiri, *Whirl-Bloom* + `petal-burst.js`, `Mawar Putih` → Studio `8 tangkai`, `#compare-drawer`, `#photo-stage`, filter `Bunga Segar` / `Uang` empty state, dan layout mobile bebas *horizontal overflow* lulus seluruhnya.
+
+### 2026-12-24 | Tim bersama Codex | Integrasi katalog dan asisten
+- Target dan strategi AI — Gabungkan showcase Gemini dengan chatbot AI dari main. Pertahankan pembacaan katalog melalui STORE dan dukungan preset Studio.
+- Hasil — Build berhasil. Chrome melalui HTTP lokal menampilkan lima baris katalog dan satu asisten pada lebar 1280 dan 390 piksel tanpa luapan horizontal.
+- Validasi manusia — Pengguna meminta integrasi kedua pembaruan. Respons layanan AI belum diuji.

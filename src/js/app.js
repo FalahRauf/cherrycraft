@@ -8,8 +8,9 @@ import Lenis from 'lenis'
 import {loadPart} from './load.js'
 import {petalTouch} from './petal-touch.js'
 import {journey} from './journey.js'
-import {textTransition,wipe,installSnap} from './motion.js'
+import {wipe,installSnap} from './motion.js'
 import {attachTypeGarden} from './type-garden.js'
+import {createPetalBurst} from './petal-burst.js'
 import {initAssistant} from './assistant.js'
 import {STORE} from '../data/store.js'
 
@@ -25,12 +26,12 @@ const defaultOrder=STORE.defaultOrder
 let rankedOrder=[...defaultOrder]
 const order=[...rankedOrder]
 const filterState={category:'all',budget:'all',sameDay:false}
-const WISHLIST_KEY='sr_wishlist_v1'
+const WISHLIST_KEY='sr_wishlist_v2'
 const kinds=STORE.kinds
 const copy=STORE.descriptions
 const shortDesc=STORE.shortDescriptions
 const money=i=>'± Rp'+presets[i][5].toLocaleString('id-ID')
-const gradient=i=>'radial-gradient(ellipse at 56% 48%, '+['#f7d9d0','#d8e6ef','#fae6df','#c7deeb','#f5d7c4','#e4edf4','#e5ece4'][i]+'cc,#fff8eef2 66%,#fff5e6d8),url(assets/fields.webp)'
+const gradient=i=>'radial-gradient(ellipse at 50% 45%, '+['#f7d9d0','#d8e6ef','#fae6df','#e4edf4','#e5ece4'][i]+'cc,#fff8eef2 68%,#fff5e6d8),url(assets/fields.webp)'
 
 // Sync brand-agnostic store links & details from STORE
 function syncStoreMeta(){
@@ -67,12 +68,17 @@ const TG_BOUQUET=[
  {rose:'#d43f7d',stem:'#617a46',line:'#ffe3ef',vein:'#fff7ee'}, // 0 Aster Merah Muda
  {rose:'#4c82bd',stem:'#6f7349',line:'#e6f3ff',vein:'#fff7ee'}, // 1 Hortensia Biru
  {rose:'#cf4267',stem:'#58744d',line:'#ffe4ec',vein:'#fff7ee'}, // 2 Rosé Artifisial
- {rose:'#356bb5',stem:'#8a6d48',line:'#e0edff',vein:'#fff7ee'}, // 3 Camilan Biru
- {rose:'#9e1f3a',stem:'#b88f42',line:'#ffe5d4',vein:'#fff7ee'}, // 4 Camilan Marun
- {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 5 Krem Emas
- {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 6 Mawar Putih
+ {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 3 Krem Emas
+ {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 4 Mawar Putih
 ]
-let headlineGarden=null,studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null
+const BURST_PALETTES=[
+ ['#d43f7d','#f4a8c5','#f2d16b','#fff4e4'], // 0 Aster Merah Muda
+ ['#4c82bd','#9bc4e6','#ef9b7e','#fff6ea'], // 1 Hortensia Biru
+ ['#cf4267','#f2a6bc','#e0b86f','#fff2f6'], // 2 Rosé Artifisial
+ ['#d49a6c','#8fb5cd','#f6e2be','#fffaf0'], // 3 Krem Emas
+ ['#9cb68e','#e8dfd3','#d9b673','#ffffff']  // 4 Mawar Putih
+]
+let rowGardens=[],studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null
 
 // 2. CASA MOMO ROLLING SPLIT-CHARACTER NAVBAR DECORATOR + INTRO CURTAIN
 function applyRollingText(el){
@@ -101,11 +107,19 @@ gsap.ticker.lagSmoothing(500,33)
 const snap=reduced.matches?null:installSnap($('snap'),lenis)
 
 // 4. THREE.JS PHOTOREALISTIC PBR ENGINE (Lazy GPU context + VRAM-safe + self-healing recovery)
-let renderer=null,rendererLost=false,index=order[0],slide=0,photoOpen=false,compareOpen=false
+let renderer=null,rendererLost=false,index=order[0],displayedIndex=index,slide=0,photoOpen=false,compareOpen=false
 const stage=new T.Scene()
-const camera=new T.PerspectiveCamera(27,1,.1,60)
+const camera=new T.PerspectiveCamera(28,1,.1,60)
 camera.position.set(0,0.08,16.8)
 camera.lookAt(0,0,0)
+const petalBurst=createPetalBurst($('petal-burst'),reduced)
+const showcaseBg=$('showcase-bg'),stageHalo=$('stage-halo'),rowsHost=$('bouquet-rows'),railHost=$('bouquet-rail')
+const projVec=new T.Vector3()
+const swapState={spinBoost:0,scaleMul:1,liftY:0,tiltZ:0}
+let swapTl=null
+let rowEls=[],stageAnchorEls=[]
+let baseScale=.62,visibleW=14,visibleH=8
+let lastTargetX=0,lastTargetY=0,prevTargetX=null,smoothVx=0
 
 function initModelRenderer(){
  if(renderer&&!rendererLost)return true
@@ -128,7 +142,6 @@ function initModelRenderer(){
    needsRender=false
    renderer.domElement.style.display='none'
    panel.classList.add('no-model')
-   $('actual').src='assets/'+presets[index][4]+'.jpg'
   },false)
   renderer.domElement.addEventListener('webglcontextrestored',()=>{
    rendererLost=false
@@ -147,7 +160,6 @@ function initModelRenderer(){
   model.replaceChildren()
   model.style.display='none'
   panel.classList.add('no-model')
-  $('actual').src='assets/'+presets[index][4]+'.jpg'
   return false
  }
 }
@@ -266,11 +278,11 @@ function loadBouquet(i){
    else{const u=upgradeMaterial(o.material,maxAniso);isSheer=u.isSheer;o.material=u.mat}
    o.castShadow=!isSheer;o.receiveShadow=!isSheer
   })
-  root.visible=i===index
+  root.visible=i===displayedIndex
   bouquetGroup.add(root)
   bouquetCache.set(i,root)
   bouquetPending.delete(i)
-  if(i===index){model.style.display='';panel.classList.remove('no-model');syncVisibleModel();needsRender=true}
+  if(i===displayedIndex){model.style.display='';panel.classList.remove('no-model');syncVisibleModel();needsRender=true}
   return root
  }).catch(err=>{bouquetPending.delete(i);throw err})
  bouquetPending.set(i,task)
@@ -298,33 +310,109 @@ function ensureModel(targetIndex=index,attempt=0){
    return
   }
   if(targetIndex===index&&!bouquetCache.has(targetIndex)){
-   model.style.display='none';panel.classList.add('no-model');$('actual').src='assets/'+presets[index][4]+'.jpg'
+   model.style.display='none';panel.classList.add('no-model')
   }
  })
 }
 function syncVisibleModel(){
- if(!renderer||rendererLost){$('actual').src='assets/'+presets[index][4]+'.jpg';return}
- for(const [i,root] of bouquetCache.entries())root.visible=i===index
+ if(!renderer||rendererLost)return
+ for(const [i,root] of bouquetCache.entries())root.visible=i===displayedIndex
  needsRender=true
 }
 
-// 5. RESPONSIVE VIEWPORT & CENTERED 3D STAGE SIZING
+function projectBouquetScreen(){
+ const w=innerWidth,h=innerHeight
+ try{
+  stage.updateMatrixWorld(true)
+  bouquetRig.getWorldPosition(projVec)
+  projVec.project(camera)
+  return {x:(projVec.x*.5+.5)*w,y:(-.5*projVec.y+.5)*h}
+ }catch{
+  return {x:lastTargetX||w*.32,y:lastTargetY||h*.5}
+ }
+}
+
+function pulseStageHalo(targetIdx){
+ if(!stageHalo)return
+ const accent=TG_BOUQUET[targetIdx]?.rose||'#cf4267'
+ stageHalo.style.setProperty('--halo-accent',accent)
+ if(reduced.matches)return
+ const rings=stageHalo.querySelectorAll('.sh-ring')
+ gsap.killTweensOf(rings)
+ rings.forEach((ring,k)=>{
+  gsap.fromTo(ring,
+   {scale:.55,opacity:.68},
+   {scale:k===0?1.52:1.24,opacity:0,duration:k===0?.78:.92,delay:k*.08,ease:'power2.out'}
+  )
+ })
+}
+
+function triggerBouquetSwap(nextIdx,dir=1,immediate=false){
+ swapTl?.kill()
+ swapTl=null
+ if(immediate||reduced.matches){
+  swapState.scaleMul=1
+  swapState.liftY=0
+  swapState.tiltZ=0
+  displayedIndex=nextIdx
+  syncVisibleModel()
+  needsRender=true
+  return
+ }
+ const {x,y}=projectBouquetScreen()
+ const pal=BURST_PALETTES[nextIdx]||BURST_PALETTES[0]
+ const d=dir>=0?1:-1
+ petalBurst.burst({x,y,palette:pal,dir:d,intensity:1})
+ pulseStageHalo(nextIdx)
+ const startSpin=swapState.spinBoost
+ swapTl=gsap.timeline({onUpdate:()=>{needsRender=true}})
+  .to(swapState,{
+   spinBoost:startSpin+d*pi*.92,
+   scaleMul:.70,
+   liftY:.24,
+   tiltZ:-d*.16,
+   duration:.24,
+   ease:'power2.in'
+  },0)
+  .add(()=>{
+   displayedIndex=nextIdx
+   syncVisibleModel()
+   const midPt=projectBouquetScreen()
+   petalBurst.burst({x:midPt.x,y:midPt.y,palette:pal,dir:d,intensity:.48})
+  },.24)
+  .to(swapState,{
+   spinBoost:startSpin+d*pi*2.0,
+   liftY:0,
+   tiltZ:0,
+   duration:.52,
+   ease:'power3.out'
+  },.24)
+  .to(swapState,{
+   scaleMul:1,
+   duration:.52,
+   ease:'back.out(1.45)'
+  },.24)
+}
+
+// 5. RESPONSIVE VIEWPORT & SCULPTURAL 3D SCALE
 const pixelRatio=()=>Math.min(innerWidth<800?1.5:1.75,devicePixelRatio||1)
 function resizeView(){
- const w=panel.clientWidth||innerWidth,h=panel.clientHeight||innerHeight
+ const w=innerWidth,h=innerHeight
  renderer?.setPixelRatio(pixelRatio())
  renderer?.setSize(w,h,false)
+ petalBurst.resize(w,h)
  camera.aspect=w/h
- const isMob=w<900, isMid=w>=900&&w<=1080
- camera.fov=isMob?31:(isMid?28:26)
+ const isMob=w<=900, isMid=w>900&&w<=1080
+ camera.fov=isMob?32:(isMid?29:28)
  camera.updateProjectionMatrix()
- // Keep bouquet prominently scaled & framed cleanly in the open stage zone!
- const sc=isMob?.61:(isMid?.90:.88)
- bouquetGroup.scale.setScalar(sc)
+ visibleH=2*Math.tan((camera.fov*pi)/360)*camera.position.z
+ visibleW=visibleH*camera.aspect
+ baseScale=isMob?.39:(isMid?.54:.62)
+ bouquetGroup.scale.setScalar(baseScale*swapState.scaleMul)
  needsRender=true
 }
 resizeView()
-addEventListener('resize',()=>{resizeView();tour.style.height=computeTourHeight(order.length);ScrollTrigger.refresh()})
+addEventListener('resize',()=>{resizeView();ScrollTrigger.refresh()})
 
 // 6. DRIFTING PETALS DECORATION
 const petals=Array.from({length:12},(_,i)=>{
@@ -334,134 +422,181 @@ function decorate(t,sw,clock){
  const now=clock*.00032
  petals.forEach((el,i)=>{
   const a=i*2.4+now*.7
-  const x=52+34*Math.sin(a+i*.8+t*1.2)+4*Math.cos(i*12)+Math.sin(sw)*10
-  const y=((i*37+now*10+300+21*t+15*Math.sin(sw))%113)-8
+  const x=18+36*Math.sin(a+i*.8+t*1.4)+18*t+4*Math.cos(i*12)+Math.sin(sw)*8
+  const y=((i*37+now*10+300+24*t+14*Math.sin(sw))%113)-8
   el.style.transform=`translate3d(${x}vw,${y}svh,0) rotate(${i*33+Math.sin(a)*25+sw*35}deg) rotateY(${35*Math.cos(a)+sw*90}deg)`
  })
 }
 
-// 7. EDITORIAL TEXT, SLIDING THUMBNAILS, RIGHT BOUQUET LIST, FILTERS, WISHLIST & INLINE FRAMED PHOTO
-function computeTourHeight(len){
- if(len<=1)return '115svh'
- return (innerWidth<=900?Math.max(200,len*80):Math.max(220,len*95))+'svh'
-}
-
-function syncMeta(i=index,sIdx=slide){
+// 7. VERTICAL 5-ROW ALTERNATING ZIG-ZAG RENDERER, SIDE RAIL, FILTERS, WISHLIST & PHOTO FRAME
+function syncActiveRowUI(activeSlot=slide,animateBloom=true){
  const stepEl=$('sc-step')
  if(!order.length){
   if(stepEl)stepEl.textContent='00 / 00'
-  $('title').textContent=''
-  $('copy').textContent=''
-  $('desc').textContent=''
   return
  }
- $('title').textContent=presets[i][0]
- if(stepEl)stepEl.textContent=String(sIdx+1).padStart(2,'0')+' / '+String(order.length).padStart(2,'0')
- $('copy').textContent=kinds[presets[i][1]]+' · Estimasi '+money(i)
- $('desc').textContent=copy[i]
- if(photoOpen)updatePhotoFrame(i,true)
-}
-function headline(updateMeta=true){
- const title=$('headline')
- if(!order.length){
-  title.setAttribute('aria-label','Tidak ada hasil')
-  title.replaceChildren()
-  if(updateMeta)syncMeta(index,slide)
-  return
- }
- const [first,second]=presets[index][0].split(' ')
- if(panel.classList.contains('no-model'))$('actual').src='assets/'+presets[index][4]+'.jpg'
- title.setAttribute('aria-label',presets[index][0])
- title.replaceChildren()
- for(const word of [first,second]){
-  if(!word)continue
-  const span=document.createElement('span')
-  for(const ch of [...word]){const b=document.createElement('b');b.textContent=ch;span.append(b)}
-  title.append(span)
- }
- if(updateMeta)syncMeta(index,slide)
+ const stepStr=String(activeSlot+1).padStart(2,'0')
+ if(stepEl)stepEl.textContent=stepStr+' / '+String(order.length).padStart(2,'0')
+ rowEls.forEach((el,k)=>el.classList.toggle('is-active',k===activeSlot))
+ railHost?.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-current',k===activeSlot?'true':'false'))
+ rowGardens.forEach((g,k)=>{
+  if(!g)return
+  if(k===activeSlot){
+   if(animateBloom){
+    tgSwapCall?.kill()
+    const presetIdx=order[activeSlot]
+    tgSwapCall=gsap.delayedCall(.18,()=>{
+     if(slide===activeSlot)g.sprout({palette:TG_BOUQUET[presetIdx],seed:101+presetIdx*37+activeSlot*13})
+    })
+   }else{
+    g.sprout({palette:TG_BOUQUET[order[activeSlot]],seed:101+order[activeSlot]*37+activeSlot*13})
+   }
+  }else{
+   g.wither()
+  }
+ })
 }
 
-function renderBouquetList(){
- const list=$('bouquet-list')
- list.replaceChildren()
+function renderBouquetRows(){
+ rowGardens.forEach(g=>g?.wither?.())
+ rowGardens=[]
+ rowEls=[]
+ stageAnchorEls=[]
+ rowsHost.replaceChildren()
+ railHost?.replaceChildren()
  if(!order.length){
-  const li=document.createElement('li')
-  li.className='sc-list-empty'
-  const msg=document.createElement('span')
-  msg.style.cssText='display:block;padding:10px 8px;font:italic 12.5px/1.4 Rose,serif;color:#7e525d'
-  msg.textContent='Tidak ada hasil untuk filter ini.'
-  li.append(msg);list.append(li)
+  syncActiveRowUI(0,false)
   return
  }
  order.forEach((presetIdx,slot)=>{
-  const li=document.createElement('li')
-  const btn=document.createElement('button')
-  btn.type='button'
-  btn.setAttribute('aria-current',slot===slide?'true':'false')
-  const num=document.createElement('span');num.className='li-num';num.textContent=String(slot+1).padStart(2,'0')
-  const main=document.createElement('span');main.className='li-main'
-  const st=document.createElement('strong');st.textContent=presets[presetIdx][0]
-  const sd=document.createElement('span');sd.textContent=shortDesc[presetIdx]
-  main.append(st,sd)
-  const pr=document.createElement('span');pr.className='li-price';pr.textContent=money(presetIdx)
-  const bar=document.createElement('i');bar.className='li-bar';bar.setAttribute('aria-hidden','true')
-  btn.append(num,main,pr,bar)
-  btn.onclick=()=>scrollToSlide(slot)
-  li.append(btn);list.append(li)
+  const side=slot%2===0?'left':'right'
+  const numStr=String(slot+1).padStart(2,'0')
+  const totalStr=String(order.length).padStart(2,'0')
+  const article=document.createElement('article')
+  article.className='sc-row sc-row--'+side+(slot===slide?' is-active':'')
+  article.dataset.slot=String(slot)
+  article.dataset.preset=String(presetIdx)
+
+  // Open 3D docking zone
+  const stageZone=document.createElement('div')
+  stageZone.className='sc-row-stage'
+  stageZone.dataset.slot=String(slot)
+  const anchor=document.createElement('div')
+  anchor.className='sc-anchor'
+  const wm=document.createElement('span')
+  wm.className='sc-anchor-num'
+  wm.setAttribute('aria-hidden','true')
+  wm.textContent=numStr
+  const fbImg=document.createElement('img')
+  fbImg.className='sc-fallback-img'
+  fbImg.loading='lazy'
+  fbImg.src='assets/'+presets[presetIdx][4]+'.jpg'
+  fbImg.alt='Foto '+presets[presetIdx][0]
+  anchor.append(wm,fbImg)
+  const hint=document.createElement('span')
+  hint.className='sc-stage-hint'
+  hint.textContent='↔ Geser untuk putar 3D'
+  stageZone.append(anchor,hint)
+
+  // Editorial Explanation & Price Card
+  const card=document.createElement('div')
+  card.className='sc-row-card'
+  const kicker=document.createElement('div')
+  kicker.className='sc-card-kicker'
+  const kNum=document.createElement('span');kNum.className='sc-card-num';kNum.textContent=numStr+' / '+totalStr
+  const kKind=document.createElement('span');kKind.className='sc-card-kind';kKind.textContent=kinds[presets[presetIdx][1]]
+  kicker.append(kNum,kKind)
+
+  const titleSlot=document.createElement('div')
+  titleSlot.className='tg-headline-slot'
+  const h3=document.createElement('h3')
+  h3.className='sc-row-title'
+  h3.textContent=presets[presetIdx][0]
+  titleSlot.append(h3)
+
+  const priceCard=document.createElement('div')
+  priceCard.className='sc-price-card'
+  const priceMain=document.createElement('div')
+  priceMain.className='sc-price-main'
+  const pLabel=document.createElement('span');pLabel.className='sc-price-label';pLabel.textContent='Estimasi Harga'
+  const pVal=document.createElement('strong');pVal.className='sc-price-val';pVal.textContent=money(presetIdx)
+  priceMain.append(pLabel,pVal)
+  const pills=document.createElement('div');pills.className='sc-spec-pills'
+  const pill1=document.createElement('span');pill1.className='sc-spec-pill';pill1.textContent=kinds[presets[presetIdx][1]]
+  const pill2=document.createElement('span');pill2.className='sc-spec-pill sc-spec-pill--soft';pill2.textContent=shortDesc[presetIdx]
+  pills.append(pill1,pill2)
+  priceCard.append(priceMain,pills)
+
+  const descP=document.createElement('p')
+  descP.className='sc-row-desc'
+  descP.textContent=copy[presetIdx]
+
+  const ctaRow=document.createElement('div')
+  ctaRow.className='sc-cta-row'
+  const buildLink=document.createElement('a')
+  buildLink.href='#studio'
+  buildLink.className='sc-cta-main'
+  buildLink.dataset.preset=String(presetIdx)
+  buildLink.textContent='Rangkai versi ini ↗'
+  buildLink.onclick=ev=>{
+   ev.preventDefault()
+   ensureStudio(presetIdx,true).then(api=>{
+    api?.(presetIdx,{explicit:true})
+    goTo($('studio-stage'))
+   }).catch(()=>{})
+  }
+  const photoBtn=document.createElement('button')
+  photoBtn.type='button'
+  photoBtn.className='sc-cta-ghost sc-photo-btn'
+  photoBtn.dataset.preset=String(presetIdx)
+  photoBtn.textContent='Foto referensi ↗'
+  photoBtn.onclick=()=>setPhotoOpen(true,presetIdx)
+
+  const favBtnEl=document.createElement('button')
+  favBtnEl.type='button'
+  favBtnEl.className='sc-fav-btn'
+  favBtnEl.dataset.preset=String(presetIdx)
+  const isFav=favs.includes(presetIdx)
+  favBtnEl.setAttribute('aria-pressed',String(isFav))
+  favBtnEl.setAttribute('aria-label',isFav?'Hapus '+presets[presetIdx][0]+' dari favorit':'Simpan '+presets[presetIdx][0]+' ke favorit')
+  favBtnEl.textContent=isFav?'♥':'♡'
+  favBtnEl.onclick=()=>toggleFav(presetIdx)
+
+  ctaRow.append(buildLink,photoBtn,favBtnEl)
+  card.append(kicker,titleSlot,priceCard,descP,ctaRow)
+  article.append(stageZone,card)
+  rowsHost.append(article)
+  rowEls.push(article)
+  stageAnchorEls.push(stageZone)
+
+  rowGardens.push(attachTypeGarden({
+   host:titleSlot,textEl:h3,palette:TG_BOUQUET[presetIdx],mode:'manual',
+   density:.56,reach:.66,allowDown:false,seed:101+presetIdx*37+slot*13,reduced
+  }))
+
+  // Side step rail jump dot (Desktop >= 1200px)
+  if(railHost){
+   const dot=document.createElement('button')
+   dot.type='button'
+   dot.className='sc-rail-dot'
+   dot.dataset.slot=String(slot)
+   dot.setAttribute('aria-label',numStr+' · '+presets[presetIdx][0])
+   dot.setAttribute('aria-current',slot===slide?'true':'false')
+   dot.title=numStr+' · '+presets[presetIdx][0]
+   const sp=document.createElement('span');sp.textContent=numStr
+   const bar=document.createElement('i');bar.setAttribute('aria-hidden','true')
+   dot.append(sp,bar)
+   dot.onclick=()=>{
+    lenis.scrollTo(article,{offset:-(innerHeight*.12),duration:.95,force:true,userData:{navigation:true}})
+   }
+   railHost.append(dot)
+  }
  })
-}
-function highlightBouquetList(activeSlot){
- ;[...$('bouquet-list').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-current',k===activeSlot?'true':'false'))
-}
-
-function makeThumbBtn(presetIdx,role,targetSlot){
- const b=document.createElement('button');b.type='button'
- b.innerHTML='<img loading="lazy" draggable="false" src="assets/thumb-'+presetIdx+'.webp" alt="'+presets[presetIdx][0]+'">'
- b.setAttribute('aria-label',presets[presetIdx][0])
- b.setAttribute('aria-pressed',role==='center'?'true':'false')
- if(typeof targetSlot==='number')b.onclick=()=>scrollToSlide(targetSlot)
- else if(role==='prev')b.onclick=()=>step(-1)
- else if(role==='next')b.onclick=()=>step(1)
- return b
-}
-function renderThumbs(centerSlide=slide){
- const host=$('thumbs'),n=order.length
- if(!n){host.replaceChildren();return}
- const trackEl=document.createElement('div');trackEl.className='thumbs-track'
- if(n===1){
-  trackEl.append(makeThumbBtn(order[0],'center',0))
- }else if(n===2){
-  const c=((centerSlide%n)+n)%n
-  trackEl.append(makeThumbBtn(order[0],c===0?'center':'side',0),makeThumbBtn(order[1],c===1?'center':'side',1))
- }else{
-  const c=((centerSlide%n)+n)%n
-  trackEl.append(makeThumbBtn(order[(c-1+n)%n],'prev'),makeThumbBtn(order[c],'center'),makeThumbBtn(order[(c+1)%n],'next'))
- }
- host.replaceChildren(trackEl)
-}
-let thumbTween=null
-function animateThumbs(fromSlide,toSlide,dir){
- if(reduced.matches||order.length<3){renderThumbs(toSlide);return}
- thumbTween?.kill()
- const host=$('thumbs'),n=order.length
- const f=((fromSlide%n)+n)%n,t=((toSlide%n)+n)%n
- const curBtn=host.querySelector('button'),stepPx=curBtn?(curBtn.offsetWidth+8):64
- const trackEl=document.createElement('div');trackEl.className='thumbs-track'
- if(dir>=0){
-  const items=[order[(f-1+n)%n],order[f],order[t],order[(t+1)%n]]
-  items.forEach((id,k)=>trackEl.append(makeThumbBtn(id,k===2?'center':k===1?'prev':'next')))
-  host.replaceChildren(trackEl)
-  thumbTween=gsap.fromTo(trackEl,{x:0},{x:-stepPx,duration:.62,ease:'power3.inOut',onComplete:()=>renderThumbs(t)})
- }else{
-  const items=[order[(t-1+n)%n],order[t],order[f],order[(f+1)%n]]
-  items.forEach((id,k)=>trackEl.append(makeThumbBtn(id,k===1?'center':k===0?'prev':'next')))
-  host.replaceChildren(trackEl)
-  thumbTween=gsap.fromTo(trackEl,{x:-stepPx},{x:0,duration:.62,ease:'power3.inOut',onComplete:()=>renderThumbs(t)})
- }
+ syncActiveRowUI(slide,false)
+ syncFavButtons()
 }
 
-// Inline Animated Framed Photo Stage (NO modal popup!)
+// Inline Animated Framed Photo Stage (centered viewport dialog from any row!)
 const photoStage=$('photo-stage'), photoFrame=photoStage.querySelector('.photo-frame'), photoImg=$('photo-img')
 function updatePhotoFrame(i=index,animateSwap=false){
  const name=presets[i][0], src='assets/'+presets[i][4]+'.jpg'
@@ -477,38 +612,40 @@ function updatePhotoFrame(i=index,animateSwap=false){
   photoImg.src=src;photoImg.alt='Foto referensi '+name
  }
 }
-function setPhotoOpen(open){
+function setPhotoOpen(open,targetIdx=index){
  if(open&&!order.length)return
- if(photoOpen===open)return
  if(open&&compareOpen)setCompareOpen(false)
- photoOpen=open
- panel.classList.toggle('photo-open',open)
- $('photo').setAttribute('aria-pressed',String(open))
- $('photo').textContent=open?'Kembali ke 3D ↺':'Lihat foto referensi ↗'
- photoStage.setAttribute('aria-hidden',String(!open))
  if(open){
-  updatePhotoFrame(index,false)
+  updatePhotoFrame(targetIdx,photoOpen)
+  if(photoOpen)return
+  photoOpen=true
+  panel.classList.add('photo-open')
+  photoStage.setAttribute('aria-hidden','false')
   photoStage.classList.add('open')
   if(!reduced.matches){
    gsap.fromTo(photoFrame,
-    {opacity:0,scale:.86,rotateY:-14,rotateX:6,y:18,clipPath:'inset(10% 14% 10% 14% round 28px)'},
-    {opacity:1,scale:1,rotateY:0,rotateX:0,y:0,clipPath:'inset(0% 0% 0% 0% round 20px)',duration:.72,ease:'expo.out',clearProps:'clipPath'}
+    {opacity:0,scale:.88,rotateY:-12,y:18,clipPath:'inset(10% 12% 10% 12% round 28px)'},
+    {opacity:1,scale:1,rotateY:0,y:0,clipPath:'inset(0% 0% 0% 0% round 20px)',duration:.62,ease:'expo.out',clearProps:'clipPath'}
    )
-   gsap.fromTo(photoImg,{scale:1.12},{scale:1,duration:.88,ease:'power3.out'})
-   gsap.fromTo(photoStage.querySelectorAll('.pf-corner'),{scale:.4,opacity:0},{scale:1,opacity:.88,duration:.45,stagger:.05,delay:.18,ease:'back.out(1.8)'})
+   gsap.fromTo(photoImg,{scale:1.1},{scale:1,duration:.78,ease:'power3.out'})
+   gsap.fromTo(photoStage.querySelectorAll('.pf-corner'),{scale:.4,opacity:0},{scale:1,opacity:.88,duration:.4,stagger:.04,delay:.14,ease:'back.out(1.8)'})
   }
  }else{
+  if(!photoOpen)return
+  photoOpen=false
+  panel.classList.remove('photo-open')
+  photoStage.setAttribute('aria-hidden','true')
   if(reduced.matches){photoStage.classList.remove('open');return}
   gsap.to(photoFrame,{
-   opacity:0,scale:.9,rotateY:10,y:14,duration:.38,ease:'power3.in',
+   opacity:0,scale:.92,rotateY:8,y:14,duration:.32,ease:'power3.in',
    onComplete:()=>{if(!photoOpen)photoStage.classList.remove('open')}
   })
  }
 }
-$('photo').onclick=()=>setPhotoOpen(!photoOpen)
 $('photo-back').onclick=()=>setPhotoOpen(false)
+photoStage.addEventListener('click',e=>{if(e.target===photoStage)setPhotoOpen(false)})
 
-// 7B. WISHLIST & BANDINGKAN 2 BUKET (localStorage: sr_wishlist_v1)
+// 7B. WISHLIST & BANDINGKAN 2 BUKET (localStorage: sr_wishlist_v2)
 function loadFavs(){
  try{
   const raw=JSON.parse(localStorage.getItem(WISHLIST_KEY)||'[]')
@@ -520,13 +657,15 @@ let favs=loadFavs()
 function saveFavs(){
  try{localStorage.setItem(WISHLIST_KEY,JSON.stringify(favs))}catch{}
 }
-const favBtn=$('sc-fav'),compareBtn=$('sc-compare-btn'),compareDrawer=$('compare-drawer'),cmpGrid=$('cmp-grid')
-function syncFavBtn(){
- const activeFav=order.length>0&&favs.includes(index)
- favBtn.setAttribute('aria-pressed',String(activeFav))
- favBtn.textContent=activeFav?'♥':'♡'
- favBtn.setAttribute('aria-label',activeFav?'Hapus dari favorit':'Simpan ke favorit')
- favBtn.disabled=!order.length
+const compareBtn=$('sc-compare-btn'),compareDrawer=$('compare-drawer'),cmpGrid=$('cmp-grid')
+function syncFavButtons(){
+ rowsHost.querySelectorAll('.sc-fav-btn[data-preset]').forEach(btn=>{
+  const pid=Number(btn.dataset.preset)
+  const activeFav=favs.includes(pid)
+  btn.setAttribute('aria-pressed',String(activeFav))
+  btn.textContent=activeFav?'♥':'♡'
+  btn.setAttribute('aria-label',activeFav?'Hapus '+presets[pid][0]+' dari favorit':'Simpan '+presets[pid][0]+' ke favorit')
+ })
  compareBtn.hidden=favs.length===0
  compareBtn.textContent='Bandingkan ('+favs.length+'/2)'
 }
@@ -546,7 +685,7 @@ function renderCompareDrawer(){
   remove.type='button';remove.className='cmp-remove';remove.textContent='×'
   remove.setAttribute('aria-label','Hapus '+presets[i][0]+' dari perbandingan')
   remove.onclick=()=>{
-   favs=favs.filter(x=>x!==i);saveFavs();syncFavBtn();renderCompareDrawer()
+   favs=favs.filter(x=>x!==i);saveFavs();syncFavButtons();renderCompareDrawer()
   }
   const img=document.createElement('img')
   img.src='assets/'+presets[i][4]+'.jpg'
@@ -562,8 +701,8 @@ function renderCompareDrawer(){
   buildBtn.type='button';buildBtn.textContent='Rangkai ↗'
   buildBtn.onclick=()=>{
    setCompareOpen(false)
-   ensureStudio().then(api=>{
-    if(typeof api==='function')api(i,{explicit:true})
+   ensureStudio(i,true).then(api=>{
+    api?.(i,{explicit:true})
     goTo($('studio-stage'))
    }).catch(()=>{})
   }
@@ -584,7 +723,7 @@ function setCompareOpen(open){
  if(open)renderCompareDrawer()
 }
 function toggleFav(i=index){
- if(!order.length||!STORE.catalog[i])return
+ if(!STORE.catalog[i])return
  let replaced=false
  if(favs.includes(i)){
   favs=favs.filter(x=>x!==i)
@@ -592,12 +731,11 @@ function toggleFav(i=index){
   if(favs.length>=2){favs.shift();replaced=true}
   favs.push(i)
  }
- saveFavs();syncFavBtn()
+ saveFavs();syncFavButtons()
  if(replaced)compareBtn.title='Maksimal 2 favorit — pilihan terlama diganti.'
  else compareBtn.title='Bandingkan buket favorit'
  if(compareOpen)renderCompareDrawer()
 }
-favBtn.onclick=()=>toggleFav(index)
 compareBtn.onclick=()=>setCompareOpen(!compareOpen)
 $('cmp-close').onclick=()=>setCompareOpen(false)
 compareDrawer.addEventListener('click',e=>{if(e.target===compareDrawer)setCompareOpen(false)})
@@ -647,36 +785,25 @@ function applyFilters(partial={},{scroll=false}={}){
  syncFilterControls()
  const nextOrder=rankedOrder.filter(matchesFilter)
  order.splice(0,order.length,...nextOrder)
- slide=0;lastScrollSlide=0
+ slide=0
  if(photoOpen)setPhotoOpen(false)
  if(compareOpen)setCompareOpen(false)
- tour.style.height=computeTourHeight(order.length)
  if(!order.length){
   panel.classList.add('is-empty')
   $('sc-empty').hidden=false
   updateEmptyStateCopy()
-  $('prev').disabled=true
-  $('next').disabled=true
-  $('photo').disabled=true
   tgSwapCall?.kill()
-  headlineGarden?.wither()
-  renderBouquetList();renderThumbs(0);headline(true);syncFavBtn()
+  renderBouquetRows()
  }else{
   panel.classList.remove('is-empty')
   $('sc-empty').hidden=true
-  $('prev').disabled=order.length<2
-  $('next').disabled=order.length<2
-  $('photo').disabled=false
   index=order[0]
-  panel.style.backgroundImage=gradient(index)
-  renderBouquetList();renderThumbs(0);headline(true);syncFavBtn()
-  ensureModel(index);syncVisibleModel()
-  tgSwapCall?.kill()
-  headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37})
+  if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
+  renderBouquetRows()
+  ensureModel(index);triggerBouquetSwap(index,1,true)
  }
  ScrollTrigger.refresh()
- const tr=tour.getBoundingClientRect()
- if(scroll||tr.top<0)goTo(tour)
+ if(scroll)goTo(tour)
 }
 function initCatalogFilters(){
  STORE.categories.forEach(cat=>{
@@ -711,25 +838,18 @@ function initCatalogFilters(){
    goTo($('studio-stage'))
   }).catch(()=>{})
  })
- document.querySelector('.sc-cta-main')?.addEventListener('click',ev=>{
-  ev.preventDefault()
-  ensureStudio().then(api=>{
-   if(typeof api==='function')api(index,{explicit:true})
-   goTo($('studio-stage'))
-  }).catch(()=>{})
- })
 }
 initCatalogFilters()
 
-// 8. CHAPTER ACTIVATION (Triggered smoothly when scroll reaches each bouquet slot!)
+// 8. ROW ACTIVATION & LAZY STUDIO LOADER
 let openStudio=null,studioPromise=null
-function ensureStudio(){
+function ensureStudio(targetIdx=index,explicit=false){
  if(openStudio)return Promise.resolve(openStudio)
  if(studioPromise)return studioPromise
  studioPromise=loadPart('studio-kit').then(()=>{
   if(!openStudio){
    openStudio=window.roseStudio({presets})
-   openStudio(index)
+   openStudio(targetIdx,{explicit})
    $('studio').removeAttribute('aria-busy')
   }
   return openStudio
@@ -740,90 +860,38 @@ function ensureStudio(){
  return studioPromise
 }
 
-function activateSlide(nextSlide,dir=1,animate=true,force=false){
+function activateRow(nextSlot,dir=1,animate=true){
  const n=order.length
  if(!n)return
- const target=((nextSlide%n)+n)%n
+ const target=clamp(nextSlot,0,n-1)
  const nextIdx=order[target]
- if(!force&&n>1&&target===slide&&nextIdx===index)return
- const prevSlide=slide
- slide=target; index=nextIdx
+ if(target===slide&&nextIdx===index)return
+ slide=target
+ index=nextIdx
  ensureModel(index)
- syncVisibleModel()
- openStudio?.(index)
- highlightBouquetList(slide)
- syncFavBtn()
+ syncActiveRowUI(slide,animate)
  if(!animate||reduced.matches||n===1){
-  panel.style.backgroundImage=gradient(index)
-  headline(true)
-  renderThumbs(slide)
-  tgSwapCall?.kill()
-  headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37+slide*13})
+  triggerBouquetSwap(index,dir,true)
+  if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
   return
  }
- animateThumbs(prevSlide,slide,dir)
- headlineGarden?.wither()
- tgSwapCall?.kill()
- const swapIdx=index, swapSlide=slide
- textTransition($('headline'),()=>headline(false))
- // Sync bloom strictly to GSAP's clock so it blooms right as the new letters finish landing!
- tgSwapCall=gsap.delayedCall(1.16,()=>{
-  if(index===swapIdx)headlineGarden?.sprout({palette:TG_BOUQUET[swapIdx],seed:101+swapIdx*37+swapSlide*13})
- })
- gsap.to([$('copy'),$('desc')],{
-  opacity:0,y:-6,duration:.2,overwrite:true,
-  onComplete:()=>{
-   syncMeta(index,slide)
-   gsap.fromTo([$('copy'),$('desc')],{opacity:0,y:8},{opacity:1,y:0,duration:.42,stagger:.04,ease:'power2.out'})
-  }
- })
- wipe($('wipe'),gradient,index,dir,()=>{panel.style.backgroundImage=gradient(index)})
+ triggerBouquetSwap(index,dir,false)
+ wipe($('wipe'),gradient,index,dir,()=>{if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)})
 }
 
-// Compute exact scrollY inside #showcase-tour for a given slide (0..n-1)
-function slideScrollY(slot){
- const tourTop=tour.getBoundingClientRect().top+window.scrollY
- const span=Math.max(1,tour.offsetHeight-innerHeight)
- return tourTop+(slot/Math.max(1,order.length-1))*span
-}
-function scrollToSlide(slot){
- const n=order.length
- if(!n)return
- if(n===1){activateSlide(0,1,false,true);return}
- const t=((slot%n)+n)%n
- const dir=t>slide||(slide===n-1&&t===0)?1:-1
- if(reduced.matches){
-  activateSlide(t,dir,false)
-  window.scrollTo(0,slideScrollY(t))
-  return
- }
- lenis.scrollTo(slideScrollY(t),{duration:.95,force:true,userData:{navigation:true}})
-}
-function step(dir){
- const n=order.length
- if(n<=1)return
- scrollToSlide((slide+dir+n)%n)
-}
-$('prev').onclick=()=>step(-1)
-$('next').onclick=()=>step(1)
 addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return
- if(e.key==='Escape'&&compareOpen){setCompareOpen(false);return}
- const r=tour.getBoundingClientRect()
- if(r.top<=40&&r.bottom>=innerHeight-40){
-  if(e.key==='ArrowRight')step(1)
-  else if(e.key==='ArrowLeft')step(-1)
-  else if(e.key==='Escape'&&photoOpen)setPhotoOpen(false)
- }
+ if(e.key==='Escape'&&compareOpen)setCompareOpen(false)
+ else if(e.key==='Escape'&&photoOpen)setPhotoOpen(false)
 })
 
-// 9. HORIZONTAL 3D DRAG ROTATION + FLICK TO CHANGE BOUQUET
-const drag={id:null,claimed:false,startX:0,startY:0,lastX:0,lastT:0,vel:0,dist:0,rot:0,target:0}
+// 9. HORIZONTAL 3D DRAG ROTATION ON .sc-row-stage (smooth inspection only)
+const drag={id:null,claimed:false,startX:0,startY:0,lastX:0,rot:0,target:0}
 const mouse={x:0,y:0,cx:0,cy:0}
 addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=1-e.clientY/innerHeight*2},{passive:true})
 panel.addEventListener('pointerdown',e=>{
- if(photoOpen||compareOpen||!order.length||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a,input,aside,#catalog-filters,#compare-drawer,#sc-empty'))return
- drag.id=e.pointerId;drag.claimed=false;drag.startX=drag.lastX=e.clientX;drag.startY=e.clientY;drag.lastT=performance.now();drag.vel=0;drag.dist=0
+ if(photoOpen||compareOpen||!order.length||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||!e.target.closest('.sc-row-stage'))return
+ drag.id=e.pointerId;drag.claimed=false;drag.startX=drag.lastX=e.clientX;drag.startY=e.clientY
 })
 addEventListener('pointermove',e=>{
  if(e.pointerId!==drag.id)return
@@ -833,34 +901,26 @@ addEventListener('pointermove',e=>{
   if(Math.abs(dy)>Math.abs(dx)){drag.id=null;return}
   drag.claimed=true;panel.classList.add('dragging')
  }
- const now=performance.now(),dt=Math.max(1,now-drag.lastT),stepDx=e.clientX-drag.lastX
- drag.vel=drag.vel*.6+(stepDx/dt)*.4
- drag.lastX=e.clientX;drag.lastT=now;drag.dist=dx
+ const stepDx=e.clientX-drag.lastX
+ drag.lastX=e.clientX
  drag.target+=stepDx*.011
  needsRender=true
 })
 function endDrag(e){
  if(drag.id===null||(e&&e.pointerId!==drag.id))return
- const claimed=drag.claimed,dist=drag.dist,vel=drag.vel
  drag.id=null;drag.claimed=false;panel.classList.remove('dragging')
- if(!claimed)return
- // Strong horizontal flick switches to next/prev bouquet smoothly!
- if(Math.abs(dist)>125||(Math.abs(vel)>.55&&Math.abs(dist)>38)){
-  step(dist<0?1:-1)
- }
 }
 addEventListener('pointerup',endDrag)
 addEventListener('pointercancel',endDrag)
 
-// 10. CONTINUOUS SCROLL-DRIVEN 3D CHOREOGRAPHY LOOP
-// - Entering from hero: bouquet glides in from RIGHT while rotating into place!
-// - Scrolling down #showcase-tour: bouquet rotates continuously 360° per chapter
-//   and swaps right when arriving at each chapter's landing!
-let lastTime=0,lastRenderKey='',lastScrollSlide=0
+// 10. DOM-ANCHORED ZIG-ZAG 3D FLIGHT LOOP
+// Single lazy WebGL bouquet docks on LEFT of Row 1 -> glides diagonally RIGHT of Row 2 ->
+// LEFT of Row 3 -> RIGHT of Row 4 -> LEFT of Row 5, bursting with swirling petals on swap!
+let lastTime=0,lastRenderKey=''
 function frame(now){
  requestAnimationFrame(frame)
  const dt=Math.min(.05,(now-(lastTime||now-16))/1000);lastTime=now
- const h=innerHeight,w=innerWidth,isMob=w<900,isMid=w>=900&&w<=1080
+ const h=innerHeight,w=innerWidth,isMob=w<=900
  const y=-track.getBoundingClientRect().top
 
  // Header theme states (floating over hero -> inside light -> dark over Monument Sebelum Memesan & Kontak)
@@ -877,27 +937,63 @@ function frame(now){
  document.querySelector('.cover').style.setProperty('--out',intro)
  if(y>10&&!requested)ensureModel(index)
 
- // Tour visibility & scroll progress
+ // Tour visibility window
  const tourRect=tour.getBoundingClientRect()
  const inTourWindow=tourRect.top<h*1.15&&tourRect.bottom>-h*.2
  if(!inTourWindow)return
-
- // Right-to-center entrance progress as user scrolls from hero into #showcase-tour (0 -> 1)
- const enterRaw=clamp(1-(tourRect.top/Math.max(1,h)))
- const enterEase=1-Math.pow(1-enterRaw,3)
-
- // Multi-chapter tour scroll progress (0 at top of #showcase-tour -> 1 at end of #showcase-tour)
- const tourSpan=Math.max(1,tour.offsetHeight-h)
- const tourProg=clamp(-tourRect.top/tourSpan)
- const floatIdx=order.length>1?tourProg*(order.length-1):0
- const desiredSlide=order.length>1?Math.round(floatIdx):0
-
- // Swap bouquet right when scroll arrives at the next bouquet's slot!
- if(order.length>1&&desiredSlide!==lastScrollSlide&&tourRect.top<=4){
-  const dir=desiredSlide>lastScrollSlide?1:-1
-  lastScrollSlide=desiredSlide
-  activateSlide(desiredSlide,dir,true)
+ if(!order.length||!stageAnchorEls.length){
+  model.style.opacity='0'
+  if(stageHalo)stageHalo.style.opacity='0'
+  return
  }
+
+ // Measure real DOM anchor centers for every visible row
+ const focusY=isMob?h*.34:h*.50
+ const anchors=stageAnchorEls.map((el,k)=>{
+  const r=el.getBoundingClientRect()
+  const mobBias=isMob?(k%2===0?-w*.08:w*.08):0
+  return {x:r.left+r.width*.5+mobBias,y:r.top+r.height*.5}
+ })
+ const lastIdx=anchors.length-1
+ let targetX=anchors[0].x,targetY=anchors[0].y,floatSlot=0,enterScale=1
+
+ if(anchors.length===1||anchors[0].y>=focusY){
+  const enterRaw=clamp(1-(anchors[0].y-focusY)/Math.max(1,h*.72))
+  const enterEase=1-Math.pow(1-enterRaw,3)
+  targetX=reduced.matches?anchors[0].x:lerp(anchors[0].x-w*.16,anchors[0].x,enterEase)
+  targetY=anchors[0].y
+  enterScale=reduced.matches?1:lerp(.82,1,enterEase)
+  floatSlot=0
+ }else if(anchors[lastIdx].y<=focusY){
+  targetX=anchors[lastIdx].x
+  targetY=anchors[lastIdx].y
+  floatSlot=lastIdx
+ }else{
+  for(let k=0;k<lastIdx;k++){
+   const a=anchors[k],b=anchors[k+1]
+   if(a.y<=focusY&&focusY<=b.y){
+    const t=clamp((focusY-a.y)/Math.max(1,b.y-a.y))
+    const s=t*t*(3-2*t)
+    targetX=lerp(a.x,b.x,s)
+    targetY=lerp(a.y,b.y,s)
+    floatSlot=k+t
+    break
+   }
+  }
+ }
+
+ // Trigger Whirl-Bloom + Petal Burst swap when crossing midpoint between rows
+ const desiredSlot=clamp(Math.round(floatSlot),0,order.length-1)
+ if(desiredSlot!==slide){
+  activateRow(desiredSlot,desiredSlot>slide?1:-1,true)
+ }
+
+ // Horizontal flight velocity banking (leans gently into diagonal glide!)
+ const rawVx=prevTargetX===null?0:(targetX-prevTargetX)/Math.max(.008,dt)
+ prevTargetX=targetX
+ smoothVx=lerp(smoothVx,rawVx,1-Math.exp(-8*dt))
+ lastTargetX=targetX
+ lastTargetY=targetY
 
  // Smoothly damp mouse & horizontal drag spin
  mouse.cx=lerp(mouse.cx,mouse.x,1-Math.exp(-5*dt))
@@ -905,30 +1001,42 @@ function frame(now){
  drag.rot=lerp(drag.rot,drag.target,1-Math.exp(-9*dt))
  if(!drag.claimed)drag.target=lerp(drag.target,0,1-Math.exp(-2.8*dt))
 
- // Compute 3D bouquet world position:
- // - Desktop: open stage center between left 36% & right 24.5% => slight +0.42 world X!
- // - Entering from hero: starts far RIGHT (+5.8) and glides smoothly to centerX while spinning!
- const centerX=isMob?0:(isMid?1.55:.36)
- const centerY=isMob?-.98:.12
- const enterStartX=isMob?4.8:6.4
- const posX=reduced.matches?centerX:lerp(enterStartX,centerX,enterEase)
- const arcY=reduced.matches?0:Math.sin(floatIdx*pi)*.24
- const posY=centerY+arcY+(reduced.matches?0:(1-enterEase)*-.45)
+ // Weightless floating bob + continuous scroll turn + banking + Whirl-Bloom swap
+ const animateFloat=!reduced.matches&&!photoOpen&&!compareOpen
+ const bobY=animateFloat?Math.sin(now*.00155)*.11:0
+ const bobX=animateFloat?Math.cos(now*.0011)*.035:0
+ const curScale=baseScale*enterScale*swapState.scaleMul
+ bouquetGroup.scale.setScalar(curScale)
 
- // Continuous scroll rotation (+360° per chapter!) + entrance spin from right + drag + gentle mouse parallax
- const entranceSpin=reduced.matches?0:(1-enterEase)*pi*1.35
- const scrollSpin=reduced.matches?0:floatIdx*pi*2
- const rotY=entranceSpin+scrollSpin+drag.rot+mouse.cx*.18
- const rotX=.08+Math.sin(floatIdx*pi)*.08-mouse.cy*.08
- const rotZ=(1-enterEase)*-.14
+ const posX=(targetX/w-.5)*visibleW+bobX
+ const posY=(.5-targetY/h)*visibleH+bobY+swapState.liftY
+
+ const scrollSpin=reduced.matches?0:floatSlot*pi*2
+ const bankZ=reduced.matches?0:clamp((-smoothVx/Math.max(400,w))*.24,-.18,.18)
+ const rotY=scrollSpin+swapState.spinBoost+drag.rot+mouse.cx*.20
+ const rotX=.08+Math.sin(floatSlot*pi)*.07-mouse.cy*.08
+ const rotZ=bankZ+swapState.tiltZ
 
  bouquetRig.position.set(posX,posY,0)
  bouquetRig.rotation.set(rotX,0,rotZ)
  bouquetSpin.rotation.y=rotY
- model.style.opacity=!order.length?'':(reduced.matches?1:clamp(enterRaw*1.45))
 
- const renderKey=[index,posX,posY,rotX,rotY,rotZ,w,h].map(v=>v.toFixed(4)).join('/')
- if(order.length&&(needsRender||renderKey!==lastRenderKey)&&renderer&&!rendererLost&&requested&&bouquetCache.has(index)){
+ // Smooth fade at extreme top/bottom exits of #showcase-tour
+ const topFade=clamp((targetY+h*.35)/(h*.38))
+ const botFade=clamp((h*1.35-targetY)/(h*.38))
+ const edgeAlpha=Math.min(topFade,botFade)
+ model.style.opacity=String(edgeAlpha*(photoOpen?.1:1))
+
+ // Live-track floating halo floor shadow directly beneath the bouquet
+ if(stageHalo){
+  const haloY=targetY+(isMob?98:152)
+  const haloScale=enterScale*swapState.scaleMul*(1-bobY*.35)
+  stageHalo.style.transform=`translate3d(${targetX.toFixed(1)}px,${haloY.toFixed(1)}px,0) translate(-50%,-50%) scale(${haloScale.toFixed(3)})`
+  stageHalo.style.opacity=String(edgeAlpha*(photoOpen?.1:1))
+ }
+
+ const renderKey=[displayedIndex,posX,posY,rotX,rotY,rotZ,curScale,w,h].map(v=>v.toFixed(4)).join('/')
+ if(order.length&&(needsRender||renderKey!==lastRenderKey)&&renderer&&!rendererLost&&requested&&bouquetCache.has(displayedIndex)){
   stage.updateMatrixWorld(true)
   bouquetRig.getWorldPosition(worldCenter)
   keyLight.target.position.copy(worldCenter)
@@ -943,7 +1051,7 @@ function frame(now){
  }
 
  if(!reduced.matches&&(!frame.clock||now-frame.clock>32)){
-  decorate(tourProg,scrollSpin+drag.rot,now);frame.clock=now
+  decorate(order.length>1?floatSlot/(order.length-1):0,scrollSpin+drag.rot,now);frame.clock=now
  }
 }
 requestAnimationFrame(frame)
@@ -1176,7 +1284,7 @@ document.querySelectorAll('a[href^="#"]').forEach(a=>{
   if(target){ev.preventDefault();goTo(target)}
  })
 })
-// Capture hero `.look` ("Lihat pilihan") cleanly since #koleksi was replaced by Contoh Buket
+// Capture hero `.look` ("Lihat pilihan") cleanly since #koleksi was replaced by Pilihan Buket
 document.addEventListener('click',e=>{
  const lk=e.target.closest('.look')
  if(lk){e.preventDefault();e.stopImmediatePropagation();goTo(tour)}
@@ -1198,20 +1306,14 @@ journey({cover,reduced,gsap,finish(ids,moment){
  filterState.sameDay=false
  syncFilterControls()
  order.splice(0,order.length,...rankedOrder)
- tour.style.height=computeTourHeight(order.length)
  panel.classList.remove('is-empty')
  $('sc-empty').hidden=true
- $('prev').disabled=order.length<2
- $('next').disabled=order.length<2
- $('photo').disabled=false
- slide=0;lastScrollSlide=0;index=order[0]
- renderBouquetList();renderThumbs(0);headline(true);syncFavBtn()
- panel.style.backgroundImage=gradient(index)
+ slide=0;index=order[0]
+ if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
  $('resultLabel').innerHTML='PILIHAN UNTUK '+moment.toUpperCase()+' · <span id="sc-step">01 / '+String(order.length).padStart(2,'0')+'</span>'
- ensureModel(index);syncVisibleModel()
+ renderBouquetRows()
+ ensureModel(index);triggerBouquetSwap(index,1,true)
  ScrollTrigger.refresh()
- tgSwapCall?.kill()
- tgSwapCall=gsap.delayedCall(.55,()=>headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37}))
  goTo(tour)
 }})
 
@@ -1287,12 +1389,8 @@ updateWibStatus()
 setInterval(updateWibStatus,60000)
 
 // Initial state + lazy studio + idle bouquet warm-preload
-tour.style.height=computeTourHeight(order.length)
-renderBouquetList()
-renderThumbs(0)
-panel.style.backgroundImage=gradient(index)
-headline(true)
-syncFavBtn()
+if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
+renderBouquetRows()
 decorate(0,0,0)
 
 // Deep-link hydration (?racik=...)
@@ -1320,26 +1418,14 @@ if(STORE.features.enableAssistant){
  })
 }
 
-// 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Pilihan, Studio)
-const headlineSlot=document.querySelector('.tg-headline-slot')
-if(headlineSlot){
- headlineGarden=attachTypeGarden({host:headlineSlot,textEl:$('headline'),palette:TG_BOUQUET[index],mode:'manual',density:.64,reach:.72,allowDown:false,seed:101+index*37,reduced})
- let headlineBooted=false
- new IntersectionObserver(([entry])=>{
-  if(entry.isIntersecting&&!headlineBooted){
-   headlineBooted=true
-   headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37})
-  }
- },{threshold:.15}).observe(headlineSlot)
-}
-
+// 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Studio)
 const studioH2=document.querySelector('#studio .tray h2')
 if(studioH2){
  studioGarden=attachTypeGarden({host:studioH2,textEl:studioH2,palette:TG_STUDIO,mode:'both',density:.64,reach:.76,allowDown:false,seed:42,reduced})
 }
 
 document.fonts?.ready.then(()=>{
- ;[headlineGarden,studioGarden,monGarden,...monRowGardens,...kontakGardens].forEach(g=>g?.refresh())
+ ;[...rowGardens,studioGarden,monGarden,...monRowGardens,...kontakGardens].forEach(g=>g?.refresh())
 })
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))

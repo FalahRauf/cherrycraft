@@ -59,7 +59,6 @@ export const STORE = {
     { id: 'all', label: 'Semua' },
     { id: 'bunga-segar', label: 'Bunga Segar', studioTemplate: 'bunga' },
     { id: 'artifisial', label: 'Artifisial', studioTemplate: 'bunga' },
-    { id: 'snack', label: 'Snack', studioTemplate: 'snack' },
     { id: 'uang', label: 'Uang', studioTemplate: 'money' },
     { id: 'bloombox', label: 'Bloombox', studioTemplate: 'bloombox' },
     { id: 'gift-box', label: 'Gift Box', studioTemplate: 'giftbox' }
@@ -80,6 +79,7 @@ export const STORE = {
       paperHint: 0,
       ribbonHint: 0,
       assetKey: 'sunny-0',
+      thumbKey: 'thumb-0',
       priceIdr: 80000,
       sameDay: false,
       careType: 'segar',
@@ -95,6 +95,7 @@ export const STORE = {
       paperHint: 1,
       ribbonHint: 1,
       assetKey: 'sunny-1',
+      thumbKey: 'thumb-1',
       priceIdr: 70000,
       sameDay: false,
       careType: 'segar',
@@ -110,42 +111,13 @@ export const STORE = {
       paperHint: 2,
       ribbonHint: 2,
       assetKey: 'sunny-2',
+      thumbKey: 'thumb-2',
       priceIdr: 135000,
       sameDay: false,
       careType: 'artifisial',
       quizProfile: [1, 1, 2, 0],
       desc: 'Rangkaian bunga artifisial merah muda awet dalam balutan kertas Korea bertingkat dan pita kotak merah.',
       shortDesc: 'Artifisial pink · pita kotak'
-    },
-    {
-      id: 'snack-d',
-      name: 'Camilan Biru',
-      kind: 1,
-      category: 'snack',
-      paperHint: 1,
-      ribbonHint: 1,
-      assetKey: 'sunny-3',
-      priceIdr: 55000,
-      sameDay: false,
-      careType: 'snack',
-      quizProfile: [0, 0, 1, 1],
-      desc: 'Aneka camilan bernuansa biru disusun rapi dengan kertas kraft berserat, koran vintage, dan pita satin biru.',
-      shortDesc: 'Camilan biru · kertas kraft'
-    },
-    {
-      id: 'snack-c',
-      name: 'Camilan Marun',
-      kind: 1,
-      category: 'snack',
-      paperHint: 3,
-      ribbonHint: 3,
-      assetKey: 'sunny-4',
-      priceIdr: 35000,
-      sameDay: false,
-      careType: 'snack',
-      quizProfile: [1, 1, 1, 0],
-      desc: 'Camilan warna-warni favorit dalam balutan kertas merah marun satin mengilap dan pita champagne emas.',
-      shortDesc: 'Camilan mix · marun satin'
     },
     {
       id: 'artifisial-g',
@@ -155,6 +127,7 @@ export const STORE = {
       paperHint: 4,
       ribbonHint: 1,
       assetKey: 'sunny-5',
+      thumbKey: 'thumb-5',
       priceIdr: 200000,
       sameDay: false,
       careType: 'artifisial',
@@ -170,6 +143,7 @@ export const STORE = {
       paperHint: 5,
       ribbonHint: 4,
       assetKey: 'sunny-6',
+      thumbKey: 'thumb-6',
       priceIdr: 70000,
       sameDay: false,
       careType: 'segar',
@@ -178,7 +152,7 @@ export const STORE = {
       shortDesc: 'Mawar putih · pita hijau'
     }
   ],
-  defaultOrder: [2, 5, 0, 1, 6, 3, 4],
+  defaultOrder: [2, 3, 0, 1, 4],
   get presets() {
     // [name, kindIndex, paperHint, ribbonHint, assetKey, priceIdr]
     return this.catalog.map(item => [
