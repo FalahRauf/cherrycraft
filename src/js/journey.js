@@ -1,5 +1,6 @@
 import {loadPart} from './load.js'
 import { createJourneyScene } from './journey-scene.js'
+import { STORE } from '../data/store.js'
 
 const questions = [
   ['Sepucuk surat', 'Kepada siapa buket ini akan sampai?', ['Sahabat', 'Pasangan', 'Keluarga']],
@@ -9,9 +10,9 @@ const questions = [
 ]
 
 // Each profile lists recipient, occasion, contents and palette in order of the catalogue.
-const profiles = [[0,1,0,0],[2,0,0,1],[1,1,2,0],[0,0,1,1],[1,1,1,0],[2,0,2,2],[1,2,0,2]]
 function rank(answers) {
   const weights = [1, 2, 10, 4]
+  const profiles = STORE.catalog.map(item => item.quizProfile)
   const scores = profiles.map(row => row.reduce((s, k, j) => s + (answers[j] === k ? weights[j] : 0), 0))
   return scores.map((_, i) => i).sort((a, b) => scores[b] - scores[a]).slice(0, 3)
 }

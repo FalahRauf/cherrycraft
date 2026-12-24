@@ -9,6 +9,7 @@ import {petalTouch} from './petal-touch.js'
 import {journey} from './journey.js'
 import {textTransition,wipe,installSnap} from './motion.js'
 import {attachTypeGarden} from './type-garden.js'
+import {initAssistant} from './assistant.js'
 import {STORE} from '../data/store.js'
 
 gsap.registerPlugin(ScrollTrigger)
@@ -20,12 +21,37 @@ const reduced=matchMedia('(prefers-reduced-motion: reduce)')
 // 1. CATALOG DATA (sourced from src/data/store.js)
 const presets=STORE.presets
 const defaultOrder=STORE.defaultOrder
-const order=[...defaultOrder]
+let rankedOrder=[...defaultOrder]
+const order=[...rankedOrder]
+const filterState={category:'all',budget:'all',sameDay:false}
+const WISHLIST_KEY='sr_wishlist_v1'
 const kinds=STORE.kinds
 const copy=STORE.descriptions
 const shortDesc=STORE.shortDescriptions
 const money=i=>'Rp'+presets[i][5].toLocaleString('id-ID')
 const gradient=i=>'radial-gradient(ellipse at 56% 48%, '+['#f7d9d0','#d8e6ef','#fae6df','#c7deeb','#f5d7c4','#e4edf4','#e5ece4'][i]+'cc,#fff8eef2 66%,#fff5e6d8),url(assets/fields.webp)'
+
+// Sync brand-agnostic store links & details from STORE
+function syncStoreMeta(){
+ const headerWa=$('header-wa')
+ if(headerWa)headerWa.href=STORE.whatsappUrl()
+ const hampersLink=document.querySelector('#aturan-stage .mon-link')
+ if(hampersLink)hampersLink.href=STORE.whatsappUrl('Halo '+STORE.brandName+', boleh cek jadwal dan katalog hampers?')
+ const tokoWa=$('toko-wa')
+ if(tokoWa)tokoWa.href=STORE.whatsappUrl()
+ const tokoWaDesc=$('toko-wa-desc')
+ if(tokoWaDesc)tokoWaDesc.textContent=STORE.whatsappDisplay+' · Konsultasi & pemesanan setiap hari · Batas kirim '+STORE.hours.cutoffSameDay.replace(':','.')+' WIB'
+ const tokoMaps=$('toko-maps')
+ if(tokoMaps)tokoMaps.href=STORE.mapsUrl
+ const tokoAddress=$('toko-address')
+ if(tokoAddress){
+  const a=STORE.address
+  tokoAddress.textContent=[a.street+', '+a.area,a.plusCode,a.landmark,a.deliveryNote].filter(Boolean).join(' · ')
+ }
+ const tokoCatalog=$('toko-catalog')
+ if(tokoCatalog)tokoCatalog.href=STORE.catalogUrl
+}
+syncStoreMeta()
 
 // Curated botanical typography palettes tuned to page sections & each bouquet
 const TG_STUDIO={rose:'#c43a5c',stem:'#59744d',line:'#ffe7ee',vein:'#fff9f2'}
@@ -73,7 +99,7 @@ gsap.ticker.lagSmoothing(500,33)
 const snap=reduced.matches?null:installSnap($('snap'),lenis)
 
 // 4. THREE.JS PHOTOREALISTIC PBR ENGINE (Lazy GPU context + VRAM-safe + self-healing recovery)
-let renderer=null,rendererLost=false,index=order[0],slide=0,photoOpen=false
+let renderer=null,rendererLost=false,index=order[0],slide=0,photoOpen=false,compareOpen=false
 const stage=new T.Scene()
 const camera=new T.PerspectiveCamera(27,1,.1,60)
 camera.position.set(0,0.08,16.8)
@@ -250,7 +276,9 @@ function loadBouquet(i){
 }
 function preloadNeighbors(){
  const idle=window.requestIdleCallback||(fn=>setTimeout(fn,350))
- const n=order.length,cur=Math.max(0,order.indexOf(index))
+ const n=order.length
+ if(n<=1)return
+ const cur=Math.max(0,order.indexOf(index))
  const nextIds=[order[(cur+1)%n],order[(cur-1+n)%n],order[(cur+2)%n]]
  nextIds.forEach(i=>{
   if(i!==index&&!bouquetCache.has(i)&&!bouquetPending.has(i)){
@@ -294,7 +322,7 @@ function resizeView(){
  needsRender=true
 }
 resizeView()
-addEventListener('resize',()=>{resizeView();ScrollTrigger.refresh()})
+addEventListener('resize',()=>{resizeView();tour.style.height=computeTourHeight(order.length);ScrollTrigger.refresh()})
 
 // 6. DRIFTING PETALS DECORATION
 const petals=Array.from({length:12},(_,i)=>{
@@ -310,21 +338,41 @@ function decorate(t,sw,clock){
  })
 }
 
-// 7. EDITORIAL TEXT, SLIDING THUMBNAILS, RIGHT BOUQUET LIST & INLINE FRAMED PHOTO
+// 7. EDITORIAL TEXT, SLIDING THUMBNAILS, RIGHT BOUQUET LIST, FILTERS, WISHLIST & INLINE FRAMED PHOTO
+function computeTourHeight(len){
+ if(len<=1)return '115svh'
+ return (innerWidth<=900?Math.max(200,len*80):Math.max(220,len*95))+'svh'
+}
+
 function syncMeta(i=index,sIdx=slide){
+ const stepEl=$('sc-step')
+ if(!order.length){
+  if(stepEl)stepEl.textContent='00 / 00'
+  $('title').textContent=''
+  $('copy').textContent=''
+  $('desc').textContent=''
+  return
+ }
  $('title').textContent=presets[i][0]
- $('sc-step').textContent=String(sIdx+1).padStart(2,'0')+' / '+String(order.length).padStart(2,'0')
+ if(stepEl)stepEl.textContent=String(sIdx+1).padStart(2,'0')+' / '+String(order.length).padStart(2,'0')
  $('copy').textContent=kinds[presets[i][1]]+' · '+money(i)
  $('desc').textContent=copy[i]
  if(photoOpen)updatePhotoFrame(i,true)
 }
 function headline(updateMeta=true){
+ const title=$('headline')
+ if(!order.length){
+  title.setAttribute('aria-label','Tidak ada hasil')
+  title.replaceChildren()
+  if(updateMeta)syncMeta(index,slide)
+  return
+ }
  const [first,second]=presets[index][0].split(' ')
  if(panel.classList.contains('no-model'))$('actual').src='assets/'+presets[index][4]+'.jpg'
- const title=$('headline')
  title.setAttribute('aria-label',presets[index][0])
  title.replaceChildren()
  for(const word of [first,second]){
+  if(!word)continue
   const span=document.createElement('span')
   for(const ch of [...word]){const b=document.createElement('b');b.textContent=ch;span.append(b)}
   title.append(span)
@@ -335,12 +383,28 @@ function headline(updateMeta=true){
 function renderBouquetList(){
  const list=$('bouquet-list')
  list.replaceChildren()
+ if(!order.length){
+  const li=document.createElement('li')
+  li.className='sc-list-empty'
+  const msg=document.createElement('span')
+  msg.style.cssText='display:block;padding:10px 8px;font:italic 12.5px/1.4 Rose,serif;color:#7e525d'
+  msg.textContent='Tidak ada hasil untuk filter ini.'
+  li.append(msg);list.append(li)
+  return
+ }
  order.forEach((presetIdx,slot)=>{
   const li=document.createElement('li')
   const btn=document.createElement('button')
   btn.type='button'
   btn.setAttribute('aria-current',slot===slide?'true':'false')
-  btn.innerHTML=`<span class="li-num">${String(slot+1).padStart(2,'0')}</span><span class="li-main"><strong>${presets[presetIdx][0]}</strong><span>${shortDesc[presetIdx]}</span></span><span class="li-price">${money(presetIdx)}</span><i class="li-bar" aria-hidden="true"></i>`
+  const num=document.createElement('span');num.className='li-num';num.textContent=String(slot+1).padStart(2,'0')
+  const main=document.createElement('span');main.className='li-main'
+  const st=document.createElement('strong');st.textContent=presets[presetIdx][0]
+  const sd=document.createElement('span');sd.textContent=shortDesc[presetIdx]
+  main.append(st,sd)
+  const pr=document.createElement('span');pr.className='li-price';pr.textContent=money(presetIdx)
+  const bar=document.createElement('i');bar.className='li-bar';bar.setAttribute('aria-hidden','true')
+  btn.append(num,main,pr,bar)
   btn.onclick=()=>scrollToSlide(slot)
   li.append(btn);list.append(li)
  })
@@ -349,24 +413,34 @@ function highlightBouquetList(activeSlot){
  ;[...$('bouquet-list').querySelectorAll('button')].forEach((b,k)=>b.setAttribute('aria-current',k===activeSlot?'true':'false'))
 }
 
-function makeThumbBtn(presetIdx,role){
+function makeThumbBtn(presetIdx,role,targetSlot){
  const b=document.createElement('button');b.type='button'
  b.innerHTML='<img loading="lazy" draggable="false" src="assets/thumb-'+presetIdx+'.webp" alt="'+presets[presetIdx][0]+'">'
  b.setAttribute('aria-label',presets[presetIdx][0])
  b.setAttribute('aria-pressed',role==='center'?'true':'false')
- if(role==='prev')b.onclick=()=>step(-1)
+ if(typeof targetSlot==='number')b.onclick=()=>scrollToSlide(targetSlot)
+ else if(role==='prev')b.onclick=()=>step(-1)
  else if(role==='next')b.onclick=()=>step(1)
  return b
 }
 function renderThumbs(centerSlide=slide){
- const host=$('thumbs'),n=order.length,c=((centerSlide%n)+n)%n
+ const host=$('thumbs'),n=order.length
+ if(!n){host.replaceChildren();return}
  const trackEl=document.createElement('div');trackEl.className='thumbs-track'
- trackEl.append(makeThumbBtn(order[(c-1+n)%n],'prev'),makeThumbBtn(order[c],'center'),makeThumbBtn(order[(c+1)%n],'next'))
+ if(n===1){
+  trackEl.append(makeThumbBtn(order[0],'center',0))
+ }else if(n===2){
+  const c=((centerSlide%n)+n)%n
+  trackEl.append(makeThumbBtn(order[0],c===0?'center':'side',0),makeThumbBtn(order[1],c===1?'center':'side',1))
+ }else{
+  const c=((centerSlide%n)+n)%n
+  trackEl.append(makeThumbBtn(order[(c-1+n)%n],'prev'),makeThumbBtn(order[c],'center'),makeThumbBtn(order[(c+1)%n],'next'))
+ }
  host.replaceChildren(trackEl)
 }
 let thumbTween=null
 function animateThumbs(fromSlide,toSlide,dir){
- if(reduced.matches){renderThumbs(toSlide);return}
+ if(reduced.matches||order.length<3){renderThumbs(toSlide);return}
  thumbTween?.kill()
  const host=$('thumbs'),n=order.length
  const f=((fromSlide%n)+n)%n,t=((toSlide%n)+n)%n
@@ -402,7 +476,9 @@ function updatePhotoFrame(i=index,animateSwap=false){
  }
 }
 function setPhotoOpen(open){
+ if(open&&!order.length)return
  if(photoOpen===open)return
+ if(open&&compareOpen)setCompareOpen(false)
  photoOpen=open
  panel.classList.toggle('photo-open',open)
  $('photo').setAttribute('aria-pressed',String(open))
@@ -430,29 +506,252 @@ function setPhotoOpen(open){
 $('photo').onclick=()=>setPhotoOpen(!photoOpen)
 $('photo-back').onclick=()=>setPhotoOpen(false)
 
-// 8. CHAPTER ACTIVATION (Triggered smoothly when scroll reaches each bouquet slot!)
-let openStudio
-async function ensureStudio(){
- if(openStudio)return
- await loadPart('studio-kit')
- if(!openStudio){
-  openStudio=window.roseStudio({presets})
-  openStudio(index)
-  $('studio').removeAttribute('aria-busy')
+// 7B. WISHLIST & BANDINGKAN 2 BUKET (localStorage: sr_wishlist_v1)
+function loadFavs(){
+ try{
+  const raw=JSON.parse(localStorage.getItem(WISHLIST_KEY)||'[]')
+  if(!Array.isArray(raw))return []
+  return [...new Set(raw.filter(n=>Number.isInteger(n)&&n>=0&&n<STORE.catalog.length))].slice(0,2)
+ }catch{return []}
+}
+let favs=loadFavs()
+function saveFavs(){
+ try{localStorage.setItem(WISHLIST_KEY,JSON.stringify(favs))}catch{}
+}
+const favBtn=$('sc-fav'),compareBtn=$('sc-compare-btn'),compareDrawer=$('compare-drawer'),cmpGrid=$('cmp-grid')
+function syncFavBtn(){
+ const activeFav=order.length>0&&favs.includes(index)
+ favBtn.setAttribute('aria-pressed',String(activeFav))
+ favBtn.textContent=activeFav?'♥':'♡'
+ favBtn.setAttribute('aria-label',activeFav?'Hapus dari favorit':'Simpan ke favorit')
+ favBtn.disabled=!order.length
+ compareBtn.hidden=favs.length===0
+ compareBtn.textContent='Bandingkan ('+favs.length+'/2)'
+}
+function renderCompareDrawer(){
+ cmpGrid.replaceChildren()
+ if(!favs.length){
+  const empty=document.createElement('div')
+  empty.className='cmp-empty'
+  empty.textContent='Pilih hingga 2 buket dengan tombol ♡ untuk membandingkan detailnya berdampingan.'
+  cmpGrid.append(empty)
+  return
+ }
+ favs.forEach(i=>{
+  const card=document.createElement('article')
+  card.className='cmp-card'
+  const remove=document.createElement('button')
+  remove.type='button';remove.className='cmp-remove';remove.textContent='×'
+  remove.setAttribute('aria-label','Hapus '+presets[i][0]+' dari perbandingan')
+  remove.onclick=()=>{
+   favs=favs.filter(x=>x!==i);saveFavs();syncFavBtn();renderCompareDrawer()
+  }
+  const img=document.createElement('img')
+  img.src='assets/'+presets[i][4]+'.jpg'
+  img.alt='Foto '+presets[i][0]
+  img.loading='lazy'
+  const badge=document.createElement('span');badge.className='cmp-badge';badge.textContent=kinds[presets[i][1]]
+  const title=document.createElement('h4');title.textContent=presets[i][0]
+  const price=document.createElement('span');price.className='cmp-price';price.textContent=money(i)
+  const sd=document.createElement('p');sd.style.fontWeight='500';sd.textContent=shortDesc[i]
+  const desc=document.createElement('p');desc.textContent=copy[i]
+  const actions=document.createElement('div');actions.className='cmp-actions'
+  const buildBtn=document.createElement('button')
+  buildBtn.type='button';buildBtn.textContent='Rangkai ↗'
+  buildBtn.onclick=()=>{
+   setCompareOpen(false)
+   ensureStudio().then(api=>{
+    if(typeof api==='function')api(i)
+    goTo($('studio-stage'))
+   }).catch(()=>{})
+  }
+  const wa=document.createElement('a')
+  wa.className='is-primary';wa.target='_blank';wa.rel='noopener';wa.textContent='Tanya WA ↗'
+  wa.href=STORE.whatsappUrl('Halo '+STORE.brandName+', saya ingin membandingkan dan menanyakan ketersediaan '+presets[i][0]+' ('+kinds[presets[i][1]]+', '+money(i)+').')
+  actions.append(buildBtn,wa)
+  card.append(remove,img,badge,title,price,sd,desc,actions)
+  cmpGrid.append(card)
+ })
+}
+function setCompareOpen(open){
+ if(compareOpen===open)return
+ if(open&&photoOpen)setPhotoOpen(false)
+ compareOpen=open
+ compareDrawer.classList.toggle('open',open)
+ compareDrawer.setAttribute('aria-hidden',String(!open))
+ if(open)renderCompareDrawer()
+}
+function toggleFav(i=index){
+ if(!order.length||!STORE.catalog[i])return
+ let replaced=false
+ if(favs.includes(i)){
+  favs=favs.filter(x=>x!==i)
+ }else{
+  if(favs.length>=2){favs.shift();replaced=true}
+  favs.push(i)
+ }
+ saveFavs();syncFavBtn()
+ if(replaced)compareBtn.title='Maksimal 2 favorit — pilihan terlama diganti.'
+ else compareBtn.title='Bandingkan buket favorit'
+ if(compareOpen)renderCompareDrawer()
+}
+favBtn.onclick=()=>toggleFav(index)
+compareBtn.onclick=()=>setCompareOpen(!compareOpen)
+$('cmp-close').onclick=()=>setCompareOpen(false)
+compareDrawer.addEventListener('click',e=>{if(e.target===compareDrawer)setCompareOpen(false)})
+
+// 7C. DYNAMIC FILTER CEPAT (#catalog-filters)
+const cfCatHost=$('cf-categories'),cfBudgetHost=$('cf-budgets'),cfSameDay=$('cf-sameday'),cfNote=$('cf-note')
+function matchesFilter(i){
+ const item=STORE.catalog[i]
+ if(!item)return false
+ if(filterState.category!=='all'&&item.category!==filterState.category)return false
+ if(filterState.budget!=='all'){
+  const range=STORE.budgetRanges.find(r=>r.id===filterState.budget)
+  if(range&&(item.priceIdr<range.min||item.priceIdr>range.max))return false
+ }
+ if(filterState.sameDay&&!item.sameDay)return false
+ return true
+}
+function syncFilterControls(){
+ cfCatHost.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cat===filterState.category)))
+ cfBudgetHost.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.budget===filterState.budget)))
+ if(cfSameDay)cfSameDay.setAttribute('aria-pressed',String(filterState.sameDay))
+}
+function updateEmptyStateCopy(){
+ const cat=STORE.categories.find(c=>c.id===filterState.category)
+ const hasCatItems=filterState.category==='all'||STORE.catalog.some(it=>it.category===filterState.category)
+ const titleEl=$('sc-empty-title'),descEl=$('sc-empty-desc'),ctaEl=$('sc-empty-studio')
+ if(!hasCatItems&&cat){
+  titleEl.textContent=cat.label+' via Studio Custom'
+  descEl.textContent='Kategori '+cat.label+' belum memiliki foto tetap di katalog acuan. Kamu tetap bisa menyusun ilustrasinya langsung di Studio Buket lalu konfirmasi ke admin.'
+  ctaEl.textContent='Rangkai '+cat.label+' ↗'
+ }else{
+  titleEl.textContent='Belum ada buket yang cocok'
+  descEl.textContent='Kombinasi filter kategori, budget, atau Same-Day ini belum ditemukan di katalog acuan. Coba reset filter atau rangkai versi custom di Studio Buket.'
+  ctaEl.textContent='Rangkai di Studio ↗'
  }
 }
+function applyFilters(partial={},{scroll=false}={}){
+ if(partial.category!==undefined){
+  filterState.category=STORE.categories.some(c=>c.id===partial.category)?partial.category:'all'
+ }
+ if(partial.budget!==undefined){
+  filterState.budget=STORE.budgetRanges.some(r=>r.id===partial.budget)?partial.budget:'all'
+ }
+ if(partial.sameDay!==undefined){
+  filterState.sameDay=STORE.features.showSameDayFilter?Boolean(partial.sameDay):false
+ }
+ syncFilterControls()
+ const nextOrder=rankedOrder.filter(matchesFilter)
+ order.splice(0,order.length,...nextOrder)
+ slide=0;lastScrollSlide=0
+ if(photoOpen)setPhotoOpen(false)
+ if(compareOpen)setCompareOpen(false)
+ tour.style.height=computeTourHeight(order.length)
+ if(!order.length){
+  panel.classList.add('is-empty')
+  $('sc-empty').hidden=false
+  updateEmptyStateCopy()
+  $('prev').disabled=true
+  $('next').disabled=true
+  $('photo').disabled=true
+  tgSwapCall?.kill()
+  headlineGarden?.wither()
+  renderBouquetList();renderThumbs(0);headline(true);syncFavBtn()
+ }else{
+  panel.classList.remove('is-empty')
+  $('sc-empty').hidden=true
+  $('prev').disabled=order.length<2
+  $('next').disabled=order.length<2
+  $('photo').disabled=false
+  index=order[0]
+  panel.style.backgroundImage=gradient(index)
+  renderBouquetList();renderThumbs(0);headline(true);syncFavBtn()
+  ensureModel(index);syncVisibleModel()
+  tgSwapCall?.kill()
+  headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37})
+ }
+ ScrollTrigger.refresh()
+ const tr=tour.getBoundingClientRect()
+ if(scroll||tr.top<0)goTo(tour)
+}
+function initCatalogFilters(){
+ STORE.categories.forEach(cat=>{
+  const b=document.createElement('button')
+  b.type='button';b.className='cf-pill';b.dataset.cat=cat.id;b.textContent=cat.label
+  b.setAttribute('aria-pressed',String(cat.id===filterState.category))
+  b.onclick=()=>applyFilters({category:cat.id})
+  cfCatHost.append(b)
+ })
+ STORE.budgetRanges.forEach(br=>{
+  const b=document.createElement('button')
+  b.type='button';b.className='cf-pill';b.dataset.budget=br.id;b.textContent=br.label
+  b.setAttribute('aria-pressed',String(br.id===filterState.budget))
+  b.onclick=()=>applyFilters({budget:br.id})
+  cfBudgetHost.append(b)
+ })
+ if(STORE.features.showSameDayFilter&&cfSameDay){
+  cfSameDay.hidden=false
+  cfSameDay.onclick=()=>applyFilters({sameDay:!filterState.sameDay})
+  if(!STORE.features.sameDayConfirmed&&cfNote){
+   cfNote.hidden=false
+   cfNote.textContent='Status Same-Day menunggu konfirmasi pemilik'
+  }
+ }
+ $('sc-empty-reset').onclick=()=>applyFilters({category:'all',budget:'all',sameDay:false})
+ $('sc-empty-studio').addEventListener('click',ev=>{
+  ev.preventDefault()
+  const cat=STORE.categories.find(c=>c.id===filterState.category)
+  const tpl=cat?.studioTemplate||'bunga'
+  ensureStudio().then(api=>{
+   api?.applyTemplate?.(tpl)
+   goTo($('studio-stage'))
+  }).catch(()=>{})
+ })
+ document.querySelector('.sc-cta-main')?.addEventListener('click',ev=>{
+  ev.preventDefault()
+  ensureStudio().then(api=>{
+   if(typeof api==='function')api(index)
+   goTo($('studio-stage'))
+  }).catch(()=>{})
+ })
+}
+initCatalogFilters()
 
-function activateSlide(nextSlide,dir=1,animate=true){
- const n=order.length, target=((nextSlide%n)+n)%n
+// 8. CHAPTER ACTIVATION (Triggered smoothly when scroll reaches each bouquet slot!)
+let openStudio=null,studioPromise=null
+function ensureStudio(){
+ if(openStudio)return Promise.resolve(openStudio)
+ if(studioPromise)return studioPromise
+ studioPromise=loadPart('studio-kit').then(()=>{
+  if(!openStudio){
+   openStudio=window.roseStudio({presets})
+   openStudio(index)
+   $('studio').removeAttribute('aria-busy')
+  }
+  return openStudio
+ }).catch(err=>{
+  studioPromise=null
+  throw err
+ })
+ return studioPromise
+}
+
+function activateSlide(nextSlide,dir=1,animate=true,force=false){
+ const n=order.length
+ if(!n)return
+ const target=((nextSlide%n)+n)%n
  const nextIdx=order[target]
- if(target===slide&&nextIdx===index)return
+ if(!force&&n>1&&target===slide&&nextIdx===index)return
  const prevSlide=slide
  slide=target; index=nextIdx
  ensureModel(index)
  syncVisibleModel()
  openStudio?.(index)
  highlightBouquetList(slide)
- if(!animate||reduced.matches){
+ syncFavBtn()
+ if(!animate||reduced.matches||n===1){
   panel.style.backgroundImage=gradient(index)
   headline(true)
   renderThumbs(slide)
@@ -479,14 +778,17 @@ function activateSlide(nextSlide,dir=1,animate=true){
  wipe($('wipe'),gradient,index,dir,()=>{panel.style.backgroundImage=gradient(index)})
 }
 
-// Compute exact scrollY inside #showcase-tour for a given slide (0..6)
+// Compute exact scrollY inside #showcase-tour for a given slide (0..n-1)
 function slideScrollY(slot){
  const tourTop=tour.getBoundingClientRect().top+window.scrollY
  const span=Math.max(1,tour.offsetHeight-innerHeight)
  return tourTop+(slot/Math.max(1,order.length-1))*span
 }
 function scrollToSlide(slot){
- const n=order.length, t=((slot%n)+n)%n
+ const n=order.length
+ if(!n)return
+ if(n===1){activateSlide(0,1,false,true);return}
+ const t=((slot%n)+n)%n
  const dir=t>slide||(slide===n-1&&t===0)?1:-1
  if(reduced.matches){
   activateSlide(t,dir,false)
@@ -497,12 +799,14 @@ function scrollToSlide(slot){
 }
 function step(dir){
  const n=order.length
+ if(n<=1)return
  scrollToSlide((slide+dir+n)%n)
 }
 $('prev').onclick=()=>step(-1)
 $('next').onclick=()=>step(1)
 addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return
+ if(e.key==='Escape'&&compareOpen){setCompareOpen(false);return}
  const r=tour.getBoundingClientRect()
  if(r.top<=40&&r.bottom>=innerHeight-40){
   if(e.key==='ArrowRight')step(1)
@@ -516,7 +820,7 @@ const drag={id:null,claimed:false,startX:0,startY:0,lastX:0,lastT:0,vel:0,dist:0
 const mouse={x:0,y:0,cx:0,cy:0}
 addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=1-e.clientY/innerHeight*2},{passive:true})
 panel.addEventListener('pointerdown',e=>{
- if(photoOpen||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a,input,aside'))return
+ if(photoOpen||compareOpen||!order.length||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||e.target.closest('button,a,input,aside,#catalog-filters,#compare-drawer,#sc-empty'))return
  drag.id=e.pointerId;drag.claimed=false;drag.startX=drag.lastX=e.clientX;drag.startY=e.clientY;drag.lastT=performance.now();drag.vel=0;drag.dist=0
 })
 addEventListener('pointermove',e=>{
@@ -558,9 +862,10 @@ function frame(now){
  const y=-track.getBoundingClientRect().top
 
  // Header theme states (floating over hero -> inside light -> dark over Monument Sebelum Memesan & Kontak)
- const aturanRect=$('aturan-stage').getBoundingClientRect()
- const tokoRect=$('toko').getBoundingClientRect()
- const onDark=(aturanRect.top<44&&aturanRect.bottom>88)||(tokoRect.top<44&&tokoRect.bottom>88)
+ const aturanEl=$('aturan-stage'), tokoEl=$('toko')
+ const aturanRect=aturanEl.getBoundingClientRect()
+ const tokoRect=tokoEl.getBoundingClientRect()
+ const onDark=(!aturanEl.classList.contains('is-closed')&&aturanRect.top<44&&aturanRect.bottom>88)||(!tokoEl.classList.contains('is-closed')&&tokoRect.top<44&&tokoRect.bottom>88)
  header.classList.toggle('inside',y>h*.55)
  header.classList.toggle('on-dark',onDark)
  header.classList.toggle('light',y>h-40&&!onDark)
@@ -582,11 +887,11 @@ function frame(now){
  // Multi-chapter tour scroll progress (0 at top of #showcase-tour -> 1 at end of #showcase-tour)
  const tourSpan=Math.max(1,tour.offsetHeight-h)
  const tourProg=clamp(-tourRect.top/tourSpan)
- const floatIdx=tourProg*(order.length-1)
- const desiredSlide=Math.round(floatIdx)
+ const floatIdx=order.length>1?tourProg*(order.length-1):0
+ const desiredSlide=order.length>1?Math.round(floatIdx):0
 
  // Swap bouquet right when scroll arrives at the next bouquet's slot!
- if(desiredSlide!==lastScrollSlide&&tourRect.top<=4){
+ if(order.length>1&&desiredSlide!==lastScrollSlide&&tourRect.top<=4){
   const dir=desiredSlide>lastScrollSlide?1:-1
   lastScrollSlide=desiredSlide
   activateSlide(desiredSlide,dir,true)
@@ -618,10 +923,10 @@ function frame(now){
  bouquetRig.position.set(posX,posY,0)
  bouquetRig.rotation.set(rotX,0,rotZ)
  bouquetSpin.rotation.y=rotY
- model.style.opacity=reduced.matches?1:clamp(enterRaw*1.45)
+ model.style.opacity=!order.length?'':(reduced.matches?1:clamp(enterRaw*1.45))
 
  const renderKey=[index,posX,posY,rotX,rotY,rotZ,w,h].map(v=>v.toFixed(4)).join('/')
- if((needsRender||renderKey!==lastRenderKey)&&renderer&&!rendererLost&&requested&&bouquetCache.has(index)){
+ if(order.length&&(needsRender||renderKey!==lastRenderKey)&&renderer&&!rendererLost&&requested&&bouquetCache.has(index)){
   stage.updateMatrixWorld(true)
   bouquetRig.getWorldPosition(worldCenter)
   keyLight.target.position.copy(worldCenter)
@@ -862,10 +1167,13 @@ function goTo(target){
  }
  lenis.scrollTo(dest,{immediate:reduced.matches,duration:1.1,lock:true,force:true,userData:{navigation:true}})
 }
-document.querySelectorAll('a[href^="#"]').forEach(a=>a.addEventListener('click',ev=>{
- const target=document.querySelector(a.getAttribute('href'))
- if(target){ev.preventDefault();goTo(target)}
-}))
+document.querySelectorAll('a[href^="#"]').forEach(a=>{
+ if(a.matches('.sc-cta-main, #sc-empty-studio'))return
+ a.addEventListener('click',ev=>{
+  const target=document.querySelector(a.getAttribute('href'))
+  if(target){ev.preventDefault();goTo(target)}
+ })
+})
 // Capture hero `.look` ("Lihat pilihan") cleanly since #koleksi was replaced by Pilihan SunnyRose
 document.addEventListener('click',e=>{
  const lk=e.target.closest('.look')
@@ -880,25 +1188,129 @@ addEventListener('keydown',e=>{if(e.key==='Escape')closeMenu()})
 
 const cover=document.querySelector('.cover')
 petalTouch(cover,reduced)
- journey({cover,reduced,gsap,finish(ids,moment){
+journey({cover,reduced,gsap,finish(ids,moment){
  const rest=defaultOrder.filter(id=>!ids.includes(id))
- order.splice(0,order.length,...ids,...rest)
+ rankedOrder=[...ids,...rest]
+ filterState.category='all'
+ filterState.budget='all'
+ filterState.sameDay=false
+ syncFilterControls()
+ order.splice(0,order.length,...rankedOrder)
+ tour.style.height=computeTourHeight(order.length)
+ panel.classList.remove('is-empty')
+ $('sc-empty').hidden=true
+ $('prev').disabled=order.length<2
+ $('next').disabled=order.length<2
+ $('photo').disabled=false
  slide=0;lastScrollSlide=0;index=order[0]
- renderBouquetList();renderThumbs(0);headline(true)
+ renderBouquetList();renderThumbs(0);headline(true);syncFavBtn()
  panel.style.backgroundImage=gradient(index)
  $('resultLabel').innerHTML='PILIHAN UNTUK '+moment.toUpperCase()+' · <span id="sc-step">01 / '+String(order.length).padStart(2,'0')+'</span>'
  ensureModel(index);syncVisibleModel()
+ ScrollTrigger.refresh()
  tgSwapCall?.kill()
  tgSwapCall=gsap.delayedCall(.55,()=>headlineGarden?.sprout({palette:TG_BOUQUET[index],seed:101+index*37}))
  goTo(tour)
 }})
 
+// 12B. CARE TIPS SUB-TABS, PAYMENT METHODS & REAL-TIME WIB STATUS
+function initCareTips(){
+ const tabsHost=$('care-tabs'),bodyHost=$('care-body')
+ if(!tabsHost||!bodyHost)return
+ const keys=Object.keys(STORE.careTips||{})
+ if(!keys.length)return
+ let activeKey=keys.includes('segar')?'segar':keys[0]
+ function render(){
+  tabsHost.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.key===activeKey)))
+  const tip=STORE.careTips[activeKey]
+  bodyHost.replaceChildren()
+  if(!tip)return
+  if(tip.summary){const p=document.createElement('p');p.textContent=tip.summary;bodyHost.append(p)}
+  if(Array.isArray(tip.bullets)&&tip.bullets.length){
+   const ul=document.createElement('ul')
+   tip.bullets.forEach(txt=>{const li=document.createElement('li');li.textContent=txt;ul.append(li)})
+   bodyHost.append(ul)
+  }
+ }
+ keys.forEach(k=>{
+  const b=document.createElement('button')
+  b.type='button';b.className='care-tab';b.dataset.key=k;b.textContent=STORE.careTips[k].label||k
+  b.onclick=()=>{if(activeKey===k)return;activeKey=k;render()}
+  tabsHost.append(b)
+ })
+ render()
+}
+function initPaymentMethods(){
+ const list=$('pay-list')
+ if(!list||!Array.isArray(STORE.paymentMethods))return
+ list.replaceChildren()
+ STORE.paymentMethods.forEach(m=>{
+  const li=document.createElement('li')
+  const st=document.createElement('strong');st.textContent=m.label
+  const sp=document.createElement('span');sp.textContent=m.detail
+  li.append(st,sp);list.append(li)
+ })
+}
+function updateWibStatus(){
+ const el=$('wib-status'),h=STORE.hours
+ if(!el||!h)return
+ const pad=n=>String(n).padStart(2,'0')
+ let curMin=0
+ try{
+  const parts=new Intl.DateTimeFormat('en-GB',{timeZone:h.tz,hour:'2-digit',minute:'2-digit',hour12:false}).formatToParts(new Date())
+  const rawH=Number(parts.find(p=>p.type==='hour')?.value??0)
+  const hr=rawH===24?0:rawH
+  const mn=Number(parts.find(p=>p.type==='minute')?.value??0)
+  curMin=hr*60+mn
+ }catch{
+  const d=new Date()
+  curMin=(d.getUTCHours()*60+d.getUTCMinutes()+420)%1440
+ }
+ const openMin=h.openHour*60+h.openMin,closeMin=h.closeHour*60+h.closeMin
+ const isOpen=curMin>=openMin&&curMin<closeMin
+ const openStr=pad(h.openHour)+':'+pad(h.openMin)
+ const closeStr=pad(h.closeHour)+':'+pad(h.closeMin)
+ const est=h.verified?'':' (estimasi)'
+ el.classList.toggle('is-open',isOpen)
+ el.classList.toggle('is-closed',!isOpen)
+ el.dataset.open=String(isOpen)
+ el.textContent=isOpen
+  ?'Buka sekarang · '+openStr+'–'+closeStr+' WIB'+est
+  :'Tutup sekarang · buka '+openStr+' WIB'+est
+}
+initCareTips()
+initPaymentMethods()
+updateWibStatus()
+setInterval(updateWibStatus,60000)
+
 // Initial state + lazy studio + idle bouquet warm-preload
+tour.style.height=computeTourHeight(order.length)
 renderBouquetList()
 renderThumbs(0)
 panel.style.backgroundImage=gradient(index)
 headline(true)
+syncFavBtn()
 decorate(0,0,0)
+
+// Deep-link hydration (?racik=...)
+const racikParam=new URLSearchParams(location.search).get('racik')
+if(racikParam){
+ ensureStudio().then(api=>{
+  if(api?.loadEncoded?.(racikParam)){
+   setTimeout(()=>goTo($('studio-stage')),450)
+  }
+ }).catch(()=>{})
+}
+
+// Local Florist Assistant (rule-based, zero network)
+if(STORE.features.enableAssistant){
+ initAssistant({
+  onFilterCatalog:({category,budget,sameDay})=>applyFilters({category,budget,sameDay},{scroll:false}),
+  onApplyStudioTemplate:tpl=>{ensureStudio().then(api=>api?.applyTemplate?.(tpl)).catch(()=>{})},
+  onApplyHarmony:id=>{ensureStudio().then(api=>api?.applyHarmony?.(id)).catch(()=>{})},
+  onGoTo:sel=>{const t=document.querySelector(sel);if(t)goTo(t)}
+ })
+}
 
 // 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Pilihan, Studio)
 const headlineSlot=document.querySelector('.tg-headline-slot')

@@ -19,7 +19,7 @@
    <a href="#toko" data-roll>Kontak</a>
   </nav>
   <div class="actions">
-   <a class="chat" target="_blank" rel="noopener" href="https://wa.me/6282313344190" data-roll-btn><span>Hubungi kami</span><i class="chat-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M4 1V2H6.98C7.83 2 8.26 3.03 7.66 3.63L1 10.29L1.71 11L8.37 4.34C8.97 3.74 10 4.16 10 5.02V8H11V1H4Z" fill="currentColor"/></svg><svg viewBox="0 0 12 12" fill="none"><path d="M4 1V2H6.98C7.83 2 8.26 3.03 7.66 3.63L1 10.29L1.71 11L8.37 4.34C8.97 3.74 10 4.16 10 5.02V8H11V1H4Z" fill="currentColor"/></svg></i></a>
+   <a id="header-wa" class="chat" target="_blank" rel="noopener" href="https://wa.me/6282313344190" data-roll-btn><span>Hubungi kami</span><i class="chat-arrow" aria-hidden="true"><svg viewBox="0 0 12 12" fill="none"><path d="M4 1V2H6.98C7.83 2 8.26 3.03 7.66 3.63L1 10.29L1.71 11L8.37 4.34C8.97 3.74 10 4.16 10 5.02V8H11V1H4Z" fill="currentColor"/></svg><svg viewBox="0 0 12 12" fill="none"><path d="M4 1V2H6.98C7.83 2 8.26 3.03 7.66 3.63L1 10.29L1.71 11L8.37 4.34C8.97 3.74 10 4.16 10 5.02V8H11V1H4Z" fill="currentColor"/></svg></i></a>
    <button id="menu" aria-label="Menu" aria-controls="nav" aria-expanded="false"><i></i><i></i></button>
   </div>
  </div>
@@ -89,16 +89,60 @@
      <div class="sc-cta-row">
       <a href="#studio" class="sc-cta-main">Rangkai versi ini ↗</a>
       <button id="photo" type="button" class="sc-cta-ghost" aria-pressed="false">Lihat foto asli ↗</button>
+      <button id="sc-fav" type="button" class="sc-fav-btn" aria-pressed="false" aria-label="Simpan ke favorit">♡</button>
+      <button id="sc-compare-btn" type="button" class="sc-compare-btn" hidden>Bandingkan (0/2)</button>
      </div>
     </div>
     <div class="switch"><button id="prev" aria-label="Sebelumnya">←</button><div id="thumbs"></div><button id="next" aria-label="Berikutnya">→</button></div>
    </div>
 
-   <!-- Right Interactive Bouquet List -->
-   <aside class="sc-right" aria-label="Daftar pilihan buket">
-    <div class="sc-list-head"><span>DAFTAR BUKET</span><small>Gulir atau pilih</small></div>
-    <ol id="bouquet-list" class="sc-list"></ol>
-   </aside>
+   <!-- Empty State Card (when filter has 0 matches) -->
+   <div id="sc-empty" hidden role="status" aria-live="polite">
+    <small>FILTER KATALOG</small>
+    <h3 id="sc-empty-title">Belum ada buket yang cocok</h3>
+    <p id="sc-empty-desc">Kombinasi filter ini belum tersedia di katalog acuan. Kamu bisa mengatur ulang filter atau langsung merangkainya di Studio Buket.</p>
+    <div class="sc-empty-actions">
+     <button id="sc-empty-reset" type="button">Reset Filter</button>
+     <a id="sc-empty-studio" href="#studio">Rangkai di Studio ↗</a>
+    </div>
+   </div>
+
+   <!-- Inline Framed Comparison Drawer (max 2 favorites) -->
+   <div id="compare-drawer" aria-hidden="true" role="dialog" aria-modal="false" aria-label="Bandingkan buket favorit" data-lenis-prevent>
+    <div class="cmp-frame">
+     <i class="pf-corner tl" aria-hidden="true"></i>
+     <i class="pf-corner tr" aria-hidden="true"></i>
+     <i class="pf-corner bl" aria-hidden="true"></i>
+     <i class="pf-corner br" aria-hidden="true"></i>
+     <div class="cmp-head">
+      <h3>Bandingkan Buket</h3>
+      <button id="cmp-close" type="button" aria-label="Tutup perbandingan">×</button>
+     </div>
+     <div id="cmp-grid" class="cmp-grid"></div>
+    </div>
+   </div>
+
+   <!-- Right Column: Quick Filters + Interactive Bouquet List -->
+   <div class="sc-side">
+    <div id="catalog-filters" class="cf-panel" role="region" aria-label="Filter cepat katalog">
+     <div class="cf-row">
+      <span class="cf-label">Kategori</span>
+      <div id="cf-categories" class="cf-pills" role="group" aria-label="Filter kategori"></div>
+     </div>
+     <div class="cf-row cf-row--meta">
+      <span class="cf-label">Budget</span>
+      <button id="cf-sameday" type="button" class="cf-sameday" aria-pressed="false" hidden>Same-Day</button>
+     </div>
+     <div class="cf-row">
+      <div id="cf-budgets" class="cf-pills" role="group" aria-label="Filter budget"></div>
+     </div>
+     <p id="cf-note" class="cf-note" hidden></p>
+    </div>
+    <aside class="sc-right" aria-label="Daftar pilihan buket">
+     <div class="sc-list-head"><span>DAFTAR BUKET</span><small>Gulir atau pilih</small></div>
+     <ol id="bouquet-list" class="sc-list"></ol>
+    </aside>
+   </div>
 
    <div id="grip">↔ Geser untuk putar · ↓ Gulir untuk ganti buket</div>
   </section>
@@ -109,31 +153,20 @@
 <div id="studio-stage">
 <section id="studio" aria-busy="true" aria-label="Studio buket">
  <div class="worktop">
-  <div class="desk">
-   <div class="deskhead"><span id="count"></span><div id="history"></div></div>
+  <div class="desk" data-backdrop="cream">
+   <div class="deskhead"><span id="count"></span><div id="studio-scale" class="st-scale-pill"></div><div id="history"></div></div>
    <div id="board"><canvas width="1100" height="1100" id="art" aria-label="Rancangan buket. Pilih isi untuk memindahkan atau mengubahnya." tabindex="0"></canvas><div id="guide">Lepas di sini</div></div>
+   <div id="studio-backdrops" class="st-backdrop-switch" role="group" aria-label="Latar belakang studio"></div>
    <div id="tools"></div>
    <div id="status" role="status"></div>
   </div>
   <div class="tray">
    <small>STUDIO BUKET</small>
    <h2>Susun <i>sendiri.</i></h2>
-   <div class="tabs"><button>Isi buket</button><button>Kertas &amp; pita</button><button>Ucapan</button></div>
-   <div class="pages">
-    <div class="page">
-     <div id="pieces"></div>
-     <div class="trayfoot"><button id="clear">Kosongkan</button><button id="reset">Reset contoh ↺</button></div>
-    </div>
-    <div class="page" hidden>
-     <div id="swatches"></div>
-    </div>
-    <div class="page" hidden>
-     <label for="note">Kartu ucapan</label>
-     <textarea id="note" maxlength="160" rows="4" placeholder="Selamat wisuda! Bangga banget sama kamu."></textarea>
-     <div class="trayfoot"><span>Ikut di PNG &amp; WhatsApp</span><span id="length">0/160</span></div>
-    </div>
-   </div>
-   <div class="order"><button id="save">Unduh PNG ↓</button><a target="_blank" rel="noopener" class="btn" id="wa">Tanya via WhatsApp ↗</a></div>
+   <div id="studio-templates" class="st-templates" role="group" aria-label="Template cepat"></div>
+   <div id="studio-tabs" class="tabs st-tabs" role="tablist" aria-label="Kategori studio"></div>
+   <div id="studio-pages" class="pages"></div>
+   <div class="order"><button id="save" type="button" disabled>Memuat…</button><button id="copyLink" type="button">Salin Link</button><a target="_blank" rel="noopener" class="btn" id="wa">Tanya via WhatsApp ↗</a></div>
   </div>
  </div>
 </section>
@@ -157,7 +190,12 @@
      </details>
      <details class="mon-row">
       <summary><span class="mon-num">02</span><span class="mon-label">Bunga segar &amp; perawatan</span><span class="mon-tag">Tahan 1–3 hari</span><i class="mon-plus" aria-hidden="true"></i></summary>
-      <div class="mon-body"><p>Setiap buket dirangkai dengan tangan. Bentuk dan warna bisa berbeda dari foto. Jika stok kosong, florist akan mengganti bunga dengan jenis serupa yang berkualitas.</p><p>Bunga segar umumnya bertahan 1–3 hari sesuai jenis dan penyimpanan. Kelopak luar yang kecokelatan bisa menjadi pelindung alami selama bunga tidak lemas, rontok, atau patah. Sampaikan keluhan maksimal dua jam setelah pesanan diterima.</p></div>
+      <div class="mon-body">
+       <p>Setiap buket dirangkai dengan tangan. Bentuk dan warna bisa berbeda dari foto. Jika stok kosong, florist akan mengganti bunga dengan jenis serupa yang berkualitas.</p>
+       <p>Bunga segar umumnya bertahan 1–3 hari sesuai jenis dan penyimpanan. Kelopak luar yang kecokelatan bisa menjadi pelindung alami selama bunga tidak lemas, rontok, atau patah. Sampaikan keluhan maksimal dua jam setelah pesanan diterima.</p>
+       <div id="care-tabs" class="care-tabs" role="group" aria-label="Tips perawatan buket"></div>
+       <div id="care-body" class="care-panel"></div>
+      </div>
      </details>
      <details class="mon-row">
       <summary><span class="mon-num">03</span><span class="mon-label">Kartu, revisi &amp; biaya tambahan</span><span class="mon-tag">Rincian tarif</span><i class="mon-plus" aria-hidden="true"></i></summary>
@@ -172,7 +210,10 @@
      </details>
      <details class="mon-row">
       <summary><span class="mon-num">04</span><span class="mon-label">Pengiriman &amp; pengambilan</span><span class="mon-tag">Maks. 16.30 WIB</span><i class="mon-plus" aria-hidden="true"></i></summary>
-      <div class="mon-body"><p>Pesanan hari yang sama mengikuti antrean dan bahan yang tersedia. Pengiriman melalui GrabExpress atau GoSend dengan ongkir ditanggung pemesan. Jam pada formulir adalah waktu buket siap, bukan perkiraan tiba. Pengiriman atau pengambilan paling lambat pukul 16.30.</p></div>
+      <div class="mon-body">
+       <p>Pesanan hari yang sama mengikuti antrean dan bahan yang tersedia. Pengiriman melalui GrabExpress atau GoSend dengan ongkir ditanggung pemesan. Jam pada formulir adalah waktu buket siap, bukan perkiraan tiba. Pengiriman atau pengambilan paling lambat pukul 16.30.</p>
+       <ul id="pay-list" class="pay-list" aria-label="Metode pembayaran resmi"></ul>
+      </div>
      </details>
      <details class="mon-row">
       <summary><span class="mon-num">05</span><span class="mon-label">Pre-order hampers</span><span class="mon-tag">Periode musiman</span><i class="mon-plus" aria-hidden="true"></i></summary>
@@ -193,27 +234,28 @@
  <div class="kontak-sticky">
   <div class="kontak-scrim" aria-hidden="true"></div>
   <div class="kontak-deck">
-   <a class="k-band k-band--wine" href="https://wa.me/6282313344190" target="_blank" rel="noopener">
+   <a id="toko-wa" class="k-band k-band--wine" href="https://wa.me/6282313344190" target="_blank" rel="noopener">
     <div class="k-band-in">
      <div class="k-band-text">
       <small>01 · WHATSAPP ADMIN</small>
       <h2>Hubungi Kami</h2>
-      <p>0823 1334 4190 · Konsultasi &amp; pemesanan setiap hari · Batas kirim 16.30 WIB</p>
+      <span id="wib-status" class="wib-badge" aria-live="polite"></span>
+      <p id="toko-wa-desc">0823 1334 4190 · Konsultasi &amp; pemesanan setiap hari · Batas kirim 16.30 WIB</p>
      </div>
      <span class="k-band-arrow" aria-hidden="true">→</span>
     </div>
    </a>
-   <a class="k-band k-band--sage k-band--flip" href="https://share.google/j2diwQa1Up3wHyavK" target="_blank" rel="noopener">
+   <a id="toko-maps" class="k-band k-band--sage k-band--flip" href="https://share.google/j2diwQa1Up3wHyavK" target="_blank" rel="noopener">
     <div class="k-band-in">
      <span class="k-band-arrow" aria-hidden="true">→</span>
      <div class="k-band-text">
       <small>02 · PURWOKERTO UTARA</small>
       <h2>Lokasi Toko</h2>
-      <p>Karang Bawang, Grendeng, Banyumas, Jawa Tengah · H6VX+953 · Ambil di toko / GoSend / GrabExpress</p>
+      <p id="toko-address">Karang Bawang, Grendeng, Purwokerto Utara, Banyumas, Jawa Tengah · H6VX+953 · Area Grendeng · dekat kampus Unsoed · Ambil di toko · GoSend · GrabExpress</p>
      </div>
     </div>
    </a>
-   <a class="k-band k-band--amber" href="https://linktr.ee/sunnyrose.florist" target="_blank" rel="noopener">
+   <a id="toko-catalog" class="k-band k-band--amber" href="https://linktr.ee/sunnyrose.florist" target="_blank" rel="noopener">
     <div class="k-band-in">
      <div class="k-band-text">
       <small>03 · SUNNYROSE FLORIST</small>
@@ -221,6 +263,11 @@
       <p>Lihat katalog lengkap, jadwal hampers musiman, dan seluruh tautan resmi SunnyRose Florist</p>
      </div>
      <span class="k-band-arrow" aria-hidden="true">→</span>
+    </div>
+    <div class="toko-colophon">
+     <span>Pustaka &amp; font: Three.js (MIT) · Lenis (MIT) · GSAP · Fraunces, Cormorant Garamond, DM Sans, Pinyon Script (OFL) · type-garden.js</span>
+     <span>Visualisasi 3D &amp; hero adalah ilustrasi demo · aset uang Studio adalah ilustrasi contoh · data toko sementara berstatus menunggu konfirmasi pemilik.</span>
+     <span>Tim Zhangg bebas katanya · SMK Telkom Purwokerto XI PPLG 2</span>
     </div>
    </a>
   </div>

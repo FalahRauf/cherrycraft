@@ -1,7 +1,7 @@
 # PRD — Landing Page Interaktif UMKM Florist (*Studio Buket Custom*)
 
-> **Status Dokumen:** `DRAFT v1.0` — 22 Desember 2026
-> **Objek UMKM:** Kategori **Florist / Buket** (data acuan sementara: **SunnyRose Florist**, Purwokerto Utara — **menunggu konfirmasi resmi partner**; arsitektur dirancang *brand-agnostic* agar mudah ditukar ke florist cadangan jika diperlukan).
+> **Status Dokumen:** `v2.0 (Tahap 3)` — 24 Desember 2026
+> **Objek UMKM:** Kategori **Florist / Buket** (data acuan sementara: **SunnyRose Florist**, Purwokerto Utara — **menunggu konfirmasi resmi partner**; arsitektur dirancang *brand-agnostic* melalui `src/data/store.js` agar mudah ditukar ke florist cadangan jika diperlukan).
 > **Tim:** Tim *Zhangg bebas katanya* — SMK Telkom Purwokerto (XI PPLG 2)
 > **Ajang:** Lomba VibeCoding Landing Page UMKM — Universitas Islam Indonesia (UII)
 
@@ -16,10 +16,10 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 | Aspek Penilaian | Bobot | Strategi Produk |
 |---|---|---|
 | Kesesuaian Tema & Ide | **15%** | Studi kasus *digital gap* nyata UMKM florist: IG rapi tapi belum punya website resmi & katalog masih PDF GDrive. |
-| Fungsionalitas | **25%** | Filter katalog cepat, Quiz pencari buket 4 langkah, preview 3D & foto asli inline, **Studio Buket drag-and-drop → PNG + draf WA**, serta panduan pesan. |
-| UI/UX Design | **15%** | Arah visual editorial hangat (*anti-slop*), tipografi berkarakter, navigasi jelas, responsif Desktop & HP, bebas modal yang mengganggu. |
-| Kreativitas & Inovasi | **25%** | Hero mawar 3D prosedural + kupu-kupu, Quiz cat air, tur buket 3D, dan **Avatar-Style Bouquet Customizer** dengan kategori item lengkap. |
-| Implementasi VibeCoding | **20%** | Workflow terstruktur (`AGENTS.md`, `PRD.md`, `ARCHITECTURE.md`, `VIBECODING_LOG.md`), iterasi teknis tercatat di Git, dan validasi manusia pada data/lisensi. |
+| Fungsionalitas | **25%** | Filter katalog cepat (kategori, budget, Same-Day), Wishlist & Bandingkan 2 buket, Quiz 4 langkah sinkron dinamis, preview 3D & foto asli inline, **Studio Buket avatar-style → Order Blueprint PNG + QR `?racik=` + draf WA**, Info Toko WIB, Tips Perawatan, dan Asisten Lokal. |
+| UI/UX Design | **15%** | Arah visual editorial hangat (*anti-slop*), tipografi berkarakter, navigasi jelas, transisi halus, responsif Desktop & HP, bebas modal yang mengganggu. |
+| Kreativitas & Inovasi | **25%** | Hero mawar 3D prosedural + kupu-kupu, Quiz cat air, tur buket 3D, **Avatar-Style Bouquet Customizer**, **Auto Color-Match foto outfit/kebaya lokal**, **Order Blueprint Ticket PNG + QR binary v2**, toggle latar wisuda, dan Asisten Florist lokal tanpa API key. |
+| Implementasi VibeCoding | **20%** | Workflow terstruktur (`AGENTS.md`, `PRD.md`, `ARCHITECTURE.md`, `VIBECODING_LOG.md`), orkestrasi subagent paralel dengan kepemilikan file terpisah, iterasi tercatat di Git, dan validasi manusia pada data/lisensi. |
 
 ---
 
@@ -27,57 +27,69 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 
 | Masalah Nyata UMKM Florist (*Before*) | Dampak ke Pembeli & Pemilik | Solusi di Landing Page (*After*) |
 |---|---|---|
-| **1. Digital Branding Gap** | Usaha offline & Instagram sudah berjalan rapi, tetapi belum memiliki website resmi sendiri (hanya *link-in-bio*). Kredibilitas brand belum maksimal di luar medsos. | Landing page editorial khusus florist dengan cerita visual, navigasi terpusat, lokasi, dan tautan resmi. |
-| **2. Katalog PDF di Google Drive** | File berat di HP, tidak bisa difilter, pembeli harus *zoom-in*, *screenshot*, lalu pindah ke WhatsApp untuk bertanya ulang. | **Katalog Web Interaktif** + **Filter Cepat** + **Quiz 4 Langkah** + preview 3D dan tombol **Lihat Foto Asli** langsung di halaman tanpa download PDF. |
-| **3. Friksi *Custom Bouquet*** | Pembeli kesulitan menjelaskan bayangan susunan buket custom lewat teks chat; admin harus menebak warna, isi, dan jenis wrapping berulang kali. | **Studio Buket (*Avatar-Style Customizer*)**: susun wadah/kertas, bunga, snack, aksesoris, atau uang secara drag-and-drop → **Unduh PNG referensi** + **draf pesan WhatsApp terstruktur**. |
-| **4. Pertanyaan Berulang di Chat** | Admin kewalahan menjawab pertanyaan yang sama (cara pesan, perawatan bunga, biaya kartu/revisi, batas jam kirim). | Bagian **Panduan Pemesanan** interaktif (accordion) sebelum pelanggan menghubungi WhatsApp. |
+| **1. Digital Branding Gap** | Usaha offline & Instagram sudah berjalan rapi, tetapi belum memiliki website resmi sendiri (hanya *link-in-bio*). Kredibilitas brand belum maksimal di luar medsos. | Landing page editorial khusus florist dengan cerita visual, navigasi terpusat, status jam operasional WIB, lokasi, dan tautan resmi. |
+| **2. Katalog PDF di Google Drive** | File berat di HP, tidak bisa difilter, pembeli harus *zoom-in*, *screenshot*, lalu pindah ke WhatsApp untuk bertanya ulang. | **Katalog Web Interaktif** + **Filter Cepat** (kategori, budget, Same-Day) + **Wishlist & Bandingkan 2 Buket** + **Quiz 4 Langkah** + preview 3D & **Foto Asli Inline** tanpa download PDF. |
+| **3. Friksi *Custom Bouquet*** | Pembeli kesulitan menjelaskan bayangan susunan buket custom lewat teks chat; admin harus menebak warna, isi, dan jenis wrapping berulang kali. | **Studio Buket (*Avatar-Style Customizer*)**: susun wadah, kertas, bunga, snack, aksesoris, atau uang secara drag-and-drop → **Order Blueprint Ticket PNG + QR Code link racikan (`?racik=`)** + **draf pesan WhatsApp terstruktur**. |
+| **4. Pertanyaan Berulang di Chat** | Admin kewalahan menjawab pertanyaan yang sama (cara pesan, perawatan bunga, pembayaran, batas jam kirim). | Bagian **Panduan Pemesanan** interaktif (accordion), **Tips Perawatan 4 Kategori**, **Info Pembayaran Resmi**, dan **Asisten Florist Lokal** sebelum pelanggan menghubungi WhatsApp. |
 
 ---
 
-## 3. Ruang Lingkup Fitur (Frontend-Only)
+## 3. Ruang Lingkup Fitur (Frontend-Only — Status Tahap 3)
 
-### A. *Must-Have* (Wajib di Versi Lomba)
+### A. *Must-Have* (Sudah Diimplementasikan di Kode)
 
 1. **Editorial Hero & Brand Storytelling**
-   * Mawar 3D prosedural yang bereaksi terhadap pointer/angin + kupu-kupu dalam 1 konteks WebGL.
-   * Fallback gambar & dukungan `prefers-reduced-motion`.
-   * CTA utama menuju Quiz Rekomendasi & Katalog.
+   * Mawar 3D prosedural (39 kelopak reaktif angin/kursor) + rig kupu-kupu enamel dalam **1 konteks WebGL tunggal** (`.dawn canvas`).
+   * Pembuka tipografi `SUNNY ROSE`, fallback statis, serta dukungan `prefers-reduced-motion`.
 2. **Interactive Bouquet Finder Quiz (4 Langkah)**
-   * Membantu pembeli yang bingung memilih melalui 4 pertanyaan singkat (penerima, momen, jenis isi, nuansa warna).
-   * Menampilkan rekomendasi yang langsung mengurutkan ulang katalog.
+   * 4 pertanyaan singkat (penerima, momen, jenis isi, nuansa warna) di atas adegan cat air 3D.
+   * Perhitungan rekomendasi **sinkron dinamis** ke `STORE.catalog[i].quizProfile` di `src/data/store.js`, lalu langsung mengurutkan ulang daftar katalog.
 3. **Katalog Interaktif + Filter Cepat** *(Pengganti PDF GDrive)*
-   * **Filter Cepat:** tombol kategori *Semua / Bunga Segar / Buket Camilan / Artifisial*.
-   * Showcase interaktif (rotasi 3D `.glb` + navigasi daftar & thumbnail).
-   * Toggle **Foto Asli Inline** berbingkai (tanpa popup modal) lengkap dengan harga acuan & tombol WhatsApp per produk.
+   * **Filter Kategori:** *Semua / Bunga Segar / Artifisial / Snack / Uang / Bloombox / Gift Box* (kategori tanpa item di katalog acuan menampilkan *empty state* yang mengarah ke template Studio).
+   * **Filter Rentang Budget:** *Semua Budget / `< Rp60rb` / `Rp60rb–100rb` / `> Rp100rb`*.
+   * **Toggle `Same-Day`:** terikat flag `STORE.features.showSameDayFilter` dan berstatus **`[MENUNGGU KONFIRMASI]`** (`sameDayConfirmed: false`) agar tidak diklaim final sebelum dikonfirmasi toko.
+   * Showcase interaktif (rotasi 3D `.glb` *lazy-load* + navigasi daftar & thumbnail) + toggle **Foto Asli Inline** berbingkai (tanpa popup modal) lengkap dengan harga acuan & tombol WhatsApp per produk.
 4. **Studio Buket (*Avatar-Style Customizer*) — Fitur Unggulan**
-   User dapat merakit buket seperti menyusun karakter avatar: memilih komponen berdasarkan **kelompok kategori** dan **varian warna**, lalu **drag-and-drop bebas** di kanvas buket (geser ke kiri/tengah/kanan, ubah ukuran, putar, atur urutan lapisan, hapus, undo/redo):
-   * **Cover / Wadah & Kertas Wrapping:** pilihan jenis kertas (Cellophane Matte, Kraft, List Emas, Satin/Holo) beserta variasi warna.
-   * **Isi Buket Dikelompokkan per Kategori:**
-     * **Bunga:** pilihan jenis bunga & variasi warna (mis. mawar merah, mawar putih, aster pink, hortensia biru, gerbera, dll.).
-     * **Jajan / Snack:** aneka snack populer, cokelat, permen, dan camilan umum untuk buket.
-     * **Aksesoris / Benda:** gelang, boneka mini, atau benda pendukung umum yang biasa dipasang di buket.
-     * **Uang (*Money Bouquet*):** pilihan pecahan **Rp5.000, Rp20.000, Rp50.000, Rp100.000** *(menggunakan ilustrasi grafis demo yang jelas berlabel simulasi/referensi agar aman secara aturan & tidak menyerupai uang asli)*.
-   * **Pita (*Ribbon*):** pilihan model pita, bahan (Satin, Gingham, Organza), dan variasi warna.
-   * **Kartu Ucapan:** input teks ucapan (maks. 160 karakter).
-   * **Output Frontend:**
-     * **Unduh PNG** hasil susunan custom sebagai referensi visual untuk pengrajin.
-     * **Kirim Draf WhatsApp** otomatis berisi ringkasan rapi (inspirasi, daftar isi & jumlah, kertas, pita, isi ucapan) — pembeli tinggal melampirkan file PNG di chat admin.
-5. **Panduan Pemesanan & Kontak Resmi**
-   * Accordion informasi (cara pesan, perawatan bunga segar, rincian biaya kartu/revisi, pengiriman/pengambilan, ketentuan hampers).
-   * Tautan kontak resmi (WhatsApp Admin, Google Maps, Linktree/Instagram).
-   * **Footer / Catatan Kredit Ringkas:** informasi hak cipta font/library, catatan aset ilustrasi AI & simulasi demo, serta keterangan objek UMKM.
+   User merakit buket seperti menyusun karakter avatar melalui **7 tab kategori** (`Cover`, `Bunga`, `Snack`, `Aksesoris`, `Uang`, `Pita`, `Ucapan`), lalu *drag-and-drop* bebas di kanvas (geser, ubah ukuran, putar 15°, bawa ke depan, hapus, **Undo/Redo** hingga 45 riwayat, **maks. 16 isi**):
+   * **3 Wadah:** *Buket Tangan*, *Bloombox Tabung*, dan *Gift Box*.
+   * **Cover & Kertas Wrapping:** 4 jenis kertas (*Cellophane Matte*, *Kraft*, *List Emas*, *Satin / Holo*) dengan variasi warna masing-masing.
+   * **15 Bentuk Dasar + *Color Tinting* (Tanpa Merek Dagang Asli):**
+     * **Bunga (6):** Mawar, Aster, Hortensia, Gerbera, Pompon, Matahari.
+     * **Jajan / Snack (4 generik bebas merek):** Cokelat Bar, Snack Pouch, Biskuit Box, Permen Loli.
+     * **Aksesoris (4):** Eucalyptus, Baby's Breath, Boneka Mini, Topper Aksen.
+     * **Uang (1):** Kipas Uang dengan pecahan **Rp5.000, Rp20.000, Rp50.000, Rp100.000** *(berlabel jelas `ILUSTRASI` & `CONTOH`, bukan uang asli)*.
+   * **Urutan Layer Otomatis (9 Lapis):** wadah belakang → tangkai → pengisi/daun → isi utama → aksesoris depan → wadah depan & trim → pita → kartu ucapan mini → ring seleksi (hanya mode edit).
+   * **5 Template Cepat:** *Kosong*, *Bunga*, *Snack*, *Money*, *Mix* (serta preset *Bloombox*, *Gift Box*, dan 7 preset katalog).
+   * **Pita (*Ribbon*):** 3 model (*Klasik*, *Ganda*, *Minimalis*) × 3 bahan (*Satin*, *Gingham*, *Organza*) × 8 warna.
+   * **Kartu Ucapan:** input teks (maks. 160 karakter) yang ikut tampil sebagai kartu mini di kanvas, Blueprint PNG, dan draf WA.
+   * **Ketahanan & Umpan Balik:** *auto-save* draf otomatis ke `localStorage` (`sr_studio_draft_v2`) dan indikator **`"Memuat…"`** pada tombol unduh sebelum chunk/sprite siap.
+5. **Panduan Pemesanan, Info Toko Real-Time WIB & Kredit**
+   * **Status Buka/Tutup Real-Time WIB** (`Asia/Jakarta`, diperbarui tiap 60 detik) pada band kontak — disertai label `(estimasi)` karena jam operasional belum diverifikasi pemilik.
+   * **Tips Perawatan 4 Kategori:** *Bunga Segar*, *Bunga Artifisial*, *Buket Camilan*, *Buket Uang*.
+   * **Info Pembayaran Resmi** tanpa tombol bayar langsung (konfirmasi admin via WA lebih dulu, transfer/e-wallet/QRIS resmi dikirim admin, aturan DP/batal).
+   * **Accordion Panduan (01–05)**, tautan resmi (WhatsApp, Google Maps, Linktree), dan **Colophon Kredit** di bagian bawah band kontak (library, font, disclaimer ilustrasi demo & status data UMKM).
 
-### B. *Nice-to-Have* (Opsional Ringan — Tetap Frontend-Only)
+### B. Inovasi Unggulan & UX Tambahan (Opsi A — Sudah Diimplementasikan di Kode)
 
-* **Pilihan Patokan Budget (Opsional):** dropdown rentang budget (mis. `< Rp50.000`, `Rp50.000–Rp100.000`, `Rp100.000–Rp200.000`, `> Rp200.000`) di Studio/Quiz yang hanya disisipkan ke teks draf WhatsApp sebagai referensi awal admin — **bukan** kalkulator harga final mengikat.
-* **Info Workshop Merangkai Bunga:** hanya ditambahkan jika partner florist final benar-benar menyelenggarakan dan mengonfirmasi detailnya.
+1. **Auto Color-Match Foto Outfit / Kebaya (100% Lokal):** analisis warna dominan foto menggunakan Canvas API di browser (*k-means* + jarak warna persepsi *redmean*, nol unggah ke server) untuk menyarankan kombinasi kertas, pita, dan bunga yang serasi.
+2. **Order Blueprint Ticket PNG (`1100 × 1780`) + QR Code Link Racikan (`?racik=`) & Salin Link:** ekspor tiket referensi visual lengkap (kode draf, tanggal, pratinjau buket berlatar krem bersih, ringkasan isi/kertas/pita/ucapan, dan QR ISO/IEC 18004 mandiri dengan encoding *binary v2* kompak sehingga muat hingga 16 isi dalam kapasitas QR Version 10-L / 271 byte) + tombol *Salin tautan* untuk membuka ulang racikan yang sama via deep-link `?racik=`.
+3. **Toggle Latar Pratinjau Wisuda:** *Studio Krem* / *Toga Hitam* / *Outdoor Terang* untuk membantu pembeli membayangkan kontras buket saat difoto (tidak memengaruhi latar krem pada Blueprint PNG ekspor).
+4. **Indikator Skala Ukuran:** badge proporsi otomatis **Petite – Compact – Medium – Grand** berdasarkan bobot visual & skala tiap isi.
+5. **Generator Ide Kartu Ucapan:** rekomendasi kalimat berdasarkan penerima (*Sahabat*, *Pasangan*, *Keluarga*, *Dosen*) dan nada (*Tulus*, *Lucu*, *Sopan*).
+6. **4 Palet *"Serasikan Warna"*:** satu klik untuk menyetel *Soft Pastel*, *Warm Earth*, *Monokrom*, atau *Ceria* ke kertas, pita, dan aksen bunga.
+7. **Arti Bunga & Makna Warna:** keterangan makna singkat tiap bentuk/palet saat dipilih di Studio.
+8. **Wishlist & Bandingkan 2 Buket:** simpan favorit lokal (`sr_wishlist_v1`) dan *drawer* perbandingan berdampingan untuk maksimal 2 item katalog.
+9. **Opsi Draf WhatsApp Terstruktur:** centang *Kado Kejutan (tanpa nota harga)*, pilihan pengambilan (*Ambil di Toko* / *Kirim Kurir / Ojol*), dan **Patokan Budget** opsional (hanya patokan awal admin, bukan kalkulator harga final).
+10. **Asisten Florist Lokal:** panel bantu 100% *rule-based* (`src/js/assistant.js`, nol API key, nol panggilan jaringan) dengan *quick chips* (*Wisuda*, *Ulang Tahun*, *Budget < Rp100rb*, *Money Bouquet*, *Jam Buka & Lokasi*, *Cara Pesan*) yang dapat memfilter katalog, menerapkan template/palet Studio, atau melompat ke bagian terkait.
 
-### C. *Out of Scope* (Di Luar Cakupan Landing Page Frontend)
+### C. *Out of Scope* (Tetap Di Luar Cakupan Frontend-Only)
 
-* Sistem booking tanggal/slot kalender real-time & validasi kuota antrean.
-* Cek stok otomatis berbasis database.
-* Keranjang belanja dengan payment gateway / checkout otomatis.
-* Login pengguna atau dashboard admin.
+* Backend, database, login pengguna, atau dashboard admin.
+* Sistem booking tanggal/slot kalender real-time & cek kuota/stok otomatis berbasis server.
+* Payment gateway / checkout otomatis / QRIS dinamis.
+* Customizer 3D real-time di dalam editor Studio (editor tetap 2D *avatar-style* agar ringan di mobile; 3D hanya untuk showcase katalog `.glb` & hero).
+* Penggunaan logo/kemasan merek snack asli maupun scan/foto uang asli.
+* Pemanggilan API key AI eksternal di sisi klien.
 
 ---
 
@@ -90,10 +102,12 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 | Nama Brand | SunnyRose Florist | `[MENUNGGU KONFIRMASI]` | Follow up Admin Marketing (`089525043004`) untuk izin kolaborasi lomba. |
 | Nomor WhatsApp Order | `0823 1334 4190` (dari Linktree) | `[MENUNGGU KONFIRMASI]` | Pastikan nomor aktif & boleh dipasang di landing page. |
 | Alamat / Lokasi | Karang Bawang, Grendeng, Purwokerto Utara (`H6VX+953`) | `[TERVERIFIKASI PUBLIK]` | Cek ulang tautan Maps & jam operasional terbaru. |
+| Jam Operasional & Same-Day | Estimasi `09:00–17:00 WIB`, batas `16:30 WIB` (`hours.verified: false`, `sameDayConfirmed: false`) | `[MENUNGGU KONFIRMASI]` | Konfirmasi jam buka, hari libur, dan ketersediaan layanan Same-Day. |
 | Daftar Produk & Harga (7 item) | Rp35.000 – Rp200.000 (PDF GDrive hal. 9, 19, 21) | `[MENUNGGU KONFIRMASI]` | Verifikasi apakah harga di PDF masih *up-to-date*. |
 | Foto Produk Asli (`sunny-0..6.jpg`) | 7 foto katalog berstiker SunnyRose | `[MENUNGGU KONFIRMASI]` | Wajib izin penggunaan tertulis/chat dari pemilik sebelum tayang/submit. |
-| Ketentuan Pesan, Tarif Revisi & Hampers | Dari 2 brosur & PDF hal. 3 | `[MENUNGGU KONFIRMASI]` | Periode hampers di brosur tidak mencantumkan tahun; konfirmasi periode aktif. |
-| Foto Hero (`morning.webp`) & Model 3D | Ilustrasi AI & visualisasi demo 3D | `[TERVERIFIKASI DEMO]` | Wajib diberi label transparan sebagai visualisasi/ilustrasi demo. |
+| Ketentuan Pesan, Tarif Revisi, Pembayaran & Hampers | Dari 2 brosur & PDF hal. 3 | `[MENUNGGU KONFIRMASI]` | Konfirmasi periode hampers aktif & rincian rekening/QRIS resmi (tidak ditaruh di web sebelum izin). |
+| Foto Hero (`morning.webp`) & Model 3D | Ilustrasi AI & visualisasi demo 3D | `[TERVERIFIKASI DEMO]` | Wajib diberi label transparan sebagai visualisasi/ilustrasi demo (sudah dicantumkan di colophon). |
+| Aset Snack & Uang di Studio | Ilustrasi vektor generik bebas merek & berlabel `ILUSTRASI` / `CONTOH` | `[TERVERIFIKASI DEMO]` | Aman untuk simulasi visual custom bouquet. |
 | Status & Skala UMKM | Indikasi toko lokal Purwokerto Utara | `[MENUNGGU KONFIRMASI]` | Validasi kepemilikan mandiri saat wawancara pemilik. |
 
 ---
@@ -103,17 +117,18 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 | Act Video | Materi dari Web Ini | Target Bobot Juri |
 |---|---|---|
 | **Act 2 — Masalah (Before)** | Perbandingan alur *IG → Linktree → PDF GDrive (zoom + screenshot)* vs landing page langsung. | Tema & Ide (15%) |
-| **Act 3 — Overview (After)** | Hero mawar 3D + kupu-kupu, tipografi `SUNNY ROSE`, transisi *diamond reveal* & 3 band Kontak. | UI/UX (15%) |
-| **Act 4 — Live Demo (Desktop & HP)** | Filter cepat katalog, Quiz 4 langkah, rotasi 3D + Foto Asli, dan **highlight utama: Studio Buket Avatar-Style → Unduh PNG → Draf WA**. | Fungsionalitas (25%) & Inovasi (25%) |
-| **Act 5 — Proses VibeCoding** | Rangkuman `AGENTS.md`, `PRD.md`, dan `VIBECODING_LOG.md` + bukti commit perbaikan teknis & validasi manusia. | VibeCoding (20%) |
+| **Act 3 — Overview (After)** | Hero mawar 3D + kupu-kupu, tipografi `SUNNY ROSE`, transisi *diamond reveal*, 3 band Kontak WIB & colophon. | UI/UX (15%) |
+| **Act 4 — Live Demo (Desktop & HP)** | Filter cepat katalog + Bandingkan 2 buket, Quiz 4 langkah, rotasi 3D + Foto Asli, **highlight utama: Studio Buket Avatar-Style (Auto Color-Match + template + QR Blueprint PNG + Draf WA)**, serta Asisten Lokal. | Fungsionalitas (25%) & Inovasi (25%) |
+| **Act 5 — Proses VibeCoding** | Rangkuman `AGENTS.md`, `PRD.md`, `ARCHITECTURE.md`, dan `VIBECODING_LOG.md` + bukti orkestrasi subagent paralel & perbaikan bug teknis nyata. | VibeCoding (20%) |
 
 ---
 
 ## 6. Kriteria Selesai (*Definition of Done*)
 
 * [ ] Izin resmi & verifikasi data partner florist terdokumentasi (chat/surat singkat).
-* [ ] Semua fitur *Must-Have* berjalan tanpa error console di Chrome/Edge Desktop & Mobile.
-* [ ] Studio Buket memiliki pengelompokan kategori **Cover/Kertas, Bunga, Jajan/Snack, Aksesoris/Benda, Uang (ilustrasi), Pita, dan Kartu Ucapan** dengan *drag-and-drop* mulus + export PNG + draf WA rapi.
-* [ ] Audit lisensi/orisinalitas selesai (bebas kode referensi pihak ketiga tanpa izin; kredit & lisensi lengkap).
-* [ ] Struktur folder rapi, tidak ada CSS bertumpuk `!important` yang tidak perlu, dan bebas *dead code*.
-* [ ] Deployed ke Vercel dan sudah direkam untuk video showcase 3–5 menit.
+* [x] Seluruh fitur *Must-Have* dan inovasi Opsi A diimplementasikan *frontend-only* (tanpa backend, tanpa API key) serta data toko terpusat di `src/data/store.js`.
+* [x] Studio Buket memiliki 7 tab kategori (**Cover, Bunga, Snack, Aksesoris, Uang berlabel ilustrasi, Pita, Ucapan**), 3 wadah, 15 bentuk dasar + *color tinting*, *drag-and-drop*, Undo/Redo, *auto-save* `localStorage`, Order Blueprint PNG + QR `?racik=`, serta draf WA rapi.
+* [ ] Pengujian menyeluruh browser (Desktop & Mobile) tanpa error console untuk seluruh fitur Tahap 3 *(sedang berjalan / dijadwalkan tepat setelah pembaruan dokumentasi)*.
+* [ ] Audit lisensi/orisinalitas akhir selesai (review `type-garden.js`, orisinalitas `journey.js`/`journey-scene.js`, serta izin foto katalog).
+* [x] Struktur folder rapi (`src/`, `scripts/`, `docs/`), 9 lapisan CSS terurut tanpa file override baru `!important`, dan build produksi (`npm run build && npm run publish`) berhasil menghasilkan `dist/`.
+* [ ] Final deploy ke Vercel setelah verifikasi Tahap 3 dan rekaman video showcase 3–5 menit.
