@@ -94,4 +94,3 @@ html{scroll-behavior:auto!important}html.lenis,html.lenis body{height:auto}.leni
 .dial-heading.oldHeadline{z-index:1}
 @media(max-width:767px){.home-product-content-w{height:15.7vh;align-content:start}}
 @media(prefers-reduced-motion:reduce){.opening h1 span{animation:none}}
-#snap{position:absolute;top:0;left:0;right:0;height:max(510px,100svh);pointer-events:none}

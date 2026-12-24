@@ -75,3 +75,74 @@ body:has(.cover[data-scene="0"]) #site-header:not(.inside) .chat:hover{backgroun
  .cover[data-scene="0"] .dawn canvas{animation:unfold 2.6s cubic-bezier(.26,.7,.2,1) both}
  @keyframes unfold{from{scale:.91;opacity:.3}to{scale:1;opacity:1}}
 }
+
+/* Original Botanical Sunrise Horizon Dome (Hero -> Pilihan) */
+.opening{
+ position:relative;top:auto;height:auto;min-height:118svh;
+ background:#180b11;overflow:clip
+}
+.opening .cover[data-scene="0"]{
+ position:relative;inset:auto;height:100svh;min-height:510px;
+ opacity:1;translate:none
+}
+.opening .cover[data-scene="0"]::after{
+ content:'';position:absolute;left:0;right:0;bottom:0;height:8svh;
+ background:linear-gradient(180deg,transparent,#180b11);
+ pointer-events:none;z-index:3
+}
+.opening-tail{height:18svh;background:#180b11;pointer-events:none}
+
+/* Collapse hero back to exact 100svh when Quiz (data-scene 1..4) is active */
+.opening:has(.cover:not([data-scene="0"])){height:100svh;min-height:100svh}
+.opening .cover:not([data-scene="0"]){
+ position:absolute;inset:0;height:100svh;opacity:1;translate:none
+}
+.opening:has(.cover:not([data-scene="0"])) :is(#hero-horizon,.opening-tail){display:none}
+
+#hero-horizon{
+ --hh-rx:74deg;--hh-sy:1;--hh-rose:0.08;--hh-gold:0.12;
+ position:absolute;left:0;right:0;bottom:0;height:100svh;
+ z-index:4;pointer-events:none;overflow:clip;
+ perspective:1400px;perspective-origin:50% 100%
+}
+#hero-horizon .hh-stage{
+ position:absolute;left:0;right:0;bottom:0;height:clamp(360px,54svh,520px);
+ transform-origin:50% 100%;
+ transform:scaleY(var(--hh-sy)) rotateX(var(--hh-rx));
+ will-change:transform
+}
+#hero-horizon .hh-layer{
+ position:absolute;bottom:0;left:50%;transform:translateX(-50%);
+ border-radius:50% 50% 0 0 / 100% 100% 0 0;pointer-events:none;
+ clip-path:polygon(-60% -130%,160% -130%,160% 100%,-60% 100%)
+}
+#hero-horizon .hh-halo-rose{
+ width:max(168%,1240px);height:100%;background:#c95c78;
+ filter:blur(72px);opacity:var(--hh-rose);will-change:opacity
+}
+#hero-horizon .hh-halo-gold{
+ width:max(154%,1120px);height:88%;background:#e6be82;
+ filter:blur(52px);opacity:var(--hh-gold);will-change:opacity
+}
+#hero-horizon .hh-dome-cream{
+ width:max(142%,1020px);height:calc(78% + 84px);bottom:-84px;
+ background:#fff8ef;filter:blur(28px);
+ clip-path:polygon(-60% -130%,160% -130%,160% calc(100% - 84px),-60% calc(100% - 84px))
+}
+
+@media(max-width:900px){
+ .opening{min-height:114svh}
+ .opening-tail{height:14svh}
+ #hero-horizon .hh-stage{height:clamp(240px,38svh,340px)}
+ #hero-horizon .hh-halo-rose{width:max(190%,620px);filter:blur(48px)}
+ #hero-horizon .hh-halo-gold{width:max(172%,560px);filter:blur(36px)}
+ #hero-horizon .hh-dome-cream{
+  width:max(158%,520px);height:calc(78% + 60px);bottom:-60px;filter:blur(22px);
+  clip-path:polygon(-60% -130%,160% -130%,160% calc(100% - 60px),-60% calc(100% - 60px))
+ }
+}
+@media(prefers-reduced-motion:reduce){
+ #hero-horizon .hh-stage{transform:scaleY(1.04) rotateX(36deg)}
+ #hero-horizon .hh-halo-rose{opacity:.36}
+ #hero-horizon .hh-halo-gold{opacity:.32}
+}

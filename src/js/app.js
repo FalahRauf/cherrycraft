@@ -8,7 +8,6 @@ import Lenis from 'lenis'
 import {loadPart} from './load.js'
 import {petalTouch} from './petal-touch.js'
 import {journey} from './journey.js'
-import {wipe,installSnap} from './motion.js'
 import {attachTypeGarden} from './type-garden.js'
 import {createPetalBurst} from './petal-burst.js'
 import {initAssistant} from './assistant.js'
@@ -31,7 +30,54 @@ const kinds=STORE.kinds
 const copy=STORE.descriptions
 const shortDesc=STORE.shortDescriptions
 const money=i=>'± Rp'+presets[i][5].toLocaleString('id-ID')
-const gradient=i=>'radial-gradient(ellipse at 50% 45%, '+['#f7d9d0','#d8e6ef','#fae6df','#e4edf4','#e5ece4'][i]+'cc,#fff8eef2 68%,#fff5e6d8),url(assets/fields.webp)'
+// Per-bouquet atmospheric color universes (0..4 matching STORE.catalog)
+const UNIVERSES=[
+ {
+  theme:'dark',titleUp:'ASTER',titleEm:'merah muda.',watermark:'Aster',
+  bg:'radial-gradient(ellipse 68% 74% at 66% 48%, #a62b50 0%, #6d1530 46%, #340817 94%)',
+  ribbon:['#ff8fb0','#f4c06c','#fff0f5'],
+  petals:['#ffd2e0','#e85b86','#781433'],
+  halo:'#ff7fa6',
+  tg:{rose:'#ff8ea9',stem:'#a5c48c',line:'#fff4e8',vein:'#5c1229'},
+  burst:['#ff8fb0','#ffd2e0','#f4c06c','#fff4e4']
+ },
+ {
+  theme:'dark',titleUp:'HORTENSIA',titleEm:'biru.',watermark:'Hortensia',
+  bg:'radial-gradient(ellipse 68% 74% at 66% 48%, #5274ab 0%, #2f4775 48%, #182545 94%)',
+  ribbon:['#a9cdf7','#dcc4ff','#f3f8ff'],
+  petals:['#e4f1ff','#8db6eb','#2a4170'],
+  halo:'#9ec4f6',
+  tg:{rose:'#a8cdf8',stem:'#a3c9b4',line:'#f4f9ff',vein:'#22355c'},
+  burst:['#7aaef0','#c5dcfa','#dcc4ff','#f3f8ff']
+ },
+ {
+  theme:'light',titleUp:'ROSÉ',titleEm:'artifisial.',watermark:'Rosé',
+  bg:'radial-gradient(ellipse 68% 74% at 66% 48%, #efbac8 0%, #f9dde3 44%, #fff8ef 92%)',
+  ribbon:['#c93e65','#f2a8be','#fff0f4'],
+  petals:['#fff5f8','#f2a3b8','#b53a5d'],
+  halo:'#d44c72',
+  tg:{rose:'#cf4267',stem:'#58744d',line:'#ffe4ec',vein:'#fff7ee'},
+  burst:['#cf4267','#f2a6bc','#e0b86f','#fff2f6']
+ },
+ {
+  theme:'light',titleUp:'KREM',titleEm:'emas.',watermark:'Krem Emas',
+  bg:'radial-gradient(ellipse 68% 74% at 66% 48%, #f1d399 0%, #faebd0 45%, #fff9ee 92%)',
+  ribbon:['#c7913c','#f0cf88','#fff6df'],
+  petals:['#fffaf0','#ecc982','#a87228'],
+  halo:'#c7913c',
+  tg:{rose:'#c78848',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'},
+  burst:['#d49a6c','#f0cf88','#8fb5cd','#fffaf0']
+ },
+ {
+  theme:'light',titleUp:'MAWAR',titleEm:'putih.',watermark:'Mawar Putih',
+  bg:'radial-gradient(ellipse 68% 74% at 66% 48%, #d6e4d2 0%, #edf2e9 46%, #fdfbf5 92%)',
+  ribbon:['#688a5d','#bfd3b6','#ffffff'],
+  petals:['#ffffff','#dce8d5','#6c8a62'],
+  halo:'#6c8d60',
+  tg:{rose:'#d49a8d',stem:'#578246',line:'#ffffff',vein:'#fff8f0'},
+  burst:['#9cb68e','#e8dfd3','#d9b673','#ffffff']
+ }
+]
 
 // Sync brand-agnostic store links & details from STORE
 function syncStoreMeta(){
@@ -64,21 +110,7 @@ const TG_KONTAK=[
  {rose:'#ffc9d2',stem:'#9ad0b3',line:'#fff8f0',vein:'#345d69'},
  {rose:'#781d34',stem:'#3d5e3a',line:'#ffedd6',vein:'#eba65c'}
 ]
-const TG_BOUQUET=[
- {rose:'#d43f7d',stem:'#617a46',line:'#ffe3ef',vein:'#fff7ee'}, // 0 Aster Merah Muda
- {rose:'#4c82bd',stem:'#6f7349',line:'#e6f3ff',vein:'#fff7ee'}, // 1 Hortensia Biru
- {rose:'#cf4267',stem:'#58744d',line:'#ffe4ec',vein:'#fff7ee'}, // 2 Rosé Artifisial
- {rose:'#d49a6c',stem:'#5f849c',line:'#fff7ec',vein:'#fff8f0'}, // 3 Krem Emas
- {rose:'#dfa89a',stem:'#578246',line:'#ffffff',vein:'#fff8f0'}  // 4 Mawar Putih
-]
-const BURST_PALETTES=[
- ['#d43f7d','#f4a8c5','#f2d16b','#fff4e4'], // 0 Aster Merah Muda
- ['#4c82bd','#9bc4e6','#ef9b7e','#fff6ea'], // 1 Hortensia Biru
- ['#cf4267','#f2a6bc','#e0b86f','#fff2f6'], // 2 Rosé Artifisial
- ['#d49a6c','#8fb5cd','#f6e2be','#fffaf0'], // 3 Krem Emas
- ['#9cb68e','#e8dfd3','#d9b673','#ffffff']  // 4 Mawar Putih
-]
-let rowGardens=[],studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null
+let showcaseGarden=null,studioGarden=null,monGarden=null,monRowGardens=[],kontakGardens=[],tgSwapCall=null
 
 // 2. CASA MOMO ROLLING SPLIT-CHARACTER NAVBAR DECORATOR + INTRO CURTAIN
 function applyRollingText(el){
@@ -99,12 +131,13 @@ document.querySelectorAll('[data-roll-btn] > span').forEach(applyRollingText)
 import {openRose} from './split.js'
 openRose(reduced,()=>{})
 
-// 3. LENIS SMOOTH SCROLL + HERO AUTO-SCROLL SNAP (#snap)
+// 3. LENIS SMOOTH SCROLL + HERO HORIZON DOME REFERENCES
 const lenis=new Lenis({infinite:false,lerp:.1,smoothWheel:!reduced.matches,touchMultiplier:2,syncTouch:!reduced.matches})
 lenis.on('scroll',()=>ScrollTrigger.update())
 gsap.ticker.add(t=>lenis.raf(t*1000))
 gsap.ticker.lagSmoothing(500,33)
-const snap=reduced.matches?null:installSnap($('snap'),lenis)
+const openingEl=document.querySelector('.opening'),openingCover=openingEl?.querySelector('.cover'),heroHorizon=$('hero-horizon')
+let horizonP=0
 
 // 4. THREE.JS PHOTOREALISTIC PBR ENGINE (Lazy GPU context + VRAM-safe + self-healing recovery)
 let renderer=null,rendererLost=false,index=order[0],displayedIndex=index,slide=0,photoOpen=false,compareOpen=false
@@ -113,13 +146,19 @@ const camera=new T.PerspectiveCamera(28,1,.1,60)
 camera.position.set(0,0.08,16.8)
 camera.lookAt(0,0,0)
 const petalBurst=createPetalBurst($('petal-burst'),reduced)
-const showcaseBg=$('showcase-bg'),stageHalo=$('stage-halo'),rowsHost=$('bouquet-rows'),railHost=$('bouquet-rail')
+const showcaseBg=$('showcase-bg'),wipeLayer=$('wipe'),stageHalo=$('stage-halo')
+const watermarkEl=$('sc-watermark'),visualSlot=$('sc-visual-slot')
+const editorialEl=panel.querySelector('.sc-editorial'),resultLabelEl=$('resultLabel')
+const titleEl=$('sc-title'),titleUpEl=titleEl?.querySelector('.sc-title-up'),titleEmEl=titleEl?.querySelector('.sc-title-em')
+const priceEl=$('sc-price'),specEl=$('sc-spec'),descEl=$('sc-desc')
+const buildLink=$('sc-build'),photoBtn=$('sc-photo-btn'),favBtn=$('sc-fav-btn'),fallbackImg=$('sc-fallback-img')
+const stepEl=$('sc-step'),totalEl=$('sc-total'),pillsHost=$('sc-pills'),prevBtn=$('sc-prev'),nextBtn=$('sc-next')
+const filterToggle=$('sc-filter-toggle'),filterPanel=$('catalog-filters'),filterReset=$('cf-reset'),filterClose=$('cf-close')
+const rbBackSvg=$('sc-ribbon-back'),rbFrontSvg=$('sc-ribbon-front')
 const projVec=new T.Vector3()
-const swapState={spinBoost:0,scaleMul:1,liftY:0,tiltZ:0}
-let swapTl=null
-let rowEls=[],stageAnchorEls=[]
-let baseScale=.62,visibleW=14,visibleH=8
-let lastTargetX=0,lastTargetY=0,prevTargetX=null,smoothVx=0
+const swapState={spinBoost:0,scaleMul:1,liftY:0,tiltZ:0,offsetX:0}
+let swapTl=null,ribbonTl=null,quizMoment='',filterOpen=false,petalSurge=0,petalPhase=0
+let baseScale=.68,visibleW=14,visibleH=8,panelW=1440,panelH=900
 
 function initModelRenderer(){
  if(renderer&&!rendererLost)return true
@@ -321,20 +360,19 @@ function syncVisibleModel(){
 }
 
 function projectBouquetScreen(){
- const w=innerWidth,h=innerHeight
  try{
   stage.updateMatrixWorld(true)
   bouquetRig.getWorldPosition(projVec)
   projVec.project(camera)
-  return {x:(projVec.x*.5+.5)*w,y:(-.5*projVec.y+.5)*h}
+  return {x:(projVec.x*.5+.5)*panelW,y:(-.5*projVec.y+.5)*panelH}
  }catch{
-  return {x:lastTargetX||w*.32,y:lastTargetY||h*.5}
+  return {x:panelW*.68,y:panelH*.48}
  }
 }
 
 function pulseStageHalo(targetIdx){
  if(!stageHalo)return
- const accent=TG_BOUQUET[targetIdx]?.rose||'#cf4267'
+ const accent=UNIVERSES[targetIdx]?.halo||'#cf4267'
  stageHalo.style.setProperty('--halo-accent',accent)
  if(reduced.matches)return
  const rings=stageHalo.querySelectorAll('.sh-ring')
@@ -342,7 +380,7 @@ function pulseStageHalo(targetIdx){
  rings.forEach((ring,k)=>{
   gsap.fromTo(ring,
    {scale:.55,opacity:.68},
-   {scale:k===0?1.52:1.24,opacity:0,duration:k===0?.78:.92,delay:k*.08,ease:'power2.out'}
+   {scale:k===0?1.58:1.28,opacity:0,duration:k===0?.82:.96,delay:k*.08,ease:'power2.out'}
   )
  })
 }
@@ -354,13 +392,14 @@ function triggerBouquetSwap(nextIdx,dir=1,immediate=false){
   swapState.scaleMul=1
   swapState.liftY=0
   swapState.tiltZ=0
+  swapState.offsetX=0
   displayedIndex=nextIdx
   syncVisibleModel()
   needsRender=true
   return
  }
  const {x,y}=projectBouquetScreen()
- const pal=BURST_PALETTES[nextIdx]||BURST_PALETTES[0]
+ const pal=UNIVERSES[nextIdx]?.burst||UNIVERSES[0].burst
  const d=dir>=0?1:-1
  petalBurst.burst({x,y,palette:pal,dir:d,intensity:1})
  pulseStageHalo(nextIdx)
@@ -368,233 +407,291 @@ function triggerBouquetSwap(nextIdx,dir=1,immediate=false){
  swapTl=gsap.timeline({onUpdate:()=>{needsRender=true}})
   .to(swapState,{
    spinBoost:startSpin+d*pi*.92,
-   scaleMul:.70,
-   liftY:.24,
-   tiltZ:-d*.16,
+   offsetX:-d*.65,
+   scaleMul:.68,
+   liftY:.22,
+   tiltZ:-d*.15,
    duration:.24,
    ease:'power2.in'
   },0)
   .add(()=>{
    displayedIndex=nextIdx
    syncVisibleModel()
+   swapState.offsetX=d*.72
    const midPt=projectBouquetScreen()
-   petalBurst.burst({x:midPt.x,y:midPt.y,palette:pal,dir:d,intensity:.48})
+   petalBurst.burst({x:midPt.x,y:midPt.y,palette:pal,dir:d,intensity:.52})
   },.24)
   .to(swapState,{
    spinBoost:startSpin+d*pi*2.0,
+   offsetX:0,
    liftY:0,
    tiltZ:0,
-   duration:.52,
+   duration:.58,
    ease:'power3.out'
   },.24)
   .to(swapState,{
    scaleMul:1,
-   duration:.52,
-   ease:'back.out(1.45)'
+   duration:.58,
+   ease:'back.out(1.42)'
   },.24)
+}
+
+const RIBBON_PATHS={
+ back:{
+  fwd:'M -120 710 C 260 540, 620 220, 1020 320 C 1220 370, 1360 250, 1560 110',
+  rev:'M 1560 710 C 1180 540, 820 220, 420 320 C 220 370, 80 250, -120 110'
+ },
+ front:{
+  fwd:'M -80 560 C 280 760, 740 720, 1040 460 C 1210 310, 1340 420, 1540 240',
+  rev:'M 1540 560 C 1160 760, 700 720, 400 460 C 230 310, 100 420, -80 240'
+ }
+}
+function setGradStops(id,colors){
+ const stops=document.querySelectorAll('#'+id+' stop')
+ if(!stops.length)return
+ if(id==='sc-rb-grad-back'){
+  stops[0]?.setAttribute('stop-color',colors[0])
+  stops[1]?.setAttribute('stop-color',colors[0])
+  stops[2]?.setAttribute('stop-color',colors[1])
+  stops[3]?.setAttribute('stop-color',colors[2])
+ }else{
+  stops[0]?.setAttribute('stop-color',colors[2])
+  stops[1]?.setAttribute('stop-color',colors[1])
+  stops[2]?.setAttribute('stop-color',colors[0])
+  stops[3]?.setAttribute('stop-color',colors[1])
+  stops[4]?.setAttribute('stop-color',colors[2])
+ }
+}
+function sweepRibbon(nextIdx,dir=1){
+ ribbonTl?.kill()
+ ribbonTl=null
+ if(!rbBackSvg||!rbFrontSvg)return
+ const paths=[...rbBackSvg.querySelectorAll('path'),...rbFrontSvg.querySelectorAll('path')]
+ if(reduced.matches){
+  paths.forEach(p=>gsap.set(p,{opacity:0}))
+  return
+ }
+ const colors=UNIVERSES[nextIdx]?.ribbon||UNIVERSES[2].ribbon
+ setGradStops('sc-rb-grad-back',colors)
+ setGradStops('sc-rb-grad-front',colors)
+ const key=dir>=0?'fwd':'rev'
+ const backPath=rbBackSvg.querySelector('.sc-rb-path')
+ const frontPath=rbFrontSvg.querySelector('.sc-rb-path')
+ const frontSheen=rbFrontSvg.querySelector('.sc-rb-sheen')
+ backPath?.setAttribute('d',RIBBON_PATHS.back[key])
+ frontPath?.setAttribute('d',RIBBON_PATHS.front[key])
+ frontSheen?.setAttribute('d',RIBBON_PATHS.front[key])
+ const tl=gsap.timeline({onComplete:()=>{paths.forEach(p=>gsap.set(p,{opacity:0}))}})
+ paths.forEach((p,k)=>{
+  const len=p.getTotalLength?.()||1800
+  gsap.set(p,{strokeDasharray:len,strokeDashoffset:len,opacity:0})
+  const delay=k===0?0:.05
+  tl.to(p,{strokeDashoffset:-len,duration:.92,ease:'power2.inOut'},delay)
+   .to(p,{opacity:1,duration:.24,ease:'power2.out'},delay)
+   .to(p,{opacity:0,duration:.28,ease:'power2.in'},delay+.64)
+ })
+ ribbonTl=tl
 }
 
 // 5. RESPONSIVE VIEWPORT & SCULPTURAL 3D SCALE
 const pixelRatio=()=>Math.min(innerWidth<800?1.5:1.75,devicePixelRatio||1)
 function resizeView(){
- const w=innerWidth,h=innerHeight
+ panelW=Math.max(1,panel?.clientWidth||innerWidth)
+ panelH=Math.max(1,panel?.clientHeight||innerHeight)
  renderer?.setPixelRatio(pixelRatio())
- renderer?.setSize(w,h,false)
- petalBurst.resize(w,h)
- camera.aspect=w/h
- const isMob=w<=900, isMid=w>900&&w<=1080
+ renderer?.setSize(panelW,panelH,false)
+ petalBurst.resize(panelW,panelH)
+ camera.aspect=panelW/panelH
+ const isMob=innerWidth<=900,isMid=innerWidth>900&&innerWidth<=1080
  camera.fov=isMob?32:(isMid?29:28)
  camera.updateProjectionMatrix()
  visibleH=2*Math.tan((camera.fov*pi)/360)*camera.position.z
  visibleW=visibleH*camera.aspect
- baseScale=isMob?.39:(isMid?.54:.62)
+ baseScale=isMob?.44:(isMid?.58:.68)
  bouquetGroup.scale.setScalar(baseScale*swapState.scaleMul)
  needsRender=true
 }
 resizeView()
 addEventListener('resize',()=>{resizeView();ScrollTrigger.refresh()})
 
-// 6. DRIFTING PETALS DECORATION
-const petals=Array.from({length:12},(_,i)=>{
- const p=document.createElement('i');p.style.width=(8+i*7%14)+'px';$('dust').append(p);return p
+// 6. MULTI-DEPTH DRIFTING PETALS DECORATION (14 petals: 4 foreground blurred + 10 midground)
+const petals=Array.from({length:14},(_,i)=>{
+ const p=document.createElement('i')
+ const fore=i<4
+ if(fore)p.className='is-fore'
+ p.style.width=(fore?(20+i*4):(9+(i*7)%13))+'px'
+ $('dust').append(p)
+ return p
 })
-function decorate(t,sw,clock){
- const now=clock*.00032
+function decorate(surge,sw){
+ const now=petalPhase
  petals.forEach((el,i)=>{
-  const a=i*2.4+now*.7
-  const x=18+36*Math.sin(a+i*.8+t*1.4)+18*t+4*Math.cos(i*12)+Math.sin(sw)*8
-  const y=((i*37+now*10+300+24*t+14*Math.sin(sw))%113)-8
-  el.style.transform=`translate3d(${x}vw,${y}svh,0) rotate(${i*33+Math.sin(a)*25+sw*35}deg) rotateY(${35*Math.cos(a)+sw*90}deg)`
+  const fore=i<4
+  const speed=fore?1.25:.72
+  const a=i*2.15+now*speed
+  const baseX=fore?((i*29+14)%94):(8+((i*17)%84))
+  const x=baseX+Math.sin(a+i*.7)*(fore?7:5)+surge*(fore?22:11)
+  const y=((i*23+now*(fore?18:10)+300+Math.sin(sw)*4)%116)-8
+  const rot=i*37+Math.sin(a)*28+surge*38+sw*14
+  const ry=38*Math.cos(a*.9)+surge*60
+  el.style.transform=`translate3d(${x.toFixed(2)}vw,${y.toFixed(2)}svh,0) rotate(${rot.toFixed(1)}deg) rotateY(${ry.toFixed(1)}deg)`
  })
 }
 
-// 7. VERTICAL 5-ROW ALTERNATING ZIG-ZAG RENDERER, SIDE RAIL, FILTERS, WISHLIST & PHOTO FRAME
-function syncActiveRowUI(activeSlot=slide,animateBloom=true){
- const stepEl=$('sc-step')
- if(!order.length){
-  if(stepEl)stepEl.textContent='00 / 00'
-  return
- }
- const stepStr=String(activeSlot+1).padStart(2,'0')
- if(stepEl)stepEl.textContent=stepStr+' / '+String(order.length).padStart(2,'0')
- rowEls.forEach((el,k)=>el.classList.toggle('is-active',k===activeSlot))
- railHost?.querySelectorAll('button').forEach((b,k)=>b.setAttribute('aria-current',k===activeSlot?'true':'false'))
- rowGardens.forEach((g,k)=>{
-  if(!g)return
-  if(k===activeSlot){
-   if(animateBloom){
-    tgSwapCall?.kill()
-    const presetIdx=order[activeSlot]
-    tgSwapCall=gsap.delayedCall(.18,()=>{
-     if(slide===activeSlot)g.sprout({palette:TG_BOUQUET[presetIdx],seed:101+presetIdx*37+activeSlot*13})
-    })
-   }else{
-    g.sprout({palette:TG_BOUQUET[order[activeSlot]],seed:101+order[activeSlot]*37+activeSlot*13})
+// 7. SINGLE-VIEWPORT FLORAL UNIVERSE SWITCHER, PILLS, FILTERS, WISHLIST & PHOTO FRAME
+let gardenSeq=0
+function applyUniverseVisuals(presetIdx,dir=1,immediate=false){
+ const u=UNIVERSES[presetIdx]||UNIVERSES[2]
+ const item=STORE.catalog[presetIdx]
+ panel.dataset.theme=u.theme
+ panel.style.setProperty('--petal-hi',u.petals[0])
+ panel.style.setProperty('--petal-mid',u.petals[1])
+ panel.style.setProperty('--petal-deep',u.petals[2])
+ if(stageHalo)stageHalo.style.setProperty('--halo-accent',u.halo)
+
+ // Radial background crossfade
+ if(immediate||reduced.matches){
+  gsap.killTweensOf(wipeLayer)
+  if(showcaseBg)showcaseBg.style.backgroundImage=u.bg
+  if(wipeLayer)gsap.set(wipeLayer,{opacity:0,clearProps:'transform,backgroundImage'})
+ }else if(wipeLayer){
+  gsap.killTweensOf(wipeLayer)
+  wipeLayer.style.backgroundImage=u.bg
+  gsap.fromTo(wipeLayer,
+   {opacity:0,scale:1.035},
+   {
+    opacity:1,scale:1,duration:.72,ease:'power2.inOut',
+    onComplete:()=>{
+     if(showcaseBg)showcaseBg.style.backgroundImage=u.bg
+     gsap.set(wipeLayer,{opacity:0,clearProps:'transform,backgroundImage'})
+    }
    }
+  )
+ }
+
+ // Giant background watermark
+ if(watermarkEl){
+  watermarkEl.textContent=u.watermark
+  gsap.killTweensOf(watermarkEl)
+  if(!immediate&&!reduced.matches){
+   gsap.fromTo(watermarkEl,
+    {'--wm-sx':(dir*56)+'px',opacity:0},
+    {'--wm-sx':'0px',opacity:1,duration:.64,ease:'power3.out'}
+   )
   }else{
-   g.wither()
+   gsap.set(watermarkEl,{'--wm-sx':'0px',opacity:1})
   }
- })
-}
-
-function renderBouquetRows(){
- rowGardens.forEach(g=>g?.wither?.())
- rowGardens=[]
- rowEls=[]
- stageAnchorEls=[]
- rowsHost.replaceChildren()
- railHost?.replaceChildren()
- if(!order.length){
-  syncActiveRowUI(0,false)
-  return
  }
- order.forEach((presetIdx,slot)=>{
-  const side=slot%2===0?'left':'right'
-  const numStr=String(slot+1).padStart(2,'0')
-  const totalStr=String(order.length).padStart(2,'0')
-  const article=document.createElement('article')
-  article.className='sc-row sc-row--'+side+(slot===slide?' is-active':'')
-  article.dataset.slot=String(slot)
-  article.dataset.preset=String(presetIdx)
 
-  // Open 3D docking zone
-  const stageZone=document.createElement('div')
-  stageZone.className='sc-row-stage'
-  stageZone.dataset.slot=String(slot)
-  const anchor=document.createElement('div')
-  anchor.className='sc-anchor'
-  const wm=document.createElement('span')
-  wm.className='sc-anchor-num'
-  wm.setAttribute('aria-hidden','true')
-  wm.textContent=numStr
-  const fbImg=document.createElement('img')
-  fbImg.className='sc-fallback-img'
-  fbImg.loading='lazy'
-  fbImg.src='assets/'+presets[presetIdx][4]+'.jpg'
-  fbImg.alt='Foto '+presets[presetIdx][0]
-  anchor.append(wm,fbImg)
-  const hint=document.createElement('span')
-  hint.className='sc-stage-hint'
-  hint.textContent='↔ Geser untuk putar 3D'
-  stageZone.append(anchor,hint)
+ // Editorial text content
+ const kindLabel=kinds[presets[presetIdx][1]]||'Pilihan'
+ if(resultLabelEl){
+  resultLabelEl.textContent=quizMoment
+   ?'REKOMENDASI '+quizMoment.toUpperCase()+' · '+kindLabel.toUpperCase()
+   :kindLabel.toUpperCase()+' · PILIHAN'
+ }
+ if(titleUpEl)titleUpEl.textContent=u.titleUp
+ if(titleEmEl)titleEmEl.textContent=u.titleEm
+ if(priceEl)priceEl.textContent=money(presetIdx)
+ if(specEl)specEl.textContent=shortDesc[presetIdx]||item?.shortDesc||''
+ if(descEl)descEl.textContent=copy[presetIdx]||item?.desc||''
+ if(fallbackImg){
+  fallbackImg.src='assets/'+presets[presetIdx][4]+'.jpg'
+  fallbackImg.alt='Foto '+presets[presetIdx][0]
+ }
+ if(!immediate&&!reduced.matches&&editorialEl){
+  const kids=[...editorialEl.children]
+  gsap.killTweensOf(kids)
+  gsap.fromTo(kids,{y:16,opacity:0},{y:0,opacity:1,duration:.48,stagger:.045,ease:'power3.out'})
+ }else if(editorialEl){
+  gsap.set([...editorialEl.children],{clearProps:'opacity,transform'})
+ }
 
-  // Editorial Explanation & Price Card
-  const card=document.createElement('div')
-  card.className='sc-row-card'
-  const kicker=document.createElement('div')
-  kicker.className='sc-card-kicker'
-  const kNum=document.createElement('span');kNum.className='sc-card-num';kNum.textContent=numStr+' / '+totalStr
-  const kKind=document.createElement('span');kKind.className='sc-card-kind';kKind.textContent=kinds[presets[presetIdx][1]]
-  kicker.append(kNum,kKind)
-
-  const titleSlot=document.createElement('div')
-  titleSlot.className='tg-headline-slot'
-  const h3=document.createElement('h3')
-  h3.className='sc-row-title'
-  h3.textContent=presets[presetIdx][0]
-  titleSlot.append(h3)
-
-  const priceCard=document.createElement('div')
-  priceCard.className='sc-price-card'
-  const priceMain=document.createElement('div')
-  priceMain.className='sc-price-main'
-  const pLabel=document.createElement('span');pLabel.className='sc-price-label';pLabel.textContent='Estimasi Harga'
-  const pVal=document.createElement('strong');pVal.className='sc-price-val';pVal.textContent=money(presetIdx)
-  priceMain.append(pLabel,pVal)
-  const pills=document.createElement('div');pills.className='sc-spec-pills'
-  const pill1=document.createElement('span');pill1.className='sc-spec-pill';pill1.textContent=kinds[presets[presetIdx][1]]
-  const pill2=document.createElement('span');pill2.className='sc-spec-pill sc-spec-pill--soft';pill2.textContent=shortDesc[presetIdx]
-  pills.append(pill1,pill2)
-  priceCard.append(priceMain,pills)
-
-  const descP=document.createElement('p')
-  descP.className='sc-row-desc'
-  descP.textContent=copy[presetIdx]
-
-  const ctaRow=document.createElement('div')
-  ctaRow.className='sc-cta-row'
-  const buildLink=document.createElement('a')
-  buildLink.href='#studio'
-  buildLink.className='sc-cta-main'
-  buildLink.dataset.preset=String(presetIdx)
-  buildLink.textContent='Rangkai versi ini ↗'
-  buildLink.onclick=ev=>{
-   ev.preventDefault()
-   ensureStudio(presetIdx,true).then(api=>{
-    api?.(presetIdx,{explicit:true})
-    goTo($('studio-stage'))
-   }).catch(()=>{})
+ // Type Garden bloom on the active headline
+ tgSwapCall?.kill()
+ if(showcaseGarden){
+  showcaseGarden.wither()
+  const seed=121+presetIdx*37+(++gardenSeq)*11
+  if(immediate||reduced.matches){
+   requestAnimationFrame(()=>{
+    showcaseGarden?.refresh()
+    if(!reduced.matches)showcaseGarden?.sprout({palette:u.tg,seed})
+   })
+  }else{
+   tgSwapCall=gsap.delayedCall(.2,()=>{
+    if(index!==presetIdx)return
+    showcaseGarden?.refresh()
+    showcaseGarden?.sprout({palette:u.tg,seed})
+   })
   }
-  const photoBtn=document.createElement('button')
-  photoBtn.type='button'
-  photoBtn.className='sc-cta-ghost sc-photo-btn'
-  photoBtn.dataset.preset=String(presetIdx)
-  photoBtn.textContent='Foto referensi ↗'
-  photoBtn.onclick=()=>setPhotoOpen(true,presetIdx)
+ }
 
-  const favBtnEl=document.createElement('button')
-  favBtnEl.type='button'
-  favBtnEl.className='sc-fav-btn'
-  favBtnEl.dataset.preset=String(presetIdx)
-  const isFav=favs.includes(presetIdx)
-  favBtnEl.setAttribute('aria-pressed',String(isFav))
-  favBtnEl.setAttribute('aria-label',isFav?'Hapus '+presets[presetIdx][0]+' dari favorit':'Simpan '+presets[presetIdx][0]+' ke favorit')
-  favBtnEl.textContent=isFav?'♥':'♡'
-  favBtnEl.onclick=()=>toggleFav(presetIdx)
-
-  ctaRow.append(buildLink,photoBtn,favBtnEl)
-  card.append(kicker,titleSlot,priceCard,descP,ctaRow)
-  article.append(stageZone,card)
-  rowsHost.append(article)
-  rowEls.push(article)
-  stageAnchorEls.push(stageZone)
-
-  rowGardens.push(attachTypeGarden({
-   host:titleSlot,textEl:h3,palette:TG_BOUQUET[presetIdx],mode:'manual',
-   density:.56,reach:.66,allowDown:false,seed:101+presetIdx*37+slot*13,reduced
-  }))
-
-  // Side step rail jump dot (Desktop >= 1200px)
-  if(railHost){
-   const dot=document.createElement('button')
-   dot.type='button'
-   dot.className='sc-rail-dot'
-   dot.dataset.slot=String(slot)
-   dot.setAttribute('aria-label',numStr+' · '+presets[presetIdx][0])
-   dot.setAttribute('aria-current',slot===slide?'true':'false')
-   dot.title=numStr+' · '+presets[presetIdx][0]
-   const sp=document.createElement('span');sp.textContent=numStr
-   const bar=document.createElement('i');bar.setAttribute('aria-hidden','true')
-   dot.append(sp,bar)
-   dot.onclick=()=>{
-    lenis.scrollTo(article,{offset:-(innerHeight*.12),duration:.95,force:true,userData:{navigation:true}})
-   }
-   railHost.append(dot)
-  }
- })
- syncActiveRowUI(slide,false)
+ if(!immediate&&!reduced.matches)petalSurge=dir*1.0
  syncFavButtons()
 }
+
+function renderPills(){
+ if(!pillsHost)return
+ pillsHost.replaceChildren()
+ order.forEach((presetIdx,slot)=>{
+  const btn=document.createElement('button')
+  btn.type='button'
+  btn.className='sc-pill'
+  btn.setAttribute('role','tab')
+  btn.setAttribute('aria-selected',String(slot===slide))
+  btn.setAttribute('aria-label',String(slot+1).padStart(2,'0')+' · '+presets[presetIdx][0])
+  btn.title=presets[presetIdx][0]
+  const bar=document.createElement('i')
+  bar.setAttribute('aria-hidden','true')
+  btn.append(bar)
+  btn.onclick=()=>{
+   if(slot===slide)return
+   goSlide(slot,slot>slide?1:-1,false)
+  }
+  pillsHost.append(btn)
+ })
+}
+
+function syncSwitcherUI(){
+ const total=order.length
+ if(stepEl)stepEl.textContent=total?String(slide+1).padStart(2,'0'):'00'
+ if(totalEl)totalEl.textContent='/ '+String(total).padStart(2,'0')
+ const disableNav=total<=1
+ if(prevBtn)prevBtn.disabled=disableNav
+ if(nextBtn)nextBtn.disabled=disableNav
+ pillsHost?.querySelectorAll('.sc-pill').forEach((b,k)=>{
+  b.setAttribute('aria-selected',String(k===slide))
+ })
+}
+
+function goSlide(targetSlot,dir=1,immediate=false){
+ const n=order.length
+ if(!n)return
+ const wrapped=((targetSlot%n)+n)%n
+ const nextIdx=order[wrapped]
+ if(!immediate&&wrapped===slide&&nextIdx===index)return
+ slide=wrapped
+ index=nextIdx
+ ensureModel(index)
+ syncSwitcherUI()
+ triggerBouquetSwap(index,dir,immediate)
+ sweepRibbon(index,dir)
+ applyUniverseVisuals(index,dir,immediate)
+ if(photoOpen)updatePhotoFrame(index,true)
+}
+
+if(prevBtn)prevBtn.onclick=()=>goSlide(slide-1,-1,false)
+if(nextBtn)nextBtn.onclick=()=>goSlide(slide+1,1,false)
+if(buildLink)buildLink.onclick=ev=>{
+ ev.preventDefault()
+ if(!order.length)return
+ ensureStudio(index,true).then(api=>{
+  api?.(index,{explicit:true})
+  goTo($('studio-stage'))
+ }).catch(()=>{})
+}
+if(photoBtn)photoBtn.onclick=()=>setPhotoOpen(true,index)
+if(favBtn)favBtn.onclick=()=>toggleFav(index)
 
 // Inline Animated Framed Photo Stage (centered viewport dialog from any row!)
 const photoStage=$('photo-stage'), photoFrame=photoStage.querySelector('.photo-frame'), photoImg=$('photo-img')
@@ -659,13 +756,12 @@ function saveFavs(){
 }
 const compareBtn=$('sc-compare-btn'),compareDrawer=$('compare-drawer'),cmpGrid=$('cmp-grid')
 function syncFavButtons(){
- rowsHost.querySelectorAll('.sc-fav-btn[data-preset]').forEach(btn=>{
-  const pid=Number(btn.dataset.preset)
-  const activeFav=favs.includes(pid)
-  btn.setAttribute('aria-pressed',String(activeFav))
-  btn.textContent=activeFav?'♥':'♡'
-  btn.setAttribute('aria-label',activeFav?'Hapus '+presets[pid][0]+' dari favorit':'Simpan '+presets[pid][0]+' ke favorit')
- })
+ if(favBtn&&order.length){
+  const activeFav=favs.includes(index)
+  favBtn.setAttribute('aria-pressed',String(activeFav))
+  favBtn.textContent=activeFav?'♥':'♡'
+  favBtn.setAttribute('aria-label',activeFav?'Hapus '+presets[index][0]+' dari favorit':'Simpan '+presets[index][0]+' ke favorit')
+ }
  compareBtn.hidden=favs.length===0
  compareBtn.textContent='Bandingkan ('+favs.length+'/2)'
 }
@@ -740,8 +836,20 @@ compareBtn.onclick=()=>setCompareOpen(!compareOpen)
 $('cmp-close').onclick=()=>setCompareOpen(false)
 compareDrawer.addEventListener('click',e=>{if(e.target===compareDrawer)setCompareOpen(false)})
 
-// 7C. DYNAMIC FILTER CEPAT (#catalog-filters)
+// 7C. DYNAMIC FILTER CEPAT POPOVER (#catalog-filters)
 const cfCatHost=$('cf-categories'),cfBudgetHost=$('cf-budgets'),cfSameDay=$('cf-sameday'),cfNote=$('cf-note')
+function setFilterOpen(open){
+ filterOpen=Boolean(open)
+ if(filterPanel)filterPanel.hidden=!filterOpen
+ if(filterToggle)filterToggle.setAttribute('aria-expanded',String(filterOpen))
+}
+if(filterToggle)filterToggle.onclick=()=>setFilterOpen(!filterOpen)
+if(filterClose)filterClose.onclick=()=>setFilterOpen(false)
+document.addEventListener('pointerdown',e=>{
+ if(!filterOpen)return
+ if(filterPanel?.contains(e.target)||filterToggle?.contains(e.target))return
+ setFilterOpen(false)
+})
 function matchesFilter(i){
  const item=STORE.catalog[i]
  if(!item)return false
@@ -753,10 +861,23 @@ function matchesFilter(i){
  if(filterState.sameDay&&!item.sameDay)return false
  return true
 }
+function activeFilterCount(){
+ let n=0
+ if(filterState.category!=='all')n++
+ if(filterState.budget!=='all')n++
+ if(filterState.sameDay)n++
+ return n
+}
 function syncFilterControls(){
  cfCatHost.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cat===filterState.category)))
  cfBudgetHost.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.budget===filterState.budget)))
  if(cfSameDay)cfSameDay.setAttribute('aria-pressed',String(filterState.sameDay))
+ const count=activeFilterCount()
+ if(filterToggle){
+  filterToggle.textContent=count?'Filter · '+count:'Filter'
+  filterToggle.classList.toggle('is-filtered',count>0)
+ }
+ if(filterReset)filterReset.hidden=count===0
 }
 function updateEmptyStateCopy(){
  const cat=STORE.categories.find(c=>c.id===filterState.category)
@@ -782,6 +903,7 @@ function applyFilters(partial={},{scroll=false}={}){
  if(partial.sameDay!==undefined){
   filterState.sameDay=STORE.features.showSameDayFilter?Boolean(partial.sameDay):false
  }
+ quizMoment=''
  syncFilterControls()
  const nextOrder=rankedOrder.filter(matchesFilter)
  order.splice(0,order.length,...nextOrder)
@@ -791,15 +913,17 @@ function applyFilters(partial={},{scroll=false}={}){
  if(!order.length){
   panel.classList.add('is-empty')
   $('sc-empty').hidden=false
-  updateEmptyStateCopy()
   tgSwapCall?.kill()
-  renderBouquetRows()
+  showcaseGarden?.wither()
+  renderPills()
+  syncSwitcherUI()
  }else{
   panel.classList.remove('is-empty')
   $('sc-empty').hidden=true
   index=order[0]
-  if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
-  renderBouquetRows()
+  renderPills()
+  syncSwitcherUI()
+  applyUniverseVisuals(index,1,true)
   ensureModel(index);triggerBouquetSwap(index,1,true)
  }
  ScrollTrigger.refresh()
@@ -824,13 +948,14 @@ function initCatalogFilters(){
   cfSameDay.hidden=false
   cfSameDay.onclick=()=>applyFilters({sameDay:!filterState.sameDay})
   if(!STORE.features.sameDayConfirmed&&cfNote){
-   cfNote.hidden=false
    cfNote.textContent='Status Same-Day menunggu konfirmasi pemilik'
   }
  }
+ if(filterReset)filterReset.onclick=()=>applyFilters({category:'all',budget:'all',sameDay:false})
  $('sc-empty-reset').onclick=()=>applyFilters({category:'all',budget:'all',sameDay:false})
  $('sc-empty-studio').addEventListener('click',ev=>{
   ev.preventDefault()
+  setFilterOpen(false)
   const cat=STORE.categories.find(c=>c.id===filterState.category)
   const tpl=cat?.studioTemplate||'bunga'
   ensureStudio().then(api=>{
@@ -841,7 +966,7 @@ function initCatalogFilters(){
 }
 initCatalogFilters()
 
-// 8. ROW ACTIVATION & LAZY STUDIO LOADER
+// 8. LAZY STUDIO LOADER & KEYBOARD SWITCHING
 let openStudio=null,studioPromise=null
 function ensureStudio(targetIdx=index,explicit=false){
  if(openStudio)return Promise.resolve(openStudio)
@@ -860,38 +985,32 @@ function ensureStudio(targetIdx=index,explicit=false){
  return studioPromise
 }
 
-function activateRow(nextSlot,dir=1,animate=true){
- const n=order.length
- if(!n)return
- const target=clamp(nextSlot,0,n-1)
- const nextIdx=order[target]
- if(target===slide&&nextIdx===index)return
- slide=target
- index=nextIdx
- ensureModel(index)
- syncActiveRowUI(slide,animate)
- if(!animate||reduced.matches||n===1){
-  triggerBouquetSwap(index,dir,true)
-  if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
-  return
- }
- triggerBouquetSwap(index,dir,false)
- wipe($('wipe'),gradient,index,dir,()=>{if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)})
-}
-
 addEventListener('keydown',e=>{
  if(e.target.tagName==='INPUT'||e.target.tagName==='TEXTAREA')return
- if(e.key==='Escape'&&compareOpen)setCompareOpen(false)
- else if(e.key==='Escape'&&photoOpen)setPhotoOpen(false)
+ if(e.key==='Escape'){
+  if(compareOpen)setCompareOpen(false)
+  else if(photoOpen)setPhotoOpen(false)
+  else if(filterOpen)setFilterOpen(false)
+  return
+ }
+ if(!order.length||order.length<=1||photoOpen||compareOpen||filterOpen)return
+ const tr=tour.getBoundingClientRect()
+ if(tr.top<innerHeight*.65&&tr.bottom>innerHeight*.35){
+  if(e.key==='ArrowRight'){e.preventDefault();goSlide(slide+1,1,false)}
+  else if(e.key==='ArrowLeft'){e.preventDefault();goSlide(slide-1,-1,false)}
+ }
 })
 
-// 9. HORIZONTAL 3D DRAG ROTATION ON .sc-row-stage (smooth inspection only)
-const drag={id:null,claimed:false,startX:0,startY:0,lastX:0,rot:0,target:0}
+// 9. HORIZONTAL 3D DRAG ROTATION & SWIPE-TO-SWITCH ON #showcase
+const drag={id:null,claimed:false,startX:0,startY:0,lastX:0,lastT:0,vx:0,rot:0,target:0}
 const mouse={x:0,y:0,cx:0,cy:0}
 addEventListener('mousemove',e=>{mouse.x=e.clientX/innerWidth*2-1;mouse.y=1-e.clientY/innerHeight*2},{passive:true})
 panel.addEventListener('pointerdown',e=>{
- if(photoOpen||compareOpen||!order.length||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0)||!e.target.closest('.sc-row-stage'))return
- drag.id=e.pointerId;drag.claimed=false;drag.startX=drag.lastX=e.clientX;drag.startY=e.clientY
+ if(photoOpen||compareOpen||filterOpen||!order.length||!e.isPrimary||(e.pointerType==='mouse'&&e.button!==0))return
+ if(e.target.closest('button,a,input,select,#catalog-filters,#sc-empty,#photo-stage,#compare-drawer'))return
+ drag.id=e.pointerId;drag.claimed=false
+ drag.startX=drag.lastX=e.clientX;drag.startY=e.clientY
+ drag.lastT=performance.now();drag.vx=0
 })
 addEventListener('pointermove',e=>{
  if(e.pointerId!==drag.id)return
@@ -901,21 +1020,30 @@ addEventListener('pointermove',e=>{
   if(Math.abs(dy)>Math.abs(dx)){drag.id=null;return}
   drag.claimed=true;panel.classList.add('dragging')
  }
+ const now=performance.now()
  const stepDx=e.clientX-drag.lastX
+ const dtMs=Math.max(8,now-drag.lastT)
+ drag.vx=stepDx/dtMs
  drag.lastX=e.clientX
- drag.target+=stepDx*.011
+ drag.lastT=now
+ drag.target+=stepDx*.012
  needsRender=true
 })
 function endDrag(e){
  if(drag.id===null||(e&&e.pointerId!==drag.id))return
+ const wasClaimed=drag.claimed
+ const totalDx=(e?e.clientX:drag.lastX)-drag.startX
+ const vx=drag.vx
  drag.id=null;drag.claimed=false;panel.classList.remove('dragging')
+ if(wasClaimed&&order.length>1&&(Math.abs(totalDx)>58||Math.abs(vx)>.38)){
+  const dir=totalDx<0?1:-1
+  goSlide(slide+dir,dir,false)
+ }
 }
 addEventListener('pointerup',endDrag)
 addEventListener('pointercancel',endDrag)
 
-// 10. DOM-ANCHORED ZIG-ZAG 3D FLIGHT LOOP
-// Single lazy WebGL bouquet docks on LEFT of Row 1 -> glides diagonally RIGHT of Row 2 ->
-// LEFT of Row 3 -> RIGHT of Row 4 -> LEFT of Row 5, bursting with swirling petals on swap!
+// 10. SINGLE-VIEWPORT 3D BOUQUET PROJECTION, AMBIENT DEPTH & THEME SYNC LOOP
 let lastTime=0,lastRenderKey=''
 function frame(now){
  requestAnimationFrame(frame)
@@ -923,77 +1051,49 @@ function frame(now){
  const h=innerHeight,w=innerWidth,isMob=w<=900
  const y=-track.getBoundingClientRect().top
 
- // Header theme states (floating over hero -> inside light -> dark over Monument Sebelum Memesan & Kontak)
+ // Header theme states (floating over hero -> dark over dark floral universes, Monument & Kontak -> light otherwise)
  const aturanEl=$('aturan-stage'), tokoEl=$('toko')
+ const tourRect=tour.getBoundingClientRect()
  const aturanRect=aturanEl.getBoundingClientRect()
  const tokoRect=tokoEl.getBoundingClientRect()
- const onDark=(!aturanEl.classList.contains('is-closed')&&aturanRect.top<44&&aturanRect.bottom>88)||(!tokoEl.classList.contains('is-closed')&&tokoRect.top<44&&tokoRect.bottom>88)
- header.classList.toggle('inside',y>h*.55)
+ const onDarkUniverse=!panel.classList.contains('is-empty')&&panel.dataset.theme==='dark'&&tourRect.top<44&&tourRect.bottom>88
+ const onDark=onDarkUniverse||(!aturanEl.classList.contains('is-closed')&&aturanRect.top<44&&aturanRect.bottom>88)||(!tokoEl.classList.contains('is-closed')&&tokoRect.top<44&&tokoRect.bottom>88)
+ header.classList.toggle('inside',y>h*.42)
  header.classList.toggle('on-dark',onDark)
- header.classList.toggle('light',y>h-40&&!onDark)
+ header.classList.toggle('light',y>h*.72&&!onDark)
 
- // Opening cover parallax fade
- const intro=clamp(y/h)
- document.querySelector('.cover').style.setProperty('--out',intro)
- if(y>10&&!requested)ensureModel(index)
+ // Botanical Sunrise Horizon Dome (scroll-scrubbed 3D perspective un-tilt)
+ if(heroHorizon&&openingEl&&openingCover?.dataset.scene==='0'&&!reduced.matches){
+  const or=openingEl.getBoundingClientRect()
+  if(or.bottom>-60){
+   const rawP=clamp((-or.top)/Math.max(1,or.height*.84))
+   horizonP=lerp(horizonP,rawP,1-Math.exp(-10*dt))
+   const rx=lerp(74,14,horizonP)
+   const sy=lerp(1,1.14,horizonP)
+   const roseOp=lerp(.08,.68,Math.pow(horizonP,.85))
+   const goldOp=lerp(.12,.56,Math.pow(horizonP,.9))
+   heroHorizon.style.setProperty('--hh-rx',rx.toFixed(2)+'deg')
+   heroHorizon.style.setProperty('--hh-sy',sy.toFixed(4))
+   heroHorizon.style.setProperty('--hh-rose',roseOp.toFixed(3))
+   heroHorizon.style.setProperty('--hh-gold',goldOp.toFixed(3))
+  }
+ }
+ if(y>h*.45&&!requested)ensureModel(index)
 
  // Tour visibility window
- const tourRect=tour.getBoundingClientRect()
  const inTourWindow=tourRect.top<h*1.15&&tourRect.bottom>-h*.2
  if(!inTourWindow)return
- if(!order.length||!stageAnchorEls.length){
+ if(!order.length||!visualSlot){
   model.style.opacity='0'
   if(stageHalo)stageHalo.style.opacity='0'
   return
  }
 
- // Measure real DOM anchor centers for every visible row
- const focusY=isMob?h*.34:h*.50
- const anchors=stageAnchorEls.map((el,k)=>{
-  const r=el.getBoundingClientRect()
-  const mobBias=isMob?(k%2===0?-w*.08:w*.08):0
-  return {x:r.left+r.width*.5+mobBias,y:r.top+r.height*.5}
- })
- const lastIdx=anchors.length-1
- let targetX=anchors[0].x,targetY=anchors[0].y,floatSlot=0,enterScale=1
-
- if(anchors.length===1||anchors[0].y>=focusY){
-  const enterRaw=clamp(1-(anchors[0].y-focusY)/Math.max(1,h*.72))
-  const enterEase=1-Math.pow(1-enterRaw,3)
-  targetX=reduced.matches?anchors[0].x:lerp(anchors[0].x-w*.16,anchors[0].x,enterEase)
-  targetY=anchors[0].y
-  enterScale=reduced.matches?1:lerp(.82,1,enterEase)
-  floatSlot=0
- }else if(anchors[lastIdx].y<=focusY){
-  targetX=anchors[lastIdx].x
-  targetY=anchors[lastIdx].y
-  floatSlot=lastIdx
- }else{
-  for(let k=0;k<lastIdx;k++){
-   const a=anchors[k],b=anchors[k+1]
-   if(a.y<=focusY&&focusY<=b.y){
-    const t=clamp((focusY-a.y)/Math.max(1,b.y-a.y))
-    const s=t*t*(3-2*t)
-    targetX=lerp(a.x,b.x,s)
-    targetY=lerp(a.y,b.y,s)
-    floatSlot=k+t
-    break
-   }
-  }
- }
-
- // Trigger Whirl-Bloom + Petal Burst swap when crossing midpoint between rows
- const desiredSlot=clamp(Math.round(floatSlot),0,order.length-1)
- if(desiredSlot!==slide){
-  activateRow(desiredSlot,desiredSlot>slide?1:-1,true)
- }
-
- // Horizontal flight velocity banking (leans gently into diagonal glide!)
- const rawVx=prevTargetX===null?0:(targetX-prevTargetX)/Math.max(.008,dt)
- prevTargetX=targetX
- smoothVx=lerp(smoothVx,rawVx,1-Math.exp(-8*dt))
- lastTargetX=targetX
- lastTargetY=targetY
+ // Project single bouquet directly onto #sc-visual-slot inside #showcase
+ const panelRect=panel.getBoundingClientRect()
+ const slotRect=visualSlot.getBoundingClientRect()
+ const targetX=(slotRect.left-panelRect.left)+slotRect.width*.5
+ const targetY=(slotRect.top-panelRect.top)+slotRect.height*.5
 
  // Smoothly damp mouse & horizontal drag spin
  mouse.cx=lerp(mouse.cx,mouse.x,1-Math.exp(-5*dt))
@@ -1001,41 +1101,41 @@ function frame(now){
  drag.rot=lerp(drag.rot,drag.target,1-Math.exp(-9*dt))
  if(!drag.claimed)drag.target=lerp(drag.target,0,1-Math.exp(-2.8*dt))
 
- // Weightless floating bob + continuous scroll turn + banking + Whirl-Bloom swap
+ // Gentle floating bob + lateral swap glide + idle sway + 2π spin boost
  const animateFloat=!reduced.matches&&!photoOpen&&!compareOpen
- const bobY=animateFloat?Math.sin(now*.00155)*.11:0
- const bobX=animateFloat?Math.cos(now*.0011)*.035:0
- const curScale=baseScale*enterScale*swapState.scaleMul
+ const bobY=animateFloat?Math.sin(now*.00145)*.10:0
+ const bobX=animateFloat?Math.cos(now*.00105)*.035:0
+ const idleSway=animateFloat?Math.sin(now*.00072)*.10:0
+ const curScale=baseScale*swapState.scaleMul
  bouquetGroup.scale.setScalar(curScale)
 
- const posX=(targetX/w-.5)*visibleW+bobX
- const posY=(.5-targetY/h)*visibleH+bobY+swapState.liftY
+ const posX=(targetX/Math.max(1,panelW)-.5)*visibleW+bobX+swapState.offsetX
+ const posY=(.5-targetY/Math.max(1,panelH))*visibleH+bobY+swapState.liftY
 
- const scrollSpin=reduced.matches?0:floatSlot*pi*2
- const bankZ=reduced.matches?0:clamp((-smoothVx/Math.max(400,w))*.24,-.18,.18)
- const rotY=scrollSpin+swapState.spinBoost+drag.rot+mouse.cx*.20
- const rotX=.08+Math.sin(floatSlot*pi)*.07-mouse.cy*.08
- const rotZ=bankZ+swapState.tiltZ
+ const rotY=idleSway+swapState.spinBoost+drag.rot+mouse.cx*.26
+ const rotX=.08-mouse.cy*.08
+ const rotZ=swapState.tiltZ
 
  bouquetRig.position.set(posX,posY,0)
  bouquetRig.rotation.set(rotX,0,rotZ)
  bouquetSpin.rotation.y=rotY
 
- // Smooth fade at extreme top/bottom exits of #showcase-tour
- const topFade=clamp((targetY+h*.35)/(h*.38))
- const botFade=clamp((h*1.35-targetY)/(h*.38))
- const edgeAlpha=Math.min(topFade,botFade)
- model.style.opacity=String(edgeAlpha*(photoOpen?.1:1))
-
- // Live-track floating halo floor shadow directly beneath the bouquet
+ // Keep halo shadow directly under the single bouquet
+ model.style.opacity=photoOpen?'.1':'1'
  if(stageHalo){
-  const haloY=targetY+(isMob?98:152)
-  const haloScale=enterScale*swapState.scaleMul*(1-bobY*.35)
+  const haloY=targetY+(isMob?92:162)
+  const haloScale=swapState.scaleMul*(1-bobY*.35)
   stageHalo.style.transform=`translate3d(${targetX.toFixed(1)}px,${haloY.toFixed(1)}px,0) translate(-50%,-50%) scale(${haloScale.toFixed(3)})`
-  stageHalo.style.opacity=String(edgeAlpha*(photoOpen?.1:1))
+  stageHalo.style.opacity=photoOpen?'.1':'1'
  }
 
- const renderKey=[displayedIndex,posX,posY,rotX,rotY,rotZ,curScale,w,h].map(v=>v.toFixed(4)).join('/')
+ // Subtle watermark mouse parallax
+ if(watermarkEl&&!reduced.matches){
+  watermarkEl.style.setProperty('--wm-px',(mouse.cx*-18).toFixed(1)+'px')
+  watermarkEl.style.setProperty('--wm-py',(mouse.cy*10).toFixed(1)+'px')
+ }
+
+ const renderKey=[displayedIndex,posX,posY,rotX,rotY,rotZ,curScale,panelW,panelH].map(v=>v.toFixed(4)).join('/')
  if(order.length&&(needsRender||renderKey!==lastRenderKey)&&renderer&&!rendererLost&&requested&&bouquetCache.has(displayedIndex)){
   stage.updateMatrixWorld(true)
   bouquetRig.getWorldPosition(worldCenter)
@@ -1050,8 +1150,12 @@ function frame(now){
   }
  }
 
- if(!reduced.matches&&(!frame.clock||now-frame.clock>32)){
-  decorate(order.length>1?floatSlot/(order.length-1):0,scrollSpin+drag.rot,now);frame.clock=now
+ if(!reduced.matches){
+  petalPhase+=dt*(.28+Math.abs(petalSurge)*.95)
+  petalSurge*=Math.exp(-3.2*dt)
+  if(!frame.clock||now-frame.clock>28){
+   decorate(petalSurge,drag.rot+idleSway);frame.clock=now
+  }
  }
 }
 requestAnimationFrame(frame)
@@ -1304,14 +1408,15 @@ journey({cover,reduced,gsap,finish(ids,moment){
  filterState.category='all'
  filterState.budget='all'
  filterState.sameDay=false
+ quizMoment=moment||''
  syncFilterControls()
  order.splice(0,order.length,...rankedOrder)
  panel.classList.remove('is-empty')
  $('sc-empty').hidden=true
  slide=0;index=order[0]
- if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
- $('resultLabel').innerHTML='PILIHAN UNTUK '+moment.toUpperCase()+' · <span id="sc-step">01 / '+String(order.length).padStart(2,'0')+'</span>'
- renderBouquetRows()
+ renderPills()
+ syncSwitcherUI()
+ applyUniverseVisuals(index,1,true)
  ensureModel(index);triggerBouquetSwap(index,1,true)
  ScrollTrigger.refresh()
  goTo(tour)
@@ -1388,10 +1493,24 @@ initPaymentMethods()
 updateWibStatus()
 setInterval(updateWibStatus,60000)
 
+// 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Showcase + Studio)
+if(titleEl?.parentElement){
+ showcaseGarden=attachTypeGarden({
+  host:titleEl.parentElement,textEl:titleEl,palette:UNIVERSES[index]?.tg||UNIVERSES[2].tg,
+  mode:'manual',density:.56,reach:.64,allowDown:false,seed:121+index*37,reduced
+ })
+}
+const studioH2=document.querySelector('#studio .tray h2')
+if(studioH2){
+ studioGarden=attachTypeGarden({host:studioH2,textEl:studioH2,palette:TG_STUDIO,mode:'both',density:.64,reach:.76,allowDown:false,seed:42,reduced})
+}
+
 // Initial state + lazy studio + idle bouquet warm-preload
-if(showcaseBg)showcaseBg.style.backgroundImage=gradient(index)
-renderBouquetRows()
-decorate(0,0,0)
+renderPills()
+syncSwitcherUI()
+syncFilterControls()
+applyUniverseVisuals(index,1,true)
+decorate(0,0)
 
 // Deep-link hydration (?racik=...)
 const racikParam=new URLSearchParams(location.search).get('racik')
@@ -1418,14 +1537,8 @@ if(STORE.features.enableAssistant){
  })
 }
 
-// 13. TYPE GARDEN BOTANICAL TYPOGRAPHY WIRING (Studio)
-const studioH2=document.querySelector('#studio .tray h2')
-if(studioH2){
- studioGarden=attachTypeGarden({host:studioH2,textEl:studioH2,palette:TG_STUDIO,mode:'both',density:.64,reach:.76,allowDown:false,seed:42,reduced})
-}
-
 document.fonts?.ready.then(()=>{
- ;[...rowGardens,studioGarden,monGarden,...monRowGardens,...kontakGardens].forEach(g=>g?.refresh())
+ ;[showcaseGarden,studioGarden,monGarden,...monRowGardens,...kontakGardens].forEach(g=>g?.refresh())
 })
 
 new IntersectionObserver(([entry])=>{if(entry.isIntersecting)ensureStudio()},{rootMargin:'160px'}).observe($('studio'))

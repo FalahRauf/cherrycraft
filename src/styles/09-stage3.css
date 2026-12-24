@@ -7,22 +7,53 @@
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
-   1. QUICK FILTER BAR (#catalog-filters) IN .sc-header NORMAL FLOW
+   1. QUICK FILTER POPOVER (#catalog-filters) IN .sc-topbar
    -------------------------------------------------------------------------- */
-#catalog-filters {
- width: 100%;
- background: rgba(255, 250, 243, .82);
- backdrop-filter: blur(14px);
- -webkit-backdrop-filter: blur(14px);
- border: 1px solid rgba(112, 36, 55, .13);
- border-radius: 20px;
- padding: 12px 16px;
- box-shadow: 0 4px 12px rgba(45, 16, 24, .05), 0 14px 30px -10px rgba(45, 16, 24, .09);
- display: flex;
- flex-wrap: wrap;
+.sc-filter-btn {
+ display: inline-flex;
  align-items: center;
- justify-content: space-between;
- gap: 10px 22px;
+ gap: 6px;
+ padding: 8px 15px;
+ border-radius: 99px;
+ font: 500 12.5px/1.1 D, sans-serif;
+ color: var(--sc-ink, var(--wine));
+ background: var(--sc-surface, rgba(255, 250, 243, .82));
+ backdrop-filter: blur(10px);
+ -webkit-backdrop-filter: blur(10px);
+ border: 1px solid var(--sc-hairline, rgba(112, 36, 55, .22));
+ white-space: nowrap;
+ transition: background .22s, color .22s, border-color .22s, transform .2s;
+}
+
+.sc-filter-btn:hover,
+.sc-filter-btn[aria-expanded="true"],
+.sc-filter-btn.is-filtered {
+ background: var(--sc-cta-bg, var(--wine));
+ color: var(--sc-cta-fg, #fff8ee);
+ border-color: var(--sc-cta-bg, var(--wine));
+}
+
+#catalog-filters.cf-popover {
+ position: absolute;
+ top: calc(100% + 10px);
+ right: 0;
+ z-index: 16;
+ width: min(520px, calc(100vw - 36px));
+ background: rgba(255, 251, 246, .95);
+ backdrop-filter: blur(16px);
+ -webkit-backdrop-filter: blur(16px);
+ border: 1px solid rgba(112, 36, 55, .16);
+ border-radius: 20px;
+ padding: 14px 16px;
+ box-shadow: 0 8px 20px rgba(34, 10, 18, .1), 0 24px 52px -12px rgba(34, 10, 18, .22);
+ color: var(--ink);
+ display: flex;
+ flex-direction: column;
+ gap: 11px;
+}
+
+#catalog-filters[hidden] {
+ display: none;
 }
 
 #catalog-filters .cf-row {
@@ -33,7 +64,43 @@
 }
 
 #catalog-filters .cf-row--budget {
+ justify-content: flex-start;
+}
+
+#catalog-filters .cf-pop-foot {
+ display: flex;
+ align-items: center;
  justify-content: flex-end;
+ gap: 8px;
+ padding-top: 8px;
+ border-top: 1px solid rgba(112, 36, 55, .12);
+}
+
+#catalog-filters .cf-reset-btn,
+#catalog-filters .cf-close-btn {
+ padding: 6px 13px;
+ border-radius: 99px;
+ font: 500 12px/1.1 D, sans-serif;
+ transition: background .2s, color .2s, border-color .2s;
+}
+
+#catalog-filters .cf-reset-btn {
+ color: var(--wine);
+ border: 1px solid rgba(112, 36, 55, .22);
+ background: transparent;
+}
+
+#catalog-filters .cf-reset-btn:hover {
+ background: rgba(112, 36, 55, .08);
+}
+
+#catalog-filters .cf-close-btn {
+ background: var(--wine);
+ color: #fff8ee;
+}
+
+#catalog-filters .cf-close-btn:hover {
+ background: #541626;
 }
 
 #catalog-filters .cf-label {
@@ -94,6 +161,10 @@
  cursor: pointer;
 }
 
+#catalog-filters .cf-sameday[hidden] {
+ display: none;
+}
+
 #catalog-filters .cf-sameday {
  flex: 0 0 auto;
  display: inline-flex;
@@ -128,16 +199,18 @@
 }
 
 .cf-note {
- font: italic 11px/1.3 Rose, serif;
- color: #824455;
- margin: 2px 0 0;
+ font: italic 12px/1.3 Rose, serif;
+ color: var(--sc-muted, #824455);
+ margin: 0;
  letter-spacing: .01em;
+ transition: color .4s ease;
 }
 
 .cf-note a {
- color: var(--wine);
+ color: var(--sc-title, var(--wine));
  text-decoration: underline;
  text-underline-offset: 3px;
+ transition: color .4s ease;
 }
 
 /* --------------------------------------------------------------------------
@@ -148,19 +221,18 @@ main #showcase.is-empty #model {
  filter: blur(4px);
 }
 
-main #showcase.is-empty #grip {
- opacity: 0;
- pointer-events: none;
+main #showcase.is-empty #sc-watermark {
+ opacity: .04;
 }
 
 #sc-empty {
- position: relative;
- left: auto;
- top: auto;
- transform: none;
- margin: 36px auto 48px;
- z-index: 6;
- width: min(440px, 100%);
+ position: absolute;
+ left: 50%;
+ top: 50%;
+ transform: translate(-50%, -50%);
+ margin: 0;
+ z-index: 10;
+ width: min(440px, calc(100% - 36px));
  padding: 28px 26px;
  border-radius: 20px;
  text-align: center;
@@ -244,11 +316,11 @@ main #showcase.is-empty #grip {
  border-radius: 50%;
  display: inline-grid;
  place-items: center;
- background: rgba(255, 250, 242, .86);
+ background: var(--sc-surface, rgba(255, 250, 242, .86));
  backdrop-filter: blur(8px);
  -webkit-backdrop-filter: blur(8px);
- border: 1px solid rgba(112, 36, 55, .24);
- color: var(--wine);
+ border: 1px solid var(--sc-hairline, rgba(112, 36, 55, .24));
+ color: var(--sc-ink, var(--wine));
  font-size: 17px;
  line-height: 1;
  transition: background .24s, color .24s, border-color .24s, transform .22s;
@@ -264,19 +336,19 @@ main #showcase.is-empty #grip {
 }
 
 .sc-fav-btn:hover {
- border-color: var(--wine);
+ border-color: var(--sc-title, var(--wine));
  transform: scale(1.06);
 }
 
 .sc-fav-btn[aria-pressed="true"] {
- background: var(--wine);
- border-color: var(--wine);
- color: #fff8ee;
+ background: var(--sc-cta-bg, var(--wine));
+ border-color: var(--sc-cta-bg, var(--wine));
+ color: var(--sc-cta-fg, #fff8ee);
 }
 
 .sc-fav-btn[aria-pressed="true"] svg {
- fill: #fff8ee;
- stroke: #fff8ee;
+ fill: currentColor;
+ stroke: currentColor;
  transform: scale(1.05);
 }
 
@@ -285,15 +357,17 @@ main #showcase.is-empty #grip {
  display: inline-flex;
  align-items: center;
  gap: 6px;
- padding: 9px 15px;
+ padding: 8px 14px;
  border-radius: 99px;
  font: 500 12.5px/1.1 D, sans-serif;
- background: #fff4dd;
- color: var(--wine);
- border: 1px solid rgba(186, 136, 59, .5);
+ background: var(--sc-surface, #fff4dd);
+ backdrop-filter: blur(10px);
+ -webkit-backdrop-filter: blur(10px);
+ color: var(--sc-ink, var(--wine));
+ border: 1px solid var(--sc-hairline, rgba(186, 136, 59, .5));
  box-shadow: 0 6px 16px -6px rgba(42, 14, 22, .16);
  white-space: nowrap;
- transition: background .22s, color .22s, transform .2s;
+ transition: background .22s, color .22s, border-color .22s, transform .2s;
 }
 
 .sc-compare-btn[hidden] {
@@ -301,9 +375,9 @@ main #showcase.is-empty #grip {
 }
 
 .sc-compare-btn:hover {
- background: var(--wine);
- color: #fff8ee;
- border-color: var(--wine);
+ background: var(--sc-cta-bg, var(--wine));
+ color: var(--sc-cta-fg, #fff8ee);
+ border-color: var(--sc-cta-bg, var(--wine));
  transform: translateY(-1px);
 }
 
@@ -2300,33 +2374,29 @@ main #showcase.is-empty #grip {
    6. RESPONSIVE BREAKPOINTS (1080px, 900px, 480px)
    -------------------------------------------------------------------------- */
 @media (max-width: 1080px) {
- #catalog-filters {
-  padding: 9px 11px;
-  gap: 6px;
+ #catalog-filters.cf-popover {
+  padding: 12px 14px;
+  gap: 8px;
  }
 }
 
 @media (max-width: 900px) {
- #catalog-filters {
-  flex-direction: column;
-  align-items: stretch;
-  padding: 10px 12px;
+ #catalog-filters.cf-popover {
+  left: 0;
+  right: 0;
+  width: 100%;
+  padding: 12px;
   border-radius: 16px;
-  gap: 8px;
+  gap: 9px;
  }
 
  #catalog-filters .cf-row,
  #catalog-filters .cf-pills {
-  flex-wrap: nowrap;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
+  overflow: visible;
   width: 100%;
   justify-content: flex-start;
- }
-
- #catalog-filters .cf-row::-webkit-scrollbar,
- #catalog-filters .cf-pills::-webkit-scrollbar {
-  display: none;
+  gap: 6px;
  }
 
  #catalog-filters .cf-pill {
@@ -2337,14 +2407,30 @@ main #showcase.is-empty #grip {
   display: none;
  }
 
+ .sc-filter-btn {
+  padding: 7px 12px;
+  font-size: 11.5px;
+ }
+
+ .cf-note {
+  font-size: 11px;
+  flex: 1 1 100%;
+  order: 2;
+ }
+
+ .sc-top-tools {
+  order: 1;
+  width: 100%;
+  justify-content: flex-end;
+ }
+
  #sc-empty {
-  margin: 18px auto 32px;
   padding: 20px 18px;
  }
 
  .sc-fav-btn {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
  }
 
  .sc-compare-btn {
@@ -2655,10 +2741,10 @@ main #showcase.is-empty #grip {
  #stage-halo,
  #stage-halo .sh-ring,
  #petal-burst,
- .sc-anchor,
- .sc-row-card,
- .sc-rail-dot,
- .sc-rail-dot i,
+ #sc-ribbon-back,
+ #sc-ribbon-front,
+ #sc-watermark,
+ .sc-pill i,
  .st-scale-bar > i,
  #catalog-filters .cf-pill,
  .st-pick-btn,

@@ -149,3 +149,38 @@ Tujuannya sederhana: menunjukkan **bagaimana tim memakai AI secara terarah untuk
 - Target dan strategi AI — Gabungkan showcase Gemini dengan chatbot AI dari main. Pertahankan pembacaan katalog melalui STORE dan dukungan preset Studio.
 - Hasil — Build berhasil. Chrome melalui HTTP lokal menampilkan lima baris katalog dan satu asisten pada lebar 1280 dan 390 piksel tanpa luapan horizontal.
 - Validasi manusia — Pengguna meminta integrasi kedua pembaruan. Respons layanan AI belum diuji.
+
+### [2026-12-24] Transisi Hero → Pilihan *Botanical Sunrise Horizon Dome* (Inspirasi Arsitektur Corridor Advisors)
+- **PIC:** Tim (AI-assisted)
+- **Masalah / Target:** Mengganti perpindahan kaku berbasis *scroll-snap* (`#snap`) dari Hero menuju bagian Pilihan dengan transisi kubah cahaya lembut berlapis saat di-scroll, terinspirasi secara optik/arsitektur dari `https://corridoradvisors.com/` (**tanpa menyalin kode maupun aset pihak ketiga** — 100% orisinal).
+- **Observasi Arsitektur Referensi:** Panggung 3D CSS `perspective` dengan 3 lapisan elips ber-`blur` yang membuka miring (`rotateX` ~`72deg` → ~`19deg`) dan mengembang ringan (`scaleY`) seiring scroll kontinu 1:1 tanpa *scroll-snap*, lalu menyatu mulus ke warna dasar terang section berikutnya dengan potongan `clip-path` bawah yang tajam.
+- **Hasil Teknis:**
+  - `index.html`: menambahkan `.opening-tail` dan `#hero-horizon` (3 lapis `.hh-halo-rose`, `.hh-halo-gold`, `.hh-dome-cream`), serta menghapus `<div id="snap">`.
+  - `src/styles/08-split.css`, `src/styles/07-redesign.css`, `src/styles/01-base.css`: mengimplementasikan palet *botanical sunrise* (`#c95c78` → `#e6be82` → `#fff8ef`) dengan `perspective: 1400px` murni CSS (nol WebGL tambahan), scrim penghalus sambungan atas `main #showcase::before`, pemangkasan `clip-path` bawah agar nol garis sambungan, dukungan `prefers-reduced-motion`, aturan aman Quiz (`data-scene="1..4"` otomatis menyembunyikan `#hero-horizon` & `.opening-tail`), dan membersihkan aturan mati `#snap`.
+  - `src/js/app.js`: menghapus `installSnap`, menetralkan fade `--out` pada `.cover`, menyambungkan `--hh-rx`, `--hh-sy`, `--hh-rose`, dan `--hh-gold` dengan redaman halus di `frame(now)`, menyelaraskan transisi navbar (`y > h * 0.42`), dan menunda alokasi WebGL buket (`y > h * 0.45`).
+- **Validasi & Koreksi Manusia (Browser HTTP Desktop `1440×900` & Mobile `390×844`):**
+  - `npm.cmd run build` & `npm.cmd run publish` lulus (`Built bundle.js, 4 chunks, and styles.css (10 layers).`).
+  - **0 console errors**, **0 failed local requests** (31 request lokal sukses).
+  - Desktop & Mobile terverifikasi lewat tangkapan layar langsung: `scrollY = 0` Hero murni tanpa bocoran krem, scroll kontinu tanpa *snap hijack* (berhenti tepat di `scrollY = 183`, `300`, `507`, `750`, `1083`), sambungan kubah ke `#showcase` (`#fff8ef`) mulus tanpa garis batas, navbar beralih ke frosted light secara halus, **Quiz** (`Temukan buketmu ↗` & `← Kembali`) tetap berfungsi mulus di `100svh` dengan `#hero-horizon` tersembunyi, seluruh section bawah (Row 1–5 zig-zag, `#studio`, `#aturan-stage`, `#toko`) bebas regresi, dan Mobile bebas *horizontal overflow*.
+
+### [2026-12-24] Rombak Total Pilihan: Panggung Tunggal `100svh` 1-Buket (*Floral Universes* — Inspirasi Reel `@srii_tech_`)
+- **PIC:** Tim (AI-assisted)
+- **Masalah / Target:** Setelah meninjau referensi Instagram Reel (`Dgcn4lfB3XV`, *"BLOOM — The Art of Flowers"* oleh `@srii_tech_`), pengguna meminta bagian di bawah Hero dirombak total menjadi **1 layar ringkas berisi 1 buket mengambang yang bisa diganti-ganti** agar tidak terlalu banyak slide/scroll panjang.
+- **Strategi AI / Implementasi Orisinal:** Mempelajari konsep tata letak dan gerak dari tangkapan layar Reel (tanpa menyalin kode maupun aset pihak ketiga — 100% orisinal, nol konteks WebGL tambahan), lalu mengganti arsitektur 5 baris zig-zag dengan 1 panggung `100svh` interaktif.
+- **Hasil Teknis:**
+  - `index.html`: mengganti `#bouquet-rows`/`#bouquet-rail` menjadi panggung `#showcase[data-theme="light"]` berisi `#sc-watermark`, 2 layer pita satin SVG (`#sc-ribbon-back`, `#sc-ribbon-front`), `#stage-halo`, 1 `#model` 3D *lazy-load*, `#petal-burst` Canvas 2D, `.sc-topbar` dengan *popover* `#catalog-filters`, `.sc-main` split editorial + `#sc-visual-slot`, dan `.sc-footer` 3 zona (`01 / 05` | `← [5 pill] →` | `Gulir ke studio ↓`).
+  - `src/js/app.js`: menambahkan `UNIVERSES` (5 tema warna terang/gelap adaptif; slot awal `Rosé Artifisial` terang agar menyatu mulus ke `#hero-horizon`), `sweepRibbon()`, *crossfade* latar radial, *Whirl-Bloom* `2π` + *lateral glide* + `petalBurst`, kontrol `←`/`→`, klik 5 pill, *swipe* horizontal, keyboard `ArrowLeft`/`ArrowRight`, *popover* Filter (`#sc-filter-toggle`), sinkronisasi `header.on-dark`, dan 1 instance `showcaseGarden` (`Type Garden`).
+  - `src/styles/07-redesign.css` & `src/styles/09-stage3.css`: menghapus CSS zig-zag lama, menambahkan variabel tema `--sc-*` terang/gelap, mengubah `#catalog-filters` menjadi *popover* melayang, menyelaraskan `.sc-fav-btn` & `.sc-compare-btn` terhadap tema gelap, dan mempertahankan dukungan `prefers-reduced-motion: reduce`.
+- **Validasi & Koreksi Manusia (Browser HTTP Desktop `1440×900` & Mobile `390×844`):**
+  - Build & publish lulus (`Built bundle.js, 4 chunks, and styles.css (10 layers).`, `Published production bundle to dist/.`); **0 console errors**, **0 failed local requests**.
+  - **Uji awal** lulus semua fitur inti (5 *universe* `01..05` + `on-dark`, sapuan pita satin & *petal burst*, Filter `Bunga Segar` `01/03` & `Uang` *empty state*, `Foto asli ↗`, `Bandingkan (2/2)`, `Mawar Putih` → Studio `8 tangkai · Compact`, `#aturan-stage`, `#toko`), namun inspeksi screenshot menemukan **4 detail UX**:
+    1. Kelopak `#dust` memakai `translateY(%)` sehingga mengumpul di tepi atas → diganti ke `svh` agar tersebar merata penuh.
+    2. `#catalog-filters .cf-sameday` menimpa `[hidden]` sehingga `Same-Day` unconfirmed tampil → ditambahkan `[hidden] { display: none; }`.
+    3. Chip filter di Mobile terpotong secara horizontal (`"Blo..."`, `"Rp60r"`) → diubah ke `flex-wrap: wrap`.
+    4. FAB `Konsultasi Buket` menutupi `Gulir ke studio ↓` (Desktop) & `#sc-next` (Mobile) → `padding-bottom` `.sc-shell` ditambah (Desktop `clamp(74px,8.6svh,86px)`, Mobile `68px`).
+  - **Re-verifikasi** pasca-perbaikan lulus penuh: **0 console errors**, **0 failed local requests** (50 request), jarak bersih `27.8px` (Desktop) & `11.8px` (Mobile) di atas FAB, klik `#sc-next` mobile tanpa *auto-scroll*, kelopak tersebar penuh, chip mobile terbungkus utuh, `Same-Day` tersembunyi, dan nol *horizontal overflow* (`374.67px <= 390px`).
+
+### 2026-12-24 | Tim bersama Codex | Integrasi tampilan satu buket
+- Target dan strategi AI — Ambil perubahan Gemini sejak integrasi terakhir dan pertahankan chatbot AI dari main.
+- Hasil — Build sukses. Klik berikutnya menampilkan 02 pada Chrome HTTP lokal lebar 1280 dan 390 piksel. Satu widget asisten muncul dan lebar halaman sesuai viewport.
+- Validasi manusia — Pengguna meminta agar perubahan tim tidak bertabrakan. Tinjauan visual akhir menunggu tim.

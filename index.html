@@ -46,41 +46,76 @@
    <div id="story" aria-live="polite"></div>
    <button id="back" hidden>← Kembali</button>
   </div>
+  <div class="opening-tail" aria-hidden="true"></div>
+  <div id="hero-horizon" aria-hidden="true">
+   <div class="hh-stage">
+    <i class="hh-layer hh-halo-rose"></i>
+    <i class="hh-layer hh-halo-gold"></i>
+    <i class="hh-layer hh-dome-cream"></i>
+   </div>
+  </div>
  </section>
 
- <div id="snap" aria-hidden="true"></div>
-
- <!-- Vertical 5-Row Alternating Zig-Zag Showcase with Floating 3D Bouquet -->
+ <!-- Single-Viewport 1-Bouquet Interactive Floral Universe Showcase -->
  <div id="showcase-tour">
-  <section id="showcase" aria-label="Pilihan buket">
-   <!-- Layer A: Sticky Ambient Backdrop, Drifting Petals & Live Floor Halo (z-index: 0) -->
-   <div class="sc-bg-wrap" aria-hidden="true">
-    <div class="sc-bg-sticky">
-     <div id="showcase-bg"></div>
-     <div id="wipe"></div>
-     <div id="dust"></div>
-     <div id="stage-halo">
-      <i class="sh-ring"></i>
-      <i class="sh-ring sh-ring--2"></i>
-      <i class="sh-shadow"></i>
-     </div>
-    </div>
+  <section id="showcase" data-theme="light" aria-label="Pilihan buket">
+   <!-- Ambient Floral Universe Backdrop, Crossfade Layer, Giant Watermark & Multi-Depth Petals -->
+   <div id="showcase-bg" aria-hidden="true"></div>
+   <div id="wipe" aria-hidden="true"></div>
+   <div id="sc-watermark" aria-hidden="true">Rosé</div>
+   <div id="dust" aria-hidden="true"></div>
+
+   <!-- Rear Satin Ribbon Arc (behind 3D bouquet) -->
+   <svg id="sc-ribbon-back" class="sc-ribbon-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+     <linearGradient id="sc-rb-grad-back" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#c93e65" stop-opacity="0"/>
+      <stop offset="28%" stop-color="#c93e65" stop-opacity="0.45"/>
+      <stop offset="68%" stop-color="#f2a8be" stop-opacity="0.55"/>
+      <stop offset="100%" stop-color="#fff0f4" stop-opacity="0"/>
+     </linearGradient>
+    </defs>
+    <path class="sc-rb-path" fill="none" stroke="url(#sc-rb-grad-back)" stroke-width="26" stroke-linecap="round" d="M -120 710 C 260 540, 620 220, 1020 320 C 1220 370, 1360 250, 1560 110"/>
+   </svg>
+
+   <!-- Soft Ground Aura + Blooming Halo Rings (tracked under bouquet) -->
+   <div id="stage-halo" aria-hidden="true">
+    <i class="sh-ring"></i>
+    <i class="sh-ring sh-ring--2"></i>
+    <i class="sh-shadow"></i>
    </div>
 
-   <!-- Layer B: Real Vertical Scrolling Flow — Header/Filters + 5 Stacked Zig-Zag Rows (z-index: 2) -->
-   <div class="sc-flow">
-    <div class="sc-header">
-     <div class="sc-header-top">
-      <div class="sc-header-copy">
-       <div id="resultLabel">PILIHAN BUKET · <span id="sc-step">01 / 05</span></div>
-       <h2 class="sc-section-title">Lima rangkaian <em>bunga pilihan.</em></h2>
-      </div>
-      <div class="sc-header-meta">
-       <button id="sc-compare-btn" type="button" class="sc-compare-btn" hidden>Bandingkan (0/2)</button>
-       <p id="cf-note" class="cf-note">Foto dan harga hanya contoh. <a href="https://www.instagram.com/jasmine_bouquett/" target="_blank" rel="noopener">Lihat koleksi Jasmine ↗</a></p>
-      </div>
+   <!-- Single Lazy 3D WebGL Bouquet Canvas -->
+   <div id="model" aria-label="Buket 3D"></div>
+
+   <!-- Front Satin Ribbon Arc + Specular Sheen (sweeps over bouquet during transition) -->
+   <svg id="sc-ribbon-front" class="sc-ribbon-svg" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <defs>
+     <linearGradient id="sc-rb-grad-front" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff0f4" stop-opacity="0"/>
+      <stop offset="22%" stop-color="#f2a8be" stop-opacity="0.82"/>
+      <stop offset="56%" stop-color="#c93e65" stop-opacity="0.92"/>
+      <stop offset="84%" stop-color="#f2a8be" stop-opacity="0.62"/>
+      <stop offset="100%" stop-color="#fff0f4" stop-opacity="0"/>
+     </linearGradient>
+    </defs>
+    <path class="sc-rb-path" fill="none" stroke="url(#sc-rb-grad-front)" stroke-width="18" stroke-linecap="round" d="M -80 560 C 280 760, 740 720, 1040 460 C 1210 310, 1340 420, 1540 240"/>
+    <path class="sc-rb-sheen" fill="none" stroke="#ffffff" stroke-opacity="0.52" stroke-width="3.5" stroke-linecap="round" d="M -80 560 C 280 760, 740 720, 1040 460 C 1210 310, 1340 420, 1540 240"/>
+   </svg>
+
+   <!-- Zero-WebGL Canvas 2D Swirling Petal Burst -->
+   <canvas id="petal-burst" aria-hidden="true"></canvas>
+
+   <!-- Full-Viewport 3-Zone Editorial Stage Shell -->
+   <div class="sc-shell">
+    <!-- Top Utility Bar (minimal: Filter Popover Trigger, Compare Trigger, Disclaimer Link) -->
+    <div class="sc-topbar">
+     <p id="cf-note" class="cf-note">Contoh katalog &amp; estimasi · <a href="https://www.instagram.com/jasmine_bouquett/" target="_blank" rel="noopener">@jasmine_bouquett ↗</a></p>
+     <div class="sc-top-tools">
+      <button id="sc-compare-btn" type="button" class="sc-compare-btn" hidden>Bandingkan (0/2)</button>
+      <button id="sc-filter-toggle" type="button" class="sc-filter-btn" aria-expanded="false" aria-controls="catalog-filters">Filter</button>
      </div>
-     <div id="catalog-filters" class="cf-panel" role="region" aria-label="Filter cepat katalog">
+     <div id="catalog-filters" class="cf-panel cf-popover" role="region" aria-label="Filter cepat katalog" hidden>
       <div class="cf-row">
        <span class="cf-label">Kategori</span>
        <div id="cf-categories" class="cf-pills" role="group" aria-label="Filter kategori"></div>
@@ -90,10 +125,44 @@
        <div id="cf-budgets" class="cf-pills" role="group" aria-label="Filter budget"></div>
        <button id="cf-sameday" type="button" class="cf-sameday" aria-pressed="false" hidden>Same-Day</button>
       </div>
+      <div class="cf-pop-foot">
+       <button id="cf-reset" type="button" class="cf-reset-btn" hidden>Reset filter</button>
+       <button id="cf-close" type="button" class="cf-close-btn">Tutup</button>
+      </div>
      </div>
     </div>
 
-    <!-- Empty State Card (in normal flow when filter matches 0 items) -->
+    <!-- Main Split: Left Luxury Editorial Info | Right Open 1-Bouquet Focal Stage -->
+    <div class="sc-main">
+     <div class="sc-editorial" aria-live="polite">
+      <div class="sc-eyebrow-row">
+       <i class="sc-eyebrow-rule" aria-hidden="true"></i>
+       <div id="resultLabel">BUNGA ARTIFISIAL · PILIHAN</div>
+      </div>
+      <div class="tg-headline-slot">
+       <h2 id="sc-title" class="sc-title"><span class="sc-title-up">ROSÉ</span><em class="sc-title-em">artifisial.</em></h2>
+      </div>
+      <div class="sc-meta-line">
+       <strong id="sc-price">± Rp135.000</strong>
+       <span class="sc-meta-sep" aria-hidden="true">·</span>
+       <span id="sc-spec">Artifisial pink · pita kotak</span>
+      </div>
+      <p id="sc-desc" class="sc-desc"></p>
+      <div class="sc-cta-row">
+       <a id="sc-build" href="#studio" class="sc-cta-main">Rangkai versi ini ↗</a>
+       <button id="sc-photo-btn" type="button" class="sc-cta-ghost">Foto asli ↗</button>
+       <button id="sc-fav-btn" type="button" class="sc-fav-btn" aria-pressed="false" aria-label="Simpan ke favorit">♡</button>
+      </div>
+     </div>
+
+     <!-- Open 1-Bouquet Interactive Target Zone (measured dynamically to position 3D bouquet) -->
+     <div id="sc-visual-slot" class="sc-visual-slot">
+      <img id="sc-fallback-img" class="sc-fallback-img" alt="">
+      <span class="sc-stage-hint">↔ Geser untuk putar · atau klik panah</span>
+     </div>
+    </div>
+
+    <!-- Empty State (centered over stage when filter returns 0 items) -->
     <div id="sc-empty" hidden role="status" aria-live="polite">
      <small>FILTER KATALOG</small>
      <h3 id="sc-empty-title">Belum ada buket yang cocok</h3>
@@ -104,16 +173,17 @@
      </div>
     </div>
 
-    <!-- All 5 Stacked Zig-Zag Bouquet Rows (populated dynamically from STORE.catalog / order) -->
-    <div id="bouquet-rows" class="sc-rows"></div>
-   </div>
-
-   <!-- Layer C: Sticky Floating 3D Bouquet WebGL Canvas + Zero-WebGL Petal Burst + Side Step Rail (z-index: 4) -->
-   <div class="sc-fg-wrap" aria-hidden="true">
-    <div class="sc-fg-sticky">
-     <div id="model" aria-label="Buket 3D"></div>
-     <canvas id="petal-burst"></canvas>
-     <nav id="bouquet-rail" class="sc-rail" aria-label="Navigasi urutan buket"></nav>
+    <!-- Bottom 3-Zone Editorial Switcher Bar -->
+    <div class="sc-footer">
+     <div id="sc-counter" class="sc-counter">
+      <strong id="sc-step">01</strong><span id="sc-total">/ 05</span>
+     </div>
+     <div id="sc-switcher" class="sc-switcher" aria-label="Ganti buket">
+      <button id="sc-prev" type="button" class="sc-nav-btn" aria-label="Buket sebelumnya">←</button>
+      <div id="sc-pills" class="sc-pills" role="tablist" aria-label="Daftar buket"></div>
+      <button id="sc-next" type="button" class="sc-nav-btn" aria-label="Buket berikutnya">→</button>
+     </div>
+     <a id="sc-scroll-cue" class="sc-scroll-cue" href="#studio-stage">Gulir ke studio ↓</a>
     </div>
    </div>
 
