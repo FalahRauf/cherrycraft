@@ -1,6 +1,6 @@
 # PRD — Landing Page Interaktif UMKM Florist (*Studio Buket Custom*)
 
-> **Status Dokumen:** `v2.0 (Tahap 3)` — 24 Desember 2026
+> **Status Dokumen:** `v2.1 (Tahap 4 — Jasmine Bouquet + Studio Bunchy-Inspired)` — 24 Desember 2026
 > **Objek UMKM** Jasmine Bouquet, Purwokerto. [TERVERIFIKASI oleh pengguna] Instagram @jasmine_bouquett serta dua pin Google Maps, Unsoed dan UMP.
 > **Pilih cabang** membuka peta satelit Esri dari beranda dan Kontak. Pilihan tersimpan lokal dan masuk draf WhatsApp. Gerakan perspektif 2,65 detik dinonaktifkan bila pengguna memilih pengurangan gerak.
 > **[MENUNGGU KONFIRMASI]** Foto, harga, ketentuan, jam dan kontak. Nomor sementara bersumber dari https://id.scribd.com/document/1026546716/Money-Bouquet-2. Semua penyebutan SunnyRose di bawah merupakan riwayat prototipe.
@@ -20,7 +20,7 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 | Kesesuaian Tema & Ide | **15%** | Studi kasus *digital gap* nyata UMKM florist: IG rapi tapi belum punya website resmi & katalog masih PDF GDrive. |
 | Fungsionalitas | **25%** | Filter katalog cepat (kategori, budget, Same-Day), Wishlist & Bandingkan 2 buket, Quiz 4 langkah sinkron dinamis, preview 3D & foto asli inline, **Studio Buket avatar-style → Order Blueprint PNG + QR `?racik=` + draf WA**, Info Toko WIB, Tips Perawatan, dan Asisten Lokal. |
 | UI/UX Design | **15%** | Arah visual editorial hangat (*anti-slop*), tipografi berkarakter, navigasi jelas, transisi halus, responsif Desktop & HP, bebas modal yang mengganggu. |
-| Kreativitas & Inovasi | **25%** | Hero mawar 3D prosedural + kupu-kupu, Quiz cat air, tur buket 3D, **Avatar-Style Bouquet Customizer**, **Auto Color-Match foto outfit/kebaya lokal**, **Order Blueprint Ticket PNG + QR binary v2**, toggle latar wisuda, dan Asisten Florist lokal tanpa API key. |
+| Kreativitas & Inovasi | **25%** | Hero mawar 3D prosedural + kupu-kupu, Quiz cat air, tur buket 3D, **peta cabang Unsoed/UMP (Street View + transisi satelit Esri)**, **Studio Buket *Auto-Arrangement* bergaya Bunchy (14 sprite foto studio + *phyllotaxis* + *tap-to-remove*)**, **Auto Color-Match foto outfit/kebaya lokal**, **Order Blueprint Ticket PNG + QR binary v3**, toggle latar wisuda, dan Asisten Florist lokal tanpa API key. |
 | Implementasi VibeCoding | **20%** | Workflow terstruktur (`AGENTS.md`, `PRD.md`, `ARCHITECTURE.md`, `VIBECODING_LOG.md`), orkestrasi subagent paralel dengan kepemilikan file terpisah, iterasi tercatat di Git, dan validasi manusia pada data/lisensi. |
 
 ---
@@ -51,20 +51,22 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
    * **Filter Rentang Budget:** *Semua Budget / `< Rp60rb` / `Rp60rb–100rb` / `> Rp100rb`*.
    * **Toggle `Same-Day`:** terikat flag `STORE.features.showSameDayFilter` dan berstatus **`[MENUNGGU KONFIRMASI]`** (`sameDayConfirmed: false`) agar tidak diklaim final sebelum dikonfirmasi toko.
    * Showcase interaktif (rotasi 3D `.glb` *lazy-load* + navigasi daftar & thumbnail) + toggle **Foto Asli Inline** berbingkai (tanpa popup modal) lengkap dengan harga acuan & tombol WhatsApp per produk.
-4. **Studio Buket (*Avatar-Style Customizer*) — Fitur Unggulan**
-   User merakit buket seperti menyusun karakter avatar melalui **7 tab kategori** (`Cover`, `Bunga`, `Snack`, `Aksesoris`, `Uang`, `Pita`, `Ucapan`), lalu *drag-and-drop* bebas di kanvas (geser, ubah ukuran, putar 15°, bawa ke depan, hapus, **Undo/Redo** hingga 45 riwayat, **maks. 16 isi**):
+4. **Studio Buket (*Bunchy-Inspired Auto-Arrangement Customizer*) — Fitur Unggulan**
+   User merangkai buket seintuitif memilih bunga asli lewat **3 tampilan *bottom-bar*** (`Isi Buket`, `Wadah & Pita`, `Ucapan`), lalu engine otomatis menyusun buket dengan *golden-angle phyllotaxis*, *color dispersion*, *circle packing*, *auto-greenery*, dan fisika pegas (**maks. 30 tangkai/isi**, *tap-to-remove* langsung di kanvas + toast `Urungkan` 6 detik, tombol *Undo/Redo* 45 riwayat, tombol *Shuffle* `seed`, serta ringkasan `#stem-sheet` dari pill `#count`):
    * **3 Wadah:** *Buket Tangan*, *Bloombox Tabung*, dan *Gift Box*.
    * **Cover & Kertas Wrapping:** 4 jenis kertas (*Cellophane Matte*, *Kraft*, *List Emas*, *Satin / Holo*) dengan variasi warna masing-masing.
-   * **15 Bentuk Dasar + *Color Tinting* (Tanpa Merek Dagang Asli):**
-     * **Bunga (6):** Mawar, Aster, Hortensia, Gerbera, Pompon, Matahari.
-     * **Jajan / Snack (4 generik bebas merek):** Cokelat Bar, Snack Pouch, Biskuit Box, Permen Loli.
-     * **Aksesoris (4):** Eucalyptus, Baby's Breath, Boneka Mini, Topper Aksen.
+   * **18 Bentuk Dasar (`0..17`) + 14 Sprite Foto Studio `.webp` + *Color Tinting* (Tanpa Merek Dagang Asli):**
+     * **Populer (15 *quick-pick* 1 ketuk):** kartu lingkaran foto bergaya Bunchy (*grid* 4 kolom di Desktop, *horizontal swipe strip* 1 baris di Mobile).
+     * **Bunga (8 sprite foto studio):** Mawar, Aster, Hortensia, Gerbera, Anyelir, Matahari, Ranunculus, Tulip.
+     * **Daun (3 sprite foto studio + toggle `Daun Otomatis`):** Eucalyptus, Baby's Breath, Pakis Hijau.
+     * **Jajan / Snack (4 generik bebas merek):** Cokelat Bar, Snack Pouch, Biskuit Box, Permen Loli + kolom catatan merek pilihan.
+     * **Aksesoris (2):** Boneka Mini, Topper Aksen.
      * **Uang (1):** Kipas Uang dengan pecahan **Rp5.000, Rp20.000, Rp50.000, Rp100.000** *(berlabel jelas `ILUSTRASI` & `CONTOH`, bukan uang asli)*.
-   * **Urutan Layer Otomatis (9 Lapis):** wadah belakang → tangkai → pengisi/daun → isi utama → aksesoris depan → wadah depan & trim → pita → kartu ucapan mini → ring seleksi (hanya mode edit).
-   * **5 Template Cepat:** *Kosong*, *Bunga*, *Snack*, *Money*, *Mix* (serta preset *Bloombox*, *Gift Box*, dan 7 preset katalog).
+   * **Kompositor Softbox Canvas 2D (8 Pass):** bayangan dinding/kontak → wadah belakang → tangkai Bezier → daun/filler → *backing foliage* (*cavity AO* + *throat fade*) → *inter-bloom AO* → *unified bloom dome lighting* → wadah depan, pita, & kartu ucapan mini.
+   * **5 Template Cepat + `Kejutkan ✨`:** *Bunga* (default 14 tangkai kertas krem & pita sage), *Snack*, *Money*, *Mix*, *Kosong* (serta preset *Bloombox*, *Gift Box*, dan 7 preset katalog).
    * **Pita (*Ribbon*):** 3 model (*Klasik*, *Ganda*, *Minimalis*) × 3 bahan (*Satin*, *Gingham*, *Organza*) × 8 warna.
-   * **Kartu Ucapan:** input teks (maks. 160 karakter) yang ikut tampil sebagai kartu mini di kanvas, Blueprint PNG, dan draf WA.
-   * **Ketahanan & Umpan Balik:** *auto-save* draf otomatis ke `localStorage` (`sr_studio_draft_v2`) dan indikator **`"Memuat…"`** pada tombol unduh sebelum chunk/sprite siap.
+   * **Kartu Ucapan:** input teks (maks. 160 karakter) yang ikut tampil sebagai kartu mini di kanvas, Blueprint PNG (`JB-XXXX` + nama cabang terpilih), dan draf WA.
+   * **Ketahanan & Umpan Balik:** *auto-save* draf otomatis ke `localStorage` (`sr_studio_draft_v3`, dengan fallback baca `v2`) dan indikator **`"Memuat…"`** pada tombol unduh sebelum chunk/sprite siap.
 5. **Panduan Pemesanan, Info Toko Real-Time WIB & Kredit**
    * **Status Buka/Tutup Real-Time WIB** (`Asia/Jakarta`, diperbarui tiap 60 detik) pada band kontak — disertai label `(estimasi)` karena jam operasional belum diverifikasi pemilik.
    * **Tips Perawatan 4 Kategori:** *Bunga Segar*, *Bunga Artifisial*, *Buket Camilan*, *Buket Uang*.
@@ -74,7 +76,7 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 ### B. Inovasi Unggulan & UX Tambahan (Opsi A — Sudah Diimplementasikan di Kode)
 
 1. **Auto Color-Match Foto Outfit / Kebaya (100% Lokal):** analisis warna dominan foto menggunakan Canvas API di browser (*k-means* + jarak warna persepsi *redmean*, nol unggah ke server) untuk menyarankan kombinasi kertas, pita, dan bunga yang serasi.
-2. **Order Blueprint Ticket PNG (`1100 × 1780`) + QR Code Link Racikan (`?racik=`) & Salin Link:** ekspor tiket referensi visual lengkap (kode draf, tanggal, pratinjau buket berlatar krem bersih, ringkasan isi/kertas/pita/ucapan, dan QR ISO/IEC 18004 mandiri dengan encoding *binary v2* kompak sehingga muat hingga 16 isi dalam kapasitas QR Version 10-L / 271 byte) + tombol *Salin tautan* untuk membuka ulang racikan yang sama via deep-link `?racik=`.
+2. **Order Blueprint Ticket PNG (`1100 × 1780`) + QR Code Link Racikan (`?racik=`) & Salin Link:** ekspor tiket referensi visual lengkap (kode draf `JB-XXXX`, tanggal, pratinjau buket berlatar krem bersih, ringkasan isi/kertas/pita/ucapan, cabang terpilih `Unsoed`/`UMP`, dan QR ISO/IEC 18004 mandiri dengan encoding **binary v3** kompak `7B header + 4B/item` termasuk `seed` & `autoGreenery` sehingga muat hingga **30 isi** dalam kapasitas QR Version 10-L / 271 byte; kompatibel mundur dengan `v2`/`v1`) + tombol *Salin Link* untuk membuka ulang racikan yang sama via deep-link `?racik=`.
 3. **Toggle Latar Pratinjau Wisuda:** *Studio Krem* / *Toga Hitam* / *Outdoor Terang* untuk membantu pembeli membayangkan kontras buket saat difoto (tidak memengaruhi latar krem pada Blueprint PNG ekspor).
 4. **Indikator Skala Ukuran:** badge proporsi otomatis **Petite – Compact – Medium – Grand** berdasarkan bobot visual & skala tiap isi.
 5. **Generator Ide Kartu Ucapan:** rekomendasi kalimat berdasarkan penerima (*Sahabat*, *Pasangan*, *Keluarga*, *Dosen*) dan nada (*Tulus*, *Lucu*, *Sopan*).
@@ -129,10 +131,10 @@ Membangun **landing page interaktif berbasis frontend** yang menjembatani kesenj
 
 * [ ] Izin resmi & verifikasi data partner florist terdokumentasi (chat/surat singkat).
 * [x] Seluruh fitur *Must-Have* dan inovasi Opsi A diimplementasikan *frontend-only* (tanpa backend, tanpa API key) serta data toko terpusat di `src/data/store.js`.
-* [x] Studio Buket memiliki 7 tab kategori (**Cover, Bunga, Snack, Aksesoris, Uang berlabel ilustrasi, Pita, Ucapan**), 3 wadah, 15 bentuk dasar + *color tinting*, *drag-and-drop*, Undo/Redo, *auto-save* `localStorage`, Order Blueprint PNG + QR `?racik=`, serta draf WA rapi.
-* [ ] Pengujian menyeluruh browser (Desktop & Mobile) tanpa error console untuk seluruh fitur Tahap 3 *(sedang berjalan / dijadwalkan tepat setelah pembaruan dokumentasi)*.
+* [x] Studio Buket memiliki 3 tampilan *bottom-bar* (**Isi Buket** 6 kategori *Populer/Bunga/Daun/Snack/Aksesoris/Uang* + `Daun Otomatis`, **Wadah & Pita**, **Ucapan**), 3 wadah, 18 bentuk dasar + 14 sprite foto studio `.webp` + *color tinting*, *auto-arrangement phyllotaxis*, *tap-to-remove*, *Shuffle*, *Undo/Redo*, maks. 30 tangkai/isi, *auto-save* `localStorage` (`sr_studio_draft_v3`), Order Blueprint PNG (`JB-XXXX` + cabang) + QR binary v3 `?racik=`, serta draf WA rapi.
+* [x] Pengujian menyeluruh browser (Desktop `1440×900` & Mobile `390×844`) tanpa error console/network untuk integrasi **Jasmine Bouquet** (`branch-map.js` Unsoed/UMP) & Studio Buket Tahap 4.
 * [ ] Audit lisensi/orisinalitas akhir selesai (review `type-garden.js`, orisinalitas `journey.js`/`journey-scene.js`, serta izin foto katalog).
-* [x] Struktur folder rapi (`src/`, `scripts/`, `docs/`), 9 lapisan CSS terurut tanpa file override baru `!important`, dan build produksi (`npm run build && npm run publish`) berhasil menghasilkan `dist/`.
+* [x] Struktur folder rapi (`src/`, `scripts/`, `docs/`), **10 lapisan CSS** terurut (`01-base.css` s.d. `10-branch-map.css`) tanpa file override baru `!important`, dan build produksi (`npm run build && npm run publish`) berhasil menghasilkan `dist/`.
 * [ ] Final deploy ke Vercel setelah verifikasi Tahap 3 dan rekaman video showcase 3–5 menit.
 
 ### Pratinjau jalan dan perpindahan cabang

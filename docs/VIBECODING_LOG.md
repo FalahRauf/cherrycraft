@@ -91,13 +91,36 @@ Tujuannya sederhana: menunjukkan **bagaimana tim memakai AI secara terarah untuk
 - **Hasil** Panorama interaktif, pilihan Satelit, dan perpindahan dua arah. Tautan pin asli tetap dipakai untuk navigasi.
 - **Validasi manusia** Pengguna meminta tampilan jalan dan menilai satelit sebelumnya buram. Validasi akhir pengguna masih menunggu.
 
-### [2026-12-24] Implementasi Chatbot Asisten Florist v2.0 (Branch `feat/chatbot-ai`)
+### [2026-12-24] Tahap 4 — Redesain Studio Buket Bergaya Bunchy (Riset REA, Sprite Foto Studio & Auto-Arrangement Canvas 2D) & Sinkronisasi ke `78b98b9` (Jasmine Bouquet)
+- **PIC:** Tim (AI-assisted, riset arsitektur via REA + implementasi orisinal + sinkronisasi GitHub `origin/main`)
+- **Masalah / Target:** Meningkatkan realisme visual & kemudahan merangkai pada Studio Buket dengan inspirasi UX dari `bunchy.co.uk`, lalu menggabungkannya dengan update terbaru di `origin/main` (`78b98b9`: brand **Jasmine Bouquet**, peta 2 cabang **Unsoed / UMP** dengan Street View & transisi satelit Esri).
+- **Riset Arsitektur REA (Hanya Inspirasi Arsitektur — Tanpa Menyalin Kode/Aset Gambar):**
+  - `list-browser-targets`: `ev_1a722ff09d1b45d5ea1e0a70dffbeab1dd16b76a239327912bfea158b655e9b8`
+  - `inspect-web-page`: `ev_34ad10e970a9e1b50db3120579b733e4eaabb73f6aac138c0289e4d1bbe98b1c`
+  - `analyze-web-bundle`: `ev_cca4e0b7d52b66afe0349c873ab9e986aee1b72849f20357efa8548f0839302e`
+  - `export-web-scripts`: `ev_ce5a27bbe582d5b44a1beeec3ba7e93bbf6cb411fb91b06143a085da915b3b14`
+  - `analyze-javascript-application`: `ev_287c4878d9714708260507a2cddc5f419155966c15850feb282f5b6883d0c533`
+- **4 Pilar Implementasi Orisinal:**
+  1. **14 Sprite Foto Studio `.webp` (`assets/studio/*.webp`, `339.930 B` / `332 KB`, *lazy-loaded*)** menggantikan `src/js/pieces.js` (483 KB base64 low-poly, dihapus): diproses lewat `scripts/process-studio-sprites.py`. Kredit: Wikimedia Commons (`Extracted pink rose.png` CC BY-SA 3.0, `A sunflower-Edited.png` Public Domain, `Daisy.png` CC BY-SA 3.0), Rawpixel via Openverse (`Plant Fern Isolated` CC0), render studio Nano Banana (`wrap_base`, `carnation`, `tulip`), serta 6 sprite studio Python *2× supersampled*.
+  2. **Auto-Arrangement Solver (`src/js/bouquet-layout.js`):** phyllotaxis *golden-angle*, *greedy RGB color dispersion*, 60 iterasi *circle-packing*, `autoGreenery` (UID negatif), `containerScale` dinamis, dan *Shuffle* deterministik (`seed`).
+  3. **Kompositor Softbox Canvas 2D 8-Pass & Fisika Pegas (`src/js/bouquet-stage.js`):** *wall shadow*, wadah belakang, tangkai Bezier, daun/filler, `backingLayer` (*cavity AO* + *throat fade*), *inter-bloom AO*, `bloomLayer` (*unified dome/keylight*), wadah depan + pita + kartu ucapan mini, *tap-to-remove*, dan `renderStillTo()`.
+  4. **Antarmuka Taktil Bergaya Bunchy (`index.html`, `src/js/studio.js`, `src/styles/09-stage3.css`):** pill `#count` → `#stem-sheet`, tombol bulat *Undo* (`↶`) & *Shuffle* (`🔀`), toast `Urungkan` (6 dtk), 3 tampilan *bottom-bar* (`Isi Buket` 6 kategori + `Daun Otomatis`, `Wadah & Pita`, `Ucapan`), kartu lingkaran (*horizontal swipe strip* mobile `<= 900px`), CTA pill gelap, serta atribusi foto terbuka di `.toko-colophon`.
+- **Upgrade Codec QR Binary v3 (`src/js/qr.js`):** header 7 byte (`FORMAT_V3 = 0x03`, `seed`, `autoGreenery`) + 4 byte/item (maks. **30 tangkai/isi**), kompatibel mundur `v2`/`v1`, dengan prefix kode draf **`JB-XXXX`** untuk Jasmine Bouquet.
+- **Integrasi ke `origin/main` (`78b98b9` — Jasmine Bouquet):**
+  - `main` disinkronkan ke `78b98b9` (mempertahankan seluruh `src/data/store.js`, `src/js/branch-map.js`, `src/styles/10-branch-map.css`, `01-base.css`, `08-split.css`, `index.html` Jasmine Bouquet, dan `assistant.js` 2 cabang).
+  - `{ explicit: true }` diterapkan kembali di `src/js/app.js` agar scroll pasif tidak menimpa deep-link `?racik=`.
+  - Blueprint PNG kini menyertakan header `Jasmine Bouquet`, kode `JB-XXXX`, dan metadata cabang terpilih (`Cabang Unsoed` / `Cabang UMP`); `CANONICAL_SHARE_ORIGIN` memakai `location.origin + location.pathname` (fallback HTTPS jika non-HTTP).
+  - Teks panduan navigasi `src/js/assistant.js` diselaraskan ke 3 tombol bilah bawah Studio baru.
+- **Ukuran Build & Validasi:** `Built bundle.js, 4 chunks, and styles.css (10 layers).`; `studio-kit.min.js` menyusut dari ~`600 KB` ke **`126,6 KB`**; seluruh 14 `.webp` di `dist/assets/studio/`. Node sanity check (0/1/5/14/30 tangkai, QR v3 `<= 270/271 B`, compat v2) dan verifikasi ulang Desktop/Mobile lulus tanpa error console/network.
+
+### [2026-12-24] Implementasi Chatbot Asisten Florist v2.0 & Sinkronisasi ke `origin/main` (`95f5f1d`)
 - **PIC** Tim bersama AI Agent
 - **Masalah / Target** Mengacu ke `docs/prd_fitur_chatbot_asisten_florist.md`: mengubah widget Asisten Florist lokal (*rule-based*) menjadi arsitektur Full AI via **Vercel Serverless Proxy (`api/chat.js`)** dengan perlindungan keamanan berlapis, HTTP security headers di `vercel.json`, dan integrasi satu klik ke Studio Buket 2D (`applyChatbotPreset`).
-- **Strategi AI** Memisahkan validasi/sanitasi ke modul murni `src/lib/chat-security.js`, memakai Gemini Interactions API (`@google/genai`, `store: false`, `gemini-3.5-flash-lite`, `max_output_tokens: 350`, `safety_settings`, JSON schema ketat, timeout 7 detik), merender balasan strictly dengan `textContent` (nol Markdown/`innerHTML`), serta menambahkan rate limit 15 req/menit per IP (Upstash Redis opsional dengan fallback in-memory).
+- **Strategi AI** Memisahkan validasi/sanitasi ke modul murni `src/lib/chat-security.js`, memakai Gemini Interactions API (`@google/genai`, `store: false`, `gemini-3.5-flash-lite`, `max_output_tokens: 350`, `safety_settings`, JSON schema ketat, timeout 15 detik server / 18 detik client), merender balasan strictly dengan `textContent` (nol Markdown/`innerHTML`), serta menambahkan rate limit 15 req/menit per IP (Upstash Redis opsional dengan fallback in-memory).
 - **Hasil Teknis**
   - Backend: `api/chat.js`, `src/lib/chat-security.js`, `scripts/dev-server.cjs`, `.env.example`, header keamanan di `vercel.json`, serta `.gitignore` (`!.env.example`).
-  - Frontend: `src/js/assistant.js` (4 quick chips, `sessionStorage` riwayat sesi, disclaimer permanen, *graceful error fallback* ke Studio 2D & WA), integrasi `onApplyChatbotPreset` di `src/js/app.js`, `applyChatbotPreset(preset)` di `src/js/studio.js`, dan styling status di `src/styles/09-stage3.css`.
+  - Frontend: `src/js/assistant.js` (4 quick chips, `sessionStorage` riwayat sesi, disclaimer permanen, *graceful error fallback* ke Studio 2D & WA), integrasi `onApplyChatbotPreset` di `src/js/app.js`, dan perbaikan `flex: 0 0 auto` pada `.bot-chips` di `src/styles/09-stage3.css`.
+  - Adaptasi Tahap 4 (`95f5f1d`): `applyChatbotPreset(preset)` di `src/js/studio.js` diperbarui agar memakai auto-arrangement solver (`normalizeState`, `bumpUidCounter`, `renderPickerCategory`, 18 `SHAPES` termasuk `ranunculus`, `tulip`, `leaf_fern`).
 - **Validasi & Koreksi Manusia**
   - Menyiapkan `.env.example` tanpa secret; `AI_API_KEY` (Google AI Studio Free Tier) diisi oleh pengguna di `.env.local` dan Vercel Environment Variables.
   - Uji otomatis meliputi validasi role `history`, truncation, pre-filter injeksi/Base64/Morse, URL stripping, post-filter output, rate limiting 15 req/menit, origin check, error 503 saat API key kosong, sanitasi preset Studio, build produksi, dan smoke-test HTTP server lokal beserta 4 security headers.

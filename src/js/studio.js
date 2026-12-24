@@ -1,6 +1,8 @@
 import { STORE } from '../data/store.js'
 import {
   STUDIO_TABS,
+  PICKER_CATEGORIES,
+  QUICK_FLOWER_PICKS,
   CONTAINERS,
   PAPER_TYPES,
   TIE_STYLES,
@@ -9,7 +11,6 @@ import {
   ITEM_PALETTES,
   MONEY_DENOMS,
   SHAPES,
-  POSITIONS_16,
   BACKDROPS,
   BUDGET_HINTS,
   HARMONIES,
@@ -24,16 +25,9 @@ import {
   getColorMeaning,
   computeScale
 } from '../data/studio-catalog.js'
-import {
-  initSprites,
-  getShapeCanvas,
-  getShapePreviewUrl,
-  getContainerCanvas,
-  getTintedRibbon,
-  getTrimImage,
-  hitTestAlpha,
-  drawMiniGreetingCard
-} from './studio-sprites.js'
+import { initSprites, getShapePreviewUrl } from './studio-sprites.js'
+import { buildArrangement } from './bouquet-layout.js'
+import { BouquetStage } from './bouquet-stage.js'
 import { analyzeOutfitImage } from './color-match.js'
 import {
   drawQrToCanvas,
@@ -44,22 +38,12 @@ import {
 
 const $ = id => document.getElementById(id)
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v))
-const MAX_ITEMS = 16
+const MAX_ITEMS = 30
 const MAX_HISTORY = 45
-const DRAFT_STORAGE_KEY = 'sr_studio_draft_v2'
-const CANONICAL_SHARE_ORIGIN = location.origin + location.pathname
-const MIN_SCALE = 0.62
-const MAX_SCALE = 1.46
-
-const ICONS = {
-  undo: 'M9 4 3 10l6 6M3 10h12a5 5 0 0 1 0 10h-3',
-  redo: 'm15 4 6 6-6 6m6-6H9a5 5 0 0 0 0 10h3',
-  minus: 'M5 12h14',
-  plus: 'M5 12h14M12 5v14',
-  rotate: 'M20 6v6h-6M20 12a8 8 0 1 0-2 6',
-  up: 'M4 11 12 5l8 6-8 6zM4 16l8 6 8-6',
-  trash: 'M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7'
-}
+const DRAFT_STORAGE_KEY = 'sr_studio_draft_v3'
+const CANONICAL_SHARE_ORIGIN = location.origin.startsWith('http')
+  ? `${location.origin}${location.pathname}`
+  : 'https://sunnyrose-florist.vercel.app/'
 
 function makeEl(tag, className, text) {
   const node = document.createElement(tag)
@@ -70,6 +54,23 @@ function makeEl(tag, className, text) {
 
 function formatRupiah(num) {
   return 'Rp' + Math.round(Number(num) || 0).toLocaleString('id-ID')
+}
+
+function parseHexRgb(hex) {
+  let clean = String(hex || '#d699ab').trim().replace(/^#/, '')
+  if (clean.length === 3) clean = clean[0] + clean[0] + clean[1] + clean[1] + clean[2] + clean[2]
+  if (!/^[0-9a-f]{6}$/i.test(clean)) return [214, 153, 171]
+  const n = parseInt(clean, 16)
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255]
+}
+
+function sameColor(hexA, hexB, tol = 18) {
+  const a = String(hexA || '').toLowerCase()
+  const b = String(hexB || '').toLowerCase()
+  if (a === b) return true
+  const [r1, g1, b1] = parseHexRgb(a)
+  const [r2, g2, b2] = parseHexRgb(b)
+  return Math.hypot(r1 - r2, g1 - g2, b1 - b2) <= tol
 }
 
 function normalizeState(raw) {
@@ -84,23 +85,29 @@ function normalizeState(raw) {
   const backdrop = BACKDROPS.some(b => b.id === raw.backdrop) ? raw.backdrop : 'cream'
   const fulfillment = raw.fulfillment === 'delivery' || raw.fulfillment === 'courier' ? 'delivery' : 'pickup'
   const budgetHint = BUDGET_HINTS.includes(raw.budgetHint) ? raw.budgetHint : BUDGET_HINTS[0]
+  const autoGreenery = raw.autoGreenery === undefined ? true : Boolean(raw.autoGreenery)
+  const seedRaw = Number(raw.seed)
+  const seed = Number.isFinite(seedRaw) && seedRaw > 0 ? Math.floor(seedRaw) & 0xffff || 42 : 42
+
+  const seenUids = new Set()
+  let seq = 1
   const items = (Array.isArray(raw.items) ? raw.items : [])
     .slice(0, MAX_ITEMS)
     .map(it => {
       const shapeId = it?.shapeId || it?.id
       const shape = getShapeById(shapeId)
       if (!shape) return null
-      const colorHex = typeof (it.colorHex || it.hex) === 'string' && /^#[0-9a-f]{3,6}$/i.test(it.colorHex || it.hex)
-        ? String(it.colorHex || it.hex).toLowerCase()
+      const colorRaw = it.colorHex || it.hex
+      const colorHex = typeof colorRaw === 'string' && /^#[0-9a-f]{3,6}$/i.test(colorRaw)
+        ? colorRaw.toLowerCase()
         : shape.defaultHex
-      const item = {
-        shapeId: shape.id,
-        x: clamp(Number(it.x) || 550, 40, 1060),
-        y: clamp(Number(it.y) || 360, 40, 980),
-        k: clamp(Number(it.k) || 1, MIN_SCALE, MAX_SCALE),
-        a: (((Number(it.a) || 0) % 360) + 360) % 360,
-        colorHex
+      let uid = Number(it.uid) | 0
+      if (uid <= 0 || seenUids.has(uid)) {
+        while (seenUids.has(seq)) seq++
+        uid = seq++
       }
+      seenUids.add(uid)
+      const item = { uid, shapeId: shape.id, colorHex }
       const denomId = it.denomId || it.denom
       if (shape.id === 'money_fan') {
         item.denomId = MONEY_DENOMS.some(d => d.id === denomId) ? denomId : '50k'
@@ -119,6 +126,8 @@ function normalizeState(raw) {
     tieMat,
     tieColor,
     backdrop,
+    autoGreenery,
+    seed,
     snackNote: String(raw.snackNote || '').slice(0, 80),
     note: String(raw.note || '').slice(0, 160),
     surpriseGift: Boolean(raw.surpriseGift),
@@ -128,8 +137,14 @@ function normalizeState(raw) {
   }
 }
 
-function getContainerAnchor(containerId) {
-  return containerId === 'bouquet' ? [550, 680] : [550, 640]
+function truncateLine(ctx, str, maxWidth) {
+  const s = String(str || '').trim()
+  if (ctx.measureText(s).width <= maxWidth) return s
+  let out = s.replace(/…+$/, '').trim()
+  while (out.length > 0 && ctx.measureText(out + '…').width > maxWidth) {
+    out = out.slice(0, -1).trimEnd()
+  }
+  return out + '…'
 }
 
 function wrapCanvasLines(ctx, text, maxWidth, maxLines = 12) {
@@ -166,14 +181,6 @@ function wrapCanvasLines(ctx, text, maxWidth, maxLines = 12) {
   return out
 }
 
-function truncateLine(ctx, str, maxWidth) {
-  let out = String(str || '').replace(/…+$/, '').trim()
-  while (out.length > 0 && ctx.measureText(out + '…').width > maxWidth) {
-    out = out.slice(0, -1).trimEnd()
-  }
-  return out + '…'
-}
-
 function drawGoldDiamond(ctx, cx, cy, r, fill = '#ba883b') {
   ctx.save()
   ctx.translate(cx, cy)
@@ -198,12 +205,25 @@ function drawRoundedRect(ctx, x, y, w, h, r) {
   }
 }
 
+function makeUndoableToast(el, message, onUndo) {
+  if (!el) return
+  el.replaceChildren()
+  el.append(makeEl('span', '', message))
+  if (onUndo) {
+    const btn = makeEl('button', 'st-toast-undo', 'Urungkan')
+    btn.type = 'button'
+    btn.onclick = () => {
+      onUndo()
+      el.replaceChildren()
+    }
+    el.append(btn)
+  }
+}
+
 export function createStudio({ presets = [] } = {}) {
   const studioEl = $('studio')
   const deskEl = studioEl?.querySelector('.desk') || null
   const canvas = $('art')
-  const ctx = canvas.getContext('2d')
-  const N = canvas.width
 
   const saveBtn = $('save')
   const waBtn = $('wa')
@@ -212,57 +232,80 @@ export function createStudio({ presets = [] } = {}) {
   const scaleEl = $('studio-scale')
   const backdropsEl = $('studio-backdrops')
   const templatesEl = $('studio-templates')
-  const tabsEl = $('studio-tabs')
   const pagesEl = $('studio-pages')
   const statusEl = $('status')
-  const historyEl = $('history')
-  const toolsEl = $('tools')
-  const boardEl = $('board')
+  const tapoutEl = $('st-tapout')
+  const undoBtn = $('btn-undo')
+  const redoBtn = $('btn-redo')
+  const shuffleBtn = $('btn-shuffle')
+  const sheetEl = $('stem-sheet')
+  const sheetTitleEl = $('stem-sheet-title')
+  const sheetListEl = $('stem-sheet-list')
+  const sheetCloseBtn = $('stem-sheet-close')
+  const cardDotEl = $('card-dot')
+  const bottomBarBtns = Array.from(studioEl?.querySelectorAll('.st-bar-icon[data-tab-target]') || [])
 
   const drafts = new Map()
-  let state = normalizeState(PRESET_TO_STUDIO[0]?.() || TEMPLATES.bunga())
+  let state = normalizeState(TEMPLATES.bunga())
+  let currentScene = buildArrangement({
+    items: state.items,
+    containerId: state.container,
+    autoGreenery: state.autoGreenery,
+    seed: state.seed
+  })
+  let nextUid = 100
   let previous = []
   let future = []
-  let selected = -1
   let activePreset = -1
-  let activeTemplateId = null
+  let activeTemplateId = 'bunga'
   let activeHarmonyId = null
-  let activeTabIdx = 0
-  let gesture = null
+  let activeTabId = 'picker'
+  let activePickerCat = 'populer'
   let loaded = false
   let noticeTimer = 0
   let saveTimer = 0
   let hasOpenedOnce = false
+  let hasTappedOut = false
   let loadedFromUrl = false
+  let lockUrlHydration = false
   let skipAutoSaveLoad = new URLSearchParams(location.search).has('racik')
+  let sheetOpen = false
 
-  // Per-category active tint state for new items & swatch selection
   const activeTints = {
-    bunga: ITEM_PALETTES.bunga[1]?.hex || '#eb8eb1',
+    bunga: ITEM_PALETTES.bunga[1]?.hex || '#ee9cb2',
     snack: ITEM_PALETTES.snack[0]?.hex || '#3e72b5',
-    aksesoris: ITEM_PALETTES.aksesoris[0]?.hex || '#6a8564'
+    aksesoris: ITEM_PALETTES.aksesoris[0]?.hex || '#a8764d'
   }
   let greetingRecipient = GREETING_RECIPIENTS[0]
   let greetingTone = GREETING_TONES[0]
   let lastColorMatch = null
   let lastRenderedPaperType = -1
 
-  // Initial loading button UX
+  function bumpUidCounter(items) {
+    for (const it of items || []) {
+      if ((it.uid | 0) >= nextUid) nextUid = (it.uid | 0) + 1
+    }
+  }
+  bumpUidCounter(state.items)
+
   if (saveBtn) {
     saveBtn.disabled = true
     saveBtn.textContent = 'Memuat…'
   }
 
   const list = () => state.items
-  const picked = () => (selected >= 0 && selected < state.items.length ? state.items[selected] : null)
   const clone = () => structuredClone(state)
 
-  function tell(text, duration = 2000) {
+  function tell(text, duration = 2200, onUndo = null) {
     if (!statusEl) return
     clearTimeout(noticeTimer)
-    statusEl.textContent = text
+    makeUndoableToast(statusEl, text, onUndo)
+    if (tapoutEl) tapoutEl.classList.add('is-hidden')
     noticeTimer = setTimeout(() => {
-      if (statusEl.textContent === text) statusEl.textContent = ''
+      statusEl.replaceChildren()
+      if (tapoutEl && !hasTappedOut && list().length > 0) {
+        tapoutEl.classList.remove('is-hidden')
+      }
     }, duration)
   }
 
@@ -280,17 +323,17 @@ export function createStudio({ presets = [] } = {}) {
           })
         )
       } catch {
-        // Ignore storage quota or private-mode restrictions
+        // Ignore storage errors (private mode / quota)
       }
     }, 300)
   }
 
   function readSavedDraft() {
     try {
-      const raw = localStorage.getItem(DRAFT_STORAGE_KEY)
+      const raw = localStorage.getItem(DRAFT_STORAGE_KEY) || localStorage.getItem('sr_studio_draft_v2')
       if (!raw) return null
       const parsed = JSON.parse(raw)
-      if (!parsed || !parsed.state) return null
+      if (!parsed?.state) return null
       return {
         state: normalizeState(parsed.state),
         activeTemplateId: typeof parsed.activeTemplateId === 'string' ? parsed.activeTemplateId : null,
@@ -310,6 +353,7 @@ export function createStudio({ presets = [] } = {}) {
   function change(fn) {
     record(clone())
     fn()
+    bumpUidCounter(state.items)
     sync()
     scheduleAutoSave()
   }
@@ -318,7 +362,7 @@ export function createStudio({ presets = [] } = {}) {
     if (!from.length) return
     to.push(clone())
     state = normalizeState(from.pop())
-    selected = -1
+    bumpUidCounter(state.items)
     sync()
     scheduleAutoSave()
   }
@@ -365,27 +409,8 @@ export function createStudio({ presets = [] } = {}) {
     return presets[activePreset]?.[0] || 'Custom Studio'
   }
 
-  function fit(o) {
-    const shape = getShapeById(o.shapeId)
-    const diam = shape?.diam || 220
-    const r = diam * o.k * 0.5
-    if (state.container === 'bouquet') {
-      o.y = clamp(o.y, r + 10, 536)
-      const halfW = Math.min(525 - r, 246 + o.y * 0.36)
-      o.x = clamp(o.x, 550 - halfW, 550 + halfW)
-    } else if (state.container === 'bloombox') {
-      o.y = clamp(o.y, r + 10, 548)
-      const halfW = Math.min(500 - r, 250 + o.y * 0.25)
-      o.x = clamp(o.x, 550 - halfW, 550 + halfW)
-    } else {
-      o.y = clamp(o.y, r + 10, 558)
-      const halfW = Math.min(505 - r, 260 + o.y * 0.25)
-      o.x = clamp(o.x, 532 - halfW, 532 + halfW)
-    }
-  }
-
   function summarizeCategories() {
-    const groups = { bunga: new Map(), snack: new Map(), aksesoris: new Map(), uang: new Map() }
+    const groups = { bunga: new Map(), daun: new Map(), snack: new Map(), aksesoris: new Map(), uang: new Map() }
     let moneySheets = 0
     let moneyTotal = 0
 
@@ -394,21 +419,21 @@ export function createStudio({ presets = [] } = {}) {
       if (!shape) continue
       if (shape.cat === 'uang') {
         const d = MONEY_DENOMS.find(m => m.id === it.denomId) || MONEY_DENOMS[2]
-        const prev = groups.uang.get(d.label) || 0
-        groups.uang.set(d.label, prev + 1)
+        groups.uang.set(d.label, (groups.uang.get(d.label) || 0) + 1)
         moneySheets += 1
         moneyTotal += d.value
       } else {
-        const cName = findColorName(it.colorHex)
+        const cName = shape.tintable ? findColorName(it.colorHex) : ''
         const key = cName ? `${shape.name} (${cName})` : shape.name
-        const prev = groups[shape.cat]?.get(key) || 0
-        groups[shape.cat]?.set(key, prev + 1)
+        const m = groups[shape.cat]
+        if (m) m.set(key, (m.get(key) || 0) + 1)
       }
     }
 
     const fmtMap = m => Array.from(m.entries()).map(([k, n]) => `${n} × ${k}`).join(', ')
     return {
       bungaText: fmtMap(groups.bunga),
+      daunText: fmtMap(groups.daun),
       snackText: fmtMap(groups.snack),
       aksesorisText: fmtMap(groups.aksesoris),
       uangText: fmtMap(groups.uang),
@@ -446,59 +471,93 @@ export function createStudio({ presets = [] } = {}) {
   }
 
   // -------------------------------------------------------------------------
-  // Header, History, Backdrop, Scale & Floating Tool Buttons
+  // Interactive Canvas Stage (100% Canvas 2D, multi-pass softbox + springs)
   // -------------------------------------------------------------------------
-  function makeIconBtn(target, id, label, fn) {
-    if (!target) return null
-    const b = document.createElement('button')
-    b.type = 'button'
-    b.id = id
-    b.title = label
-    b.setAttribute('aria-label', label)
-    b.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="${ICONS[id]}"/></svg>`
-    b.onclick = fn
-    target.append(b)
-    return b
+  function removeItemByUid(uid, announceTapOut = false) {
+    const idx = state.items.findIndex(it => it.uid === uid)
+    if (idx < 0) return
+    const removed = state.items[idx]
+    const shape = getShapeById(removed.shapeId)
+    const colorName = shape?.tintable ? findColorName(removed.colorHex) : ''
+    const label = colorName ? `${shape.name} ${colorName}` : (shape?.name || 'Isi buket')
+    const snapshot = clone()
+    record(snapshot)
+    state.items.splice(idx, 1)
+    if (announceTapOut) hasTappedOut = true
+    sync()
+    scheduleAutoSave()
+    tell(`${label} dikeluarkan`, 6000, () => {
+      state = normalizeState(snapshot)
+      bumpUidCounter(state.items)
+      sync()
+      scheduleAutoSave()
+    })
   }
 
-  if (historyEl) {
-    historyEl.replaceChildren()
-    makeIconBtn(historyEl, 'undo', 'Urungkan', () => rewind(previous, future))
-    makeIconBtn(historyEl, 'redo', 'Ulangi', () => rewind(future, previous))
-  }
+  const stage = new BouquetStage(canvas, {
+    onTapItem: uid => removeItemByUid(uid, true)
+  })
 
-  const hintSpan = makeEl('span', '', 'Pilih isi buket')
-  if (toolsEl) {
-    toolsEl.replaceChildren(hintSpan)
-    const modify = fn => () => {
-      const cur = picked()
-      if (cur) change(() => fn(cur))
+  // -------------------------------------------------------------------------
+  // Controls: Undo, Redo, Shuffle, Reset, Stem Sheet, Backdrops, Templates
+  // -------------------------------------------------------------------------
+  if (undoBtn) undoBtn.onclick = () => rewind(previous, future)
+  if (redoBtn) redoBtn.onclick = () => rewind(future, previous)
+  if (shuffleBtn) {
+    shuffleBtn.onclick = () => {
+      if (!list().length) {
+        tell('Tambahkan isi dulu untuk diacak.')
+        return
+      }
+      change(() => {
+        state.seed = (((state.seed || 42) + 137) % 65535) + 1
+      })
+      tell('Susunan diacak ulang ✨', 1400)
     }
-    makeIconBtn(toolsEl, 'minus', 'Perkecil', modify(o => {
-      o.k = clamp(Number((o.k - 0.1).toFixed(2)), MIN_SCALE, MAX_SCALE)
-      fit(o)
-    }))
-    makeIconBtn(toolsEl, 'plus', 'Perbesar', modify(o => {
-      o.k = clamp(Number((o.k + 0.1).toFixed(2)), MIN_SCALE, MAX_SCALE)
-      fit(o)
-    }))
-    makeIconBtn(toolsEl, 'rotate', 'Putar 15°', modify(o => {
-      o.a = (o.a + 15) % 360
-    }))
-    makeIconBtn(toolsEl, 'up', 'Bawa ke depan', modify(o => {
-      const [moved] = list().splice(selected, 1)
-      list().push(moved)
-      selected = list().length - 1
-    }))
-    makeIconBtn(toolsEl, 'trash', 'Hapus objek', modify(() => {
-      list().splice(selected, 1)
-      selected = -1
-    }))
   }
+
+  function setSheetOpen(open) {
+    sheetOpen = Boolean(open)
+    if (sheetEl) sheetEl.hidden = !sheetOpen
+    if (countEl) countEl.setAttribute('aria-expanded', String(sheetOpen))
+    if (sheetOpen) renderStemSheet()
+  }
+
+  if (countEl) {
+    countEl.onclick = () => setSheetOpen(!sheetOpen)
+  }
+  if (sheetCloseBtn) {
+    sheetCloseBtn.onclick = () => setSheetOpen(false)
+  }
+
+  function bindResetButtons() {
+    studioEl?.querySelectorAll('.js-clear').forEach(btn => {
+      btn.onclick = () => {
+        if (!list().length) return
+        change(() => {
+          state.items = []
+        })
+        tell('Buket dikosongkan.', 1800)
+      }
+    })
+    studioEl?.querySelectorAll('.js-reset').forEach(btn => {
+      btn.onclick = () => {
+        change(() => {
+          if (activeTemplateId && TEMPLATES[activeTemplateId]) {
+            state = normalizeState(TEMPLATES[activeTemplateId]())
+          } else {
+            state = normalizeState(TEMPLATES.bunga())
+            activeTemplateId = 'bunga'
+          }
+        })
+        tell('Contoh awal dipulihkan.', 1800)
+      }
+    })
+  }
+  bindResetButtons()
 
   if (scaleEl) {
-    scaleEl.classList.add('st-scale-pill')
-    scaleEl.innerHTML = '<span class="st-scale-label">Petite</span><span class="st-scale-bar" aria-hidden="true"><i></i></span>'
+    scaleEl.innerHTML = '<span class="st-scale-label">Medium</span><span class="st-scale-bar" aria-hidden="true"><i></i></span>'
   }
 
   if (backdropsEl) {
@@ -526,78 +585,365 @@ export function createStudio({ presets = [] } = {}) {
       b.onclick = () => applyTemplate(tpl.id)
       templatesEl.append(b)
     })
-  }
-
-  // -------------------------------------------------------------------------
-  // Build 7 Studio Tabs & Categorized Pages
-  // -------------------------------------------------------------------------
-  const tabBtns = []
-  const pageNodes = []
-  const pageMap = {}
-
-  if (tabsEl) {
-    tabsEl.replaceChildren()
-    STUDIO_TABS.forEach((t, idx) => {
-      const b = makeEl('button', '', t.label)
-      b.type = 'button'
-      b.setAttribute('role', 'tab')
-      b.setAttribute('aria-pressed', String(idx === 0))
-      b.setAttribute('aria-selected', String(idx === 0))
-      b.onclick = () => switchTab(idx)
-      tabsEl.append(b)
-      tabBtns.push(b)
-    })
-  }
-
-  function makeTrayFoot(includeCanonicalIds = false) {
-    const foot = makeEl('div', 'trayfoot')
-    const clearBtn = makeEl('button', 'js-clear', 'Kosongkan')
-    clearBtn.type = 'button'
-    if (includeCanonicalIds) clearBtn.id = 'clear'
-    clearBtn.onclick = () => {
-      if (!list().length) return
+    const surpriseBtn = makeEl('button', 'st-surprise-pill', 'Kejutkan ✨')
+    surpriseBtn.type = 'button'
+    surpriseBtn.title = 'Ganti nuansa warna & acak susunan'
+    surpriseBtn.onclick = () => {
+      const pool = HARMONIES
+      const pick = pool[Math.floor(Math.random() * pool.length)]
+      if (!list().length) {
+        applyTemplate('bunga')
+      }
       change(() => {
-        state.items = []
-        selected = -1
-      })
-    }
-    const resetBtn = makeEl('button', 'js-reset', 'Reset contoh ↺')
-    resetBtn.type = 'button'
-    if (includeCanonicalIds) resetBtn.id = 'reset'
-    resetBtn.onclick = () => {
-      change(() => {
-        if (activeTemplateId && TEMPLATES[activeTemplateId]) {
-          state = normalizeState(TEMPLATES[activeTemplateId]())
-        } else {
-          state = initialPreset(activePreset >= 0 ? activePreset : 0)
+        state.paperType = pick.paperType
+        state.paperColor = pick.paperColor
+        state.tieStyle = pick.tieStyle
+        state.tieMat = pick.tieMat
+        state.tieColor = pick.tieColor
+        state.seed = (((state.seed || 1) + 211 + Math.floor(Math.random() * 500)) % 65535) + 1
+        activeHarmonyId = pick.id
+        let i = 0
+        for (const it of state.items) {
+          const sh = getShapeById(it.shapeId)
+          if (sh?.cat === 'bunga' && sh.tintable) {
+            it.colorHex = i % 3 === 2 ? pick.accentHex : pick.flowerHex
+            i++
+          }
         }
-        selected = -1
       })
+      tell(`Nuansa ${pick.name} & susunan baru ✨`, 1800)
     }
-    foot.append(clearBtn, resetBtn)
-    return foot
+    templatesEl.append(surpriseBtn)
   }
 
+  // -------------------------------------------------------------------------
+  // 3 Clean Bottom-Bar Views: picker, holder, card
+  // -------------------------------------------------------------------------
+  const pageMap = {}
   if (pagesEl) {
     pagesEl.replaceChildren()
-    STUDIO_TABS.forEach((t, idx) => {
+    STUDIO_TABS.forEach(t => {
       const page = makeEl('div', 'st-page')
       page.dataset.tab = t.id
-      page.hidden = idx !== 0
+      page.hidden = t.id !== 'picker'
       pagesEl.append(page)
-      pageNodes.push(page)
       pageMap[t.id] = page
     })
   }
 
-  // ---- TAB 1: COVER (Containers + Paper Types/Colors + Harmonies + Auto Color-Match) ----
+  function switchTab(tabIdOrIdx) {
+    let targetId = 'picker'
+    if (typeof tabIdOrIdx === 'number') {
+      targetId = STUDIO_TABS[clamp(tabIdOrIdx, 0, STUDIO_TABS.length - 1)]?.id || 'picker'
+    } else if (STUDIO_TABS.some(t => t.id === tabIdOrIdx)) {
+      targetId = tabIdOrIdx
+    }
+    activeTabId = targetId
+    Object.entries(pageMap).forEach(([id, node]) => {
+      node.hidden = id !== targetId
+    })
+    bottomBarBtns.forEach(btn => {
+      btn.setAttribute('aria-pressed', String(btn.dataset.tabTarget === targetId))
+    })
+    if (pagesEl) pagesEl.scrollTop = 0
+  }
+
+  bottomBarBtns.forEach(btn => {
+    btn.onclick = () => switchTab(btn.dataset.tabTarget)
+  })
+
+  // ---- VIEW 1: PICKER (Bunchy quick-pick circular cards + categories) ----
+  let catChipsHost, autoGreenBtn, tintRowHost, meaningEl, pickerGridHost
+  let snackNoteBox, snackNoteInput, moneySummaryBox, moneyTotalEl, moneyBreakEl
+  let renderedCards = []
+
+  if (pageMap.picker) {
+    const p = pageMap.picker
+
+    const catRow = makeEl('div', 'st-cat-bar')
+    catChipsHost = makeEl('div', 'st-cat-chips')
+    catChipsHost.setAttribute('role', 'tablist')
+    catChipsHost.setAttribute('aria-label', 'Kategori isi buket')
+    PICKER_CATEGORIES.forEach(cat => {
+      const b = makeEl('button', 'st-cat-chip', cat.label)
+      b.type = 'button'
+      b.dataset.cat = cat.id
+      b.setAttribute('role', 'tab')
+      b.setAttribute('aria-selected', String(cat.id === activePickerCat))
+      b.onclick = () => {
+        activePickerCat = cat.id
+        renderPickerCategory()
+      }
+      catChipsHost.append(b)
+    })
+
+    autoGreenBtn = makeEl('button', 'st-auto-green', 'Daun Otomatis')
+    autoGreenBtn.type = 'button'
+    autoGreenBtn.setAttribute('aria-pressed', String(state.autoGreenery))
+    autoGreenBtn.title = 'Tambahkan bingkai daun hijau alami secara otomatis'
+    autoGreenBtn.onclick = () => {
+      change(() => {
+        state.autoGreenery = !state.autoGreenery
+      })
+      tell(state.autoGreenery ? 'Daun otomatis aktif.' : 'Daun otomatis dimatikan.', 1400)
+    }
+
+    catRow.append(catChipsHost, autoGreenBtn)
+
+    tintRowHost = makeEl('div', 'st-tint-row')
+    meaningEl = makeEl('p', 'st-meaning', '')
+
+    pickerGridHost = makeEl('div', 'st-bunchy-grid')
+    pickerGridHost.setAttribute('aria-label', 'Pilihan isi buket')
+
+    snackNoteBox = makeEl('div', 'st-snack-note')
+    snackNoteBox.append(makeEl('small', '', 'Ilustrasi generik tanpa logo merek · tulis merek pilihan di bawah.'))
+    snackNoteInput = document.createElement('input')
+    snackNoteInput.type = 'text'
+    snackNoteInput.id = 'snackNote'
+    snackNoteInput.maxLength = 80
+    snackNoteInput.placeholder = 'Contoh: cokelat batang 2, wafer cokelat 2, keripik biru 1'
+    snackNoteInput.oninput = () => {
+      state.snackNote = snackNoteInput.value.slice(0, 80)
+      updateOutputs()
+      scheduleAutoSave()
+    }
+    snackNoteBox.append(snackNoteInput)
+
+    moneySummaryBox = makeEl('div', 'st-money-box')
+    moneySummaryBox.id = 'money-summary'
+    moneyTotalEl = makeEl('strong', '', 'Belum ada kipas uang di rancangan')
+    moneyBreakEl = makeEl('small', '')
+    const moneyWarn = makeEl(
+      'small',
+      'st-money-warn',
+      'ILUSTRASI / CONTOH (bukan uang asli) · nominal belum termasuk jasa rangkai & bahan — konfirmasi admin.'
+    )
+    moneySummaryBox.append(moneyTotalEl, moneyBreakEl, moneyWarn)
+
+    p.append(catRow, tintRowHost, meaningEl, pickerGridHost, snackNoteBox, moneySummaryBox)
+  }
+
+  function addItem(spec) {
+    if (list().length >= MAX_ITEMS) {
+      tell(`Maksimal ${MAX_ITEMS} tangkai/isi per buket.`, 2000)
+      return
+    }
+    const shape = getShapeById(spec.shapeId)
+    if (!shape) return
+    const item = {
+      uid: nextUid++,
+      shapeId: shape.id,
+      colorHex: (spec.colorHex || shape.defaultHex).toLowerCase()
+    }
+    if (shape.id === 'money_fan') {
+      item.denomId = spec.denomId || '50k'
+    } else if (spec.denomId) {
+      item.denomId = spec.denomId
+    }
+    try { navigator.vibrate?.(6) } catch {}
+    change(() => {
+      state.items.push(item)
+    })
+  }
+
+  function removeMatchingLast(matcher) {
+    for (let i = state.items.length - 1; i >= 0; i--) {
+      if (matcher(state.items[i])) {
+        removeItemByUid(state.items[i].uid, false)
+        return
+      }
+    }
+  }
+
+  function makeCircleCard({ label, shapeId, colorHex, denomId = null, matchFn, addSpec }) {
+    const wrap = makeEl('div', 'st-pick-card')
+    const mainBtn = document.createElement('button')
+    mainBtn.type = 'button'
+    mainBtn.className = 'st-pick-btn'
+    mainBtn.setAttribute('aria-label', `Tambah ${label}`)
+
+    const thumb = makeEl('span', 'st-pick-thumb')
+    const img = document.createElement('img')
+    img.draggable = false
+    img.alt = ''
+    if (loaded) {
+      const url = getShapePreviewUrl(shapeId, colorHex, denomId)
+      if (url) img.src = url
+    }
+    thumb.append(img)
+
+    const badge = makeEl('span', 'st-pick-badge', '+')
+    badge.setAttribute('aria-hidden', 'true')
+    const text = makeEl('span', 'st-pick-label', label)
+    mainBtn.append(badge, thumb, text)
+    mainBtn.onclick = () => addItem(addSpec)
+
+    const minusBtn = makeEl('button', 'st-pick-minus', '−')
+    minusBtn.type = 'button'
+    minusBtn.hidden = true
+    minusBtn.setAttribute('aria-label', `Kurangi ${label}`)
+    minusBtn.onclick = e => {
+      e.stopPropagation()
+      removeMatchingLast(matchFn)
+    }
+
+    wrap.append(mainBtn, minusBtn)
+    return { wrap, img, badge, minusBtn, shapeId, colorHex, denomId, matchFn }
+  }
+
+  function renderTintControls(catId) {
+    if (!tintRowHost) return
+    const palette = ITEM_PALETTES[catId]
+    if (!palette || catId === 'populer' || catId === 'uang' || catId === 'daun') {
+      tintRowHost.hidden = true
+      tintRowHost.replaceChildren()
+      return
+    }
+    tintRowHost.hidden = false
+    tintRowHost.replaceChildren()
+    tintRowHost.append(makeEl('span', 'st-tint-label', 'Warna:'))
+    const targetHex = String(activeTints[catId] || '').toLowerCase()
+    palette.forEach(sw => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'dot'
+      b.title = sw.name
+      b.setAttribute('aria-label', `Warna ${catId} ${sw.name}`)
+      b.setAttribute('aria-pressed', String(sw.hex.toLowerCase() === targetHex))
+      b.style.setProperty('--c', sw.hex)
+      b.onclick = () => {
+        activeTints[catId] = sw.hex
+        renderPickerCategory()
+      }
+      tintRowHost.append(b)
+    })
+  }
+
+  function renderPickerCategory() {
+    if (!pickerGridHost) return
+    if (catChipsHost) {
+      Array.from(catChipsHost.children).forEach(b => {
+        b.setAttribute('aria-selected', String(b.dataset.cat === activePickerCat))
+      })
+    }
+
+    renderTintControls(activePickerCat)
+
+    if (meaningEl) {
+      if (activePickerCat === 'bunga' || activePickerCat === 'aksesoris') {
+        const sw = (ITEM_PALETTES[activePickerCat] || []).find(
+          s => s.hex.toLowerCase() === String(activeTints[activePickerCat] || '').toLowerCase()
+        )
+        meaningEl.hidden = !sw?.meaning
+        meaningEl.textContent = sw ? `${sw.name}: ${sw.meaning}` : ''
+      } else {
+        meaningEl.hidden = true
+        meaningEl.textContent = ''
+      }
+    }
+
+    if (snackNoteBox) snackNoteBox.hidden = activePickerCat !== 'snack'
+    if (moneySummaryBox) moneySummaryBox.hidden = activePickerCat !== 'uang'
+
+    pickerGridHost.replaceChildren()
+    renderedCards = []
+
+    if (activePickerCat === 'populer') {
+      QUICK_FLOWER_PICKS.forEach(pick => {
+        const card = makeCircleCard({
+          label: pick.label,
+          shapeId: pick.shapeId,
+          colorHex: pick.colorHex,
+          matchFn: it => it.shapeId === pick.shapeId && sameColor(it.colorHex, pick.colorHex, 24),
+          addSpec: { shapeId: pick.shapeId, colorHex: pick.colorHex }
+        })
+        pickerGridHost.append(card.wrap)
+        renderedCards.push(card)
+      })
+    } else if (activePickerCat === 'uang') {
+      MONEY_DENOMS.forEach(d => {
+        const card = makeCircleCard({
+          label: `${d.label} (Contoh)`,
+          shapeId: 'money_fan',
+          colorHex: d.hex,
+          denomId: d.id,
+          matchFn: it => it.shapeId === 'money_fan' && it.denomId === d.id,
+          addSpec: { shapeId: 'money_fan', colorHex: d.hex, denomId: d.id }
+        })
+        pickerGridHost.append(card.wrap)
+        renderedCards.push(card)
+      })
+    } else {
+      const shapes = SHAPES.filter(s => s.cat === activePickerCat)
+      shapes.forEach(shape => {
+        const col = shape.tintable ? (activeTints[activePickerCat] || shape.defaultHex) : shape.defaultHex
+        const card = makeCircleCard({
+          label: shape.name,
+          shapeId: shape.id,
+          colorHex: col,
+          matchFn: it => it.shapeId === shape.id,
+          addSpec: { shapeId: shape.id, colorHex: col }
+        })
+        pickerGridHost.append(card.wrap)
+        renderedCards.push(card)
+      })
+    }
+
+    syncPickerBadges()
+  }
+
+  function refreshPickerThumbnails() {
+    if (!loaded) return
+    renderedCards.forEach(c => {
+      const url = getShapePreviewUrl(c.shapeId, c.colorHex, c.denomId)
+      if (url && c.img.src !== url) c.img.src = url
+    })
+  }
+
+  function syncPickerBadges() {
+    const items = list()
+    renderedCards.forEach(c => {
+      const n = items.filter(c.matchFn).length
+      if (n > 0) {
+        c.badge.textContent = String(n)
+        c.badge.classList.add('is-count')
+        c.minusBtn.hidden = false
+        c.wrap.classList.add('is-added')
+      } else {
+        c.badge.textContent = '+'
+        c.badge.classList.remove('is-count')
+        c.minusBtn.hidden = true
+        c.wrap.classList.remove('is-added')
+      }
+    })
+  }
+
+  // ---- VIEW 2: HOLDER (Containers, Paper, Ribbon, Harmonies, Color-Match) ----
   const containerBtns = []
-  let paperSummaryEl, paperTypesHost, paperColorsHost
   const harmonyHosts = []
+  let paperSummaryEl, paperTypesHost, paperColorsHost
+  let tieSummaryEl, tieStylesHost, tieMatsHost, tieColorsHost
   let cmStatusEl, cmResultWrap, cmPreviewImg, cmSwatchesEl, cmReasonEl, cmStrategyEl, cmApplyBtn
 
-  if (pageMap.cover) {
-    const p = pageMap.cover
+  function buildHarmonyGrid() {
+    const grid = makeEl('div', 'st-harmonies')
+    HARMONIES.forEach(h => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.dataset.harmony = h.id
+      b.title = h.desc
+      const paperHex = PAPER_TYPES[h.paperType]?.colors[h.paperColor]?.hex || '#f5cad8'
+      const tieHex = TIE_COLORS[h.tieColor]?.hex || '#8da484'
+      b.innerHTML = `<strong>${h.name}</strong><span class="st-dots" aria-hidden="true"><i style="background:${paperHex}"></i><i style="background:${tieHex}"></i><i style="background:${h.flowerHex}"></i></span>`
+      b.onclick = () => applyHarmony(h.id)
+      grid.append(b)
+    })
+    return grid
+  }
+
+  if (pageMap.holder) {
+    const p = pageMap.holder
 
     // Containers
     const secCon = makeEl('div', 'st-section')
@@ -614,7 +960,6 @@ export function createStudio({ presets = [] } = {}) {
         if (state.container === con.id) return
         change(() => {
           state.container = con.id
-          list().forEach(fit)
         })
       }
       conGrid.append(b)
@@ -629,8 +974,6 @@ export function createStudio({ presets = [] } = {}) {
     pHead.append(paperSummaryEl)
     paperTypesHost = makeEl('div', 'sw-pills')
     paperTypesHost.id = 'paperTypes'
-    paperTypesHost.setAttribute('role', 'group')
-    paperTypesHost.setAttribute('aria-label', 'Jenis kertas')
     PAPER_TYPES.forEach((pt, i) => {
       const b = makeEl('button', '', pt.name)
       b.type = 'button'
@@ -644,14 +987,68 @@ export function createStudio({ presets = [] } = {}) {
       }
       paperTypesHost.append(b)
     })
-    const subCol = makeEl('div', 'sw-sublabel', 'Warna tersedia')
     paperColorsHost = makeEl('div', 'sw-colors')
     paperColorsHost.id = 'paperColors'
-    paperColorsHost.setAttribute('role', 'group')
-    paperColorsHost.setAttribute('aria-label', 'Warna kertas')
-    secPaper.append(pHead, paperTypesHost, subCol, paperColorsHost)
+    secPaper.append(pHead, paperTypesHost, makeEl('div', 'sw-sublabel', 'Warna kertas'), paperColorsHost)
 
-    // Instant Color Harmonies
+    // Ribbon 3x3x8
+    const secTie = makeEl('div', 'st-section')
+    const tHead = makeEl('div', 'st-subhead', 'Pita')
+    tieSummaryEl = makeEl('span', '')
+    tHead.append(tieSummaryEl)
+    tieStylesHost = makeEl('div', 'sw-pills')
+    TIE_STYLES.forEach((ts, i) => {
+      const b = makeEl('button', '', ts.name)
+      b.type = 'button'
+      b.onclick = () => {
+        if (state.tieStyle === i) return
+        change(() => {
+          state.tieStyle = i
+          activeHarmonyId = null
+        })
+      }
+      tieStylesHost.append(b)
+    })
+    tieMatsHost = makeEl('div', 'sw-pills')
+    TIE_MATS.forEach((tm, i) => {
+      const b = makeEl('button', '', tm.name)
+      b.type = 'button'
+      b.onclick = () => {
+        if (state.tieMat === i) return
+        change(() => {
+          state.tieMat = i
+          activeHarmonyId = null
+        })
+      }
+      tieMatsHost.append(b)
+    })
+    tieColorsHost = makeEl('div', 'sw-colors')
+    TIE_COLORS.forEach((tc, i) => {
+      const b = document.createElement('button')
+      b.type = 'button'
+      b.className = 'dot'
+      b.title = tc.name
+      b.setAttribute('aria-label', 'Warna pita ' + tc.name)
+      b.style.setProperty('--c', tc.hex)
+      b.onclick = () => {
+        if (state.tieColor === i) return
+        change(() => {
+          state.tieColor = i
+          activeHarmonyId = null
+        })
+      }
+      tieColorsHost.append(b)
+    })
+    secTie.append(
+      tHead,
+      tieStylesHost,
+      makeEl('div', 'sw-sublabel', 'Bahan pita'),
+      tieMatsHost,
+      makeEl('div', 'sw-sublabel', 'Warna pita'),
+      tieColorsHost
+    )
+
+    // Harmonies
     const secHarm = makeEl('div', 'st-section')
     const hHead = makeEl('div', 'st-subhead', 'Serasikan Warna')
     hHead.append(makeEl('span', '', '1 ketuk harmonis'))
@@ -659,10 +1056,10 @@ export function createStudio({ presets = [] } = {}) {
     harmonyHosts.push(hGrid)
     secHarm.append(hHead, hGrid)
 
-    // Inline Auto Color-Match Outfit Panel
+    // Auto Color-Match Outfit (local Canvas API)
     const secCM = makeEl('div', 'st-section')
     const cmHead = makeEl('div', 'st-subhead', 'Auto Color-Match Outfit')
-    cmHead.append(makeEl('span', '', 'Diproses lokal di perangkat'))
+    cmHead.append(makeEl('span', '', 'Lokal di browser'))
     const cmPanel = makeEl('div', 'st-colormatch-panel')
     const cmLabel = document.createElement('label')
     const cmInput = document.createElement('input')
@@ -670,22 +1067,13 @@ export function createStudio({ presets = [] } = {}) {
     cmInput.accept = 'image/*'
     cmLabel.append(document.createTextNode('Cocokkan dari Foto Outfit / Kebaya'), cmInput)
     cmStatusEl = makeEl('small', '', 'Unggah foto baju/kebaya untuk menyarankan kertas, pita, dan bunga serasi.')
-    cmStatusEl.style.color = '#7e525d'
-    cmStatusEl.style.lineHeight = '1.35'
-    cmResultWrap = makeEl('div', '')
+    cmResultWrap = makeEl('div', 'st-cm-result')
     cmResultWrap.hidden = true
-    cmResultWrap.style.display = 'none'
-    cmResultWrap.style.flexDirection = 'column'
-    cmResultWrap.style.gap = '8px'
     cmPreviewImg = document.createElement('img')
     cmPreviewImg.alt = 'Pratinjau foto outfit'
     cmSwatchesEl = makeEl('div', 'st-cm-swatches')
-    cmStrategyEl = makeEl('strong', '')
-    cmStrategyEl.style.fontSize = '12.5px'
-    cmStrategyEl.style.color = 'var(--wine)'
-    cmReasonEl = makeEl('small', '')
-    cmReasonEl.style.color = '#6c3b48'
-    cmReasonEl.style.lineHeight = '1.38'
+    cmStrategyEl = makeEl('strong', 'st-cm-title')
+    cmReasonEl = makeEl('small', 'st-cm-reason')
     cmApplyBtn = makeEl('button', 'st-cm-apply', 'Terapkan ke Buket')
     cmApplyBtn.type = 'button'
     cmApplyBtn.onclick = () => {
@@ -704,8 +1092,6 @@ export function createStudio({ presets = [] } = {}) {
           if (sh?.cat === 'bunga' && sh.tintable) it.colorHex = res.flowerHex
         }
       })
-      refreshCategoryPreviews('bunga')
-      syncTintSwatches()
       tell(`Palet "${res.strategyLabel}" diterapkan ke buket.`)
     }
     cmResultWrap.append(cmPreviewImg, cmSwatchesEl, cmStrategyEl, cmReasonEl, cmApplyBtn)
@@ -715,7 +1101,6 @@ export function createStudio({ presets = [] } = {}) {
       if (!file) return
       cmStatusEl.textContent = 'Menganalisis warna dominan foto…'
       cmResultWrap.hidden = true
-      cmResultWrap.style.display = 'none'
       try {
         const res = await analyzeOutfitImage(file)
         lastColorMatch = res
@@ -731,12 +1116,10 @@ export function createStudio({ presets = [] } = {}) {
         cmStrategyEl.textContent = `${res.strategyLabel} · Dominan ${res.dominantName}`
         cmReasonEl.textContent = res.reason
         cmResultWrap.hidden = false
-        cmResultWrap.style.display = 'flex'
-        cmStatusEl.textContent = 'Analisis selesai (100% lokal, foto tidak diunggah ke server).'
+        cmStatusEl.textContent = 'Analisis selesai (100% lokal, foto tidak diunggah).'
       } catch (err) {
         lastColorMatch = null
         cmResultWrap.hidden = true
-        cmResultWrap.style.display = 'none'
         cmStatusEl.textContent = err?.message || 'Gagal membaca warna foto.'
       } finally {
         cmInput.value = ''
@@ -746,280 +1129,36 @@ export function createStudio({ presets = [] } = {}) {
     cmPanel.append(cmLabel, cmStatusEl, cmResultWrap)
     secCM.append(cmHead, cmPanel)
 
-    p.append(secCon, secPaper, secHarm, secCM, makeTrayFoot(true))
+    p.append(secCon, secPaper, secTie, secHarm, secCM)
   }
 
-  function buildHarmonyGrid() {
-    const grid = makeEl('div', 'st-harmonies')
-    HARMONIES.forEach(h => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.dataset.harmony = h.id
-      b.title = h.desc
-      const paperHex = PAPER_TYPES[h.paperType]?.colors[h.paperColor]?.hex || '#f5cad8'
-      const tieHex = TIE_COLORS[h.tieColor]?.hex || '#eb8eb1'
-      b.innerHTML = `<strong>${h.name}</strong><span class="st-dots" aria-hidden="true"><i style="background:${paperHex}"></i><i style="background:${tieHex}"></i><i style="background:${h.flowerHex}"></i></span>`
-      b.onclick = () => applyHarmony(h.id)
-      grid.append(b)
-    })
-    return grid
-  }
-
-  // ---- TABS 2–4: CATEGORIZED ITEM GRIDS (Bunga, Snack, Aksesoris) ----
-  const tintControls = {}
-  const meaningEls = {}
-  const itemCardRefs = { bunga: [], snack: [], aksesoris: [], uang: [] }
-  let snackNoteInput = null
-
-  function buildTintableCategoryTab(catId, shapes, disclaimerNode = null, showMeaning = true, showBandTag = false) {
-    const page = pageMap[catId]
-    if (!page) return
-
-    const palette = ITEM_PALETTES[catId] || []
-    const tintRow = makeEl('div', 'st-tint-row')
-    tintRow.append(makeEl('span', 'st-tint-label', 'Warna:'))
-    const dots = []
-    palette.forEach(sw => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.className = 'dot'
-      b.title = sw.name
-      b.setAttribute('aria-label', `Warna ${catId} ${sw.name}`)
-      b.style.setProperty('--c', sw.hex)
-      b.dataset.hex = sw.hex.toLowerCase()
-      b.onclick = () => {
-        activeTints[catId] = sw.hex
-        const cur = picked()
-        const curShape = cur ? getShapeById(cur.shapeId) : null
-        if (cur && curShape?.cat === catId && curShape.tintable && cur.colorHex.toLowerCase() !== sw.hex.toLowerCase()) {
-          change(() => {
-            cur.colorHex = sw.hex
-          })
-        } else {
-          syncTintSwatches()
-          syncMeanings()
-        }
-        refreshCategoryPreviews(catId)
-      }
-      tintRow.append(b)
-      dots.push(b)
-    })
-    tintControls[catId] = dots
-    page.append(tintRow)
-
-    if (showMeaning) {
-      const mEl = makeEl('p', 'st-meaning', '')
-      meaningEls[catId] = mEl
-      page.append(mEl)
-    }
-
-    const grid = makeEl('div', 'st-item-grid')
-    shapes.forEach(shape => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.setAttribute('aria-label', `Tambah ${shape.name}`)
-      b.setAttribute('data-lenis-prevent-touch', '')
-      const img = document.createElement('img')
-      img.draggable = false
-      img.alt = ''
-      const label = makeEl('span', '', shape.name)
-      const plus = makeEl('b', '', '+')
-      plus.setAttribute('aria-hidden', 'true')
-      b.append(img, label, plus)
-
-      if (showBandTag) {
-        const tagText = shape.band === 0 ? 'Belakang' : 'Depan'
-        const tag = makeEl('small', '', tagText)
-        tag.style.fontSize = '9.5px'
-        tag.style.color = '#8a5a66'
-        tag.style.lineHeight = '1'
-        b.append(tag)
-      }
-
-      const getNewSpec = () => ({
-        shapeId: shape.id,
-        colorHex: shape.tintable ? (activeTints[catId] || shape.defaultHex) : shape.defaultHex
-      })
-
-      b.onpointerdown = e => startGesture(e, getNewSpec())
-      b.onclick = e => {
-        if (e.detail === 0) addItem(getNewSpec())
-      }
-      b.onmouseenter = () => {
-        if (showMeaning && meaningEls[catId]) {
-          const cMeaning = getColorMeaning(activeTints[catId])
-          meaningEls[catId].textContent = cMeaning ? `${shape.meaning} · ${cMeaning}` : shape.meaning
-        }
-      }
-
-      grid.append(b)
-      itemCardRefs[catId].push({ shape, btn: b, img })
-    })
-    page.append(grid)
-
-    if (disclaimerNode) page.append(disclaimerNode)
-    page.append(makeTrayFoot(false))
-  }
-
-  buildTintableCategoryTab('bunga', SHAPES.filter(s => s.cat === 'bunga'), null, true, false)
-
-  if (pageMap.snack) {
-    const snackBox = makeEl('div', 'st-snack-note')
-    snackBox.append(makeEl('small', '', 'Ilustrasi generik tanpa logo merek · tulis merek pilihan di bawah.'))
-    snackNoteInput = document.createElement('input')
-    snackNoteInput.type = 'text'
-    snackNoteInput.id = 'snackNote'
-    snackNoteInput.maxLength = 80
-    snackNoteInput.placeholder = 'Contoh: cokelat batang 2, wafer cokelat 2, keripik biru 1'
-    snackNoteInput.oninput = () => {
-      state.snackNote = snackNoteInput.value.slice(0, 80)
-      updateOutputs()
-      scheduleAutoSave()
-    }
-    snackBox.append(snackNoteInput)
-    buildTintableCategoryTab('snack', SHAPES.filter(s => s.cat === 'snack'), snackBox, false, false)
-  }
-
-  buildTintableCategoryTab('aksesoris', SHAPES.filter(s => s.cat === 'aksesoris'), null, true, true)
-
-  // ---- TAB 5: UANG (Money Denomination Simulation Cards + Summary) ----
-  let moneyTotalEl = null
-  let moneyBreakEl = null
-
-  if (pageMap.uang) {
-    const p = pageMap.uang
-    const head = makeEl('div', 'st-subhead', 'Pecahan Ilustrasi')
-    head.append(makeEl('span', '', 'Ketuk atau seret ke buket'))
-    const grid = makeEl('div', 'st-money-grid')
-
-    MONEY_DENOMS.forEach(d => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.setAttribute('aria-label', `Tambah ilustrasi kipas ${d.fullLabel}`)
-      b.setAttribute('data-lenis-prevent-touch', '')
-      b.style.touchAction = 'none'
-      b.style.userSelect = 'none'
-      b.style.cursor = 'grab'
-
-      const img = document.createElement('img')
-      img.draggable = false
-      img.alt = ''
-      const label = makeEl('span', '', d.label)
-      b.append(img, label)
-
-      const spec = { shapeId: 'money_fan', colorHex: d.hex, denomId: d.id }
-      b.onpointerdown = e => startGesture(e, spec)
-      b.onclick = e => {
-        if (e.detail === 0) addItem(spec)
-      }
-      grid.append(b)
-      itemCardRefs.uang.push({ denom: d, btn: b, img })
-    })
-
-    const box = makeEl('div', 'st-money-box')
-    moneyTotalEl = makeEl('strong', '', 'Belum ada kipas uang di rancangan')
-    moneyBreakEl = makeEl('small', '')
-    moneyBreakEl.style.color = '#6c3b48'
-    const moneyWarn = makeEl(
-      'small',
-      '',
-      'Ilustrasi contoh (bukan uang asli) · nominal belum termasuk jasa rangkai & bahan — konfirmasi admin.'
-    )
-    box.append(moneyTotalEl, moneyBreakEl, moneyWarn)
-    p.append(head, grid, box, makeTrayFoot(false))
-  }
-
-  // ---- TAB 6: PITA (Ribbon Style, Material, Store Color + Harmony Shortcut) ----
-  let tieSummaryEl, tieStylesHost, tieMatsHost, tieColorsHost
-
-  if (pageMap.pita) {
-    const p = pageMap.pita
-    const secTie = makeEl('div', 'st-section')
-    const tHead = makeEl('div', 'st-subhead', 'Pita')
-    tieSummaryEl = makeEl('span', '')
-    tHead.append(tieSummaryEl)
-
-    tieStylesHost = makeEl('div', 'sw-pills')
-    tieStylesHost.id = 'tieStyles'
-    tieStylesHost.setAttribute('role', 'group')
-    tieStylesHost.setAttribute('aria-label', 'Model pita')
-    TIE_STYLES.forEach((ts, i) => {
-      const b = makeEl('button', '', ts.name)
-      b.type = 'button'
-      b.onclick = () => {
-        if (state.tieStyle === i) return
-        change(() => {
-          state.tieStyle = i
-          activeHarmonyId = null
-        })
-      }
-      tieStylesHost.append(b)
-    })
-
-    const matLbl = makeEl('div', 'sw-sublabel', 'Bahan pita')
-    tieMatsHost = makeEl('div', 'sw-pills')
-    tieMatsHost.id = 'tieMats'
-    tieMatsHost.setAttribute('role', 'group')
-    tieMatsHost.setAttribute('aria-label', 'Bahan pita')
-    TIE_MATS.forEach((tm, i) => {
-      const b = makeEl('button', '', tm.name)
-      b.type = 'button'
-      b.onclick = () => {
-        if (state.tieMat === i) return
-        change(() => {
-          state.tieMat = i
-          activeHarmonyId = null
-        })
-      }
-      tieMatsHost.append(b)
-    })
-
-    const colLbl = makeEl('div', 'sw-sublabel', 'Warna pita')
-    tieColorsHost = makeEl('div', 'sw-colors')
-    tieColorsHost.id = 'tieColors'
-    tieColorsHost.setAttribute('role', 'group')
-    tieColorsHost.setAttribute('aria-label', 'Warna pita')
-    TIE_COLORS.forEach((tc, i) => {
-      const b = document.createElement('button')
-      b.type = 'button'
-      b.className = 'dot'
-      b.title = tc.name
-      b.setAttribute('aria-label', 'Warna pita ' + tc.name)
-      b.style.setProperty('--c', tc.hex)
-      b.onclick = () => {
-        if (state.tieColor === i) return
-        change(() => {
-          state.tieColor = i
-          activeHarmonyId = null
-        })
-      }
-      tieColorsHost.append(b)
-    })
-
-    secTie.append(tHead, tieStylesHost, matLbl, tieMatsHost, colLbl, tieColorsHost)
-
-    const secHarmShort = makeEl('div', 'st-section')
-    const hsHead = makeEl('div', 'st-subhead', 'Serasikan Cepat')
-    hsHead.append(makeEl('span', '', 'Selaraskan pita & kertas'))
-    const hGrid2 = buildHarmonyGrid()
-    harmonyHosts.push(hGrid2)
-    secHarmShort.append(hsHead, hGrid2)
-
-    p.append(secTie, secHarmShort)
-  }
-
-  // ---- TAB 7: UCAPAN (Greeting Generator + Note Textarea + WA Options) ----
-  let noteInput = null
-  let lengthEl = null
-  let surpriseCb = null
-  let budgetSelect = null
+  // ---- VIEW 3: CARD (Greeting generator, live mini card, WA options) ----
+  let noteInput, lengthEl, surpriseCb, budgetSelect, ideasHost
   const fulfillBtns = []
-  let ideasHost = null
   const recipientBtns = []
   const toneBtns = []
 
-  if (pageMap.ucapan) {
-    const p = pageMap.ucapan
+  function renderGreetingIdeas() {
+    if (!ideasHost) return
+    recipientBtns.forEach(({ btn, rec }) => btn.setAttribute('aria-pressed', String(rec === greetingRecipient)))
+    toneBtns.forEach(({ btn, tone }) => btn.setAttribute('aria-pressed', String(tone === greetingTone)))
+    ideasHost.replaceChildren()
+    const ideas = GREETING_IDEAS[greetingRecipient]?.[greetingTone] || []
+    ideas.forEach(txt => {
+      const b = makeEl('button', 'st-idea-btn', `“${txt}”`)
+      b.type = 'button'
+      b.onclick = () => {
+        state.note = txt.slice(0, 160)
+        if (noteInput) noteInput.value = state.note
+        sync()
+        scheduleAutoSave()
+      }
+      ideasHost.append(b)
+    })
+  }
+
+  if (pageMap.card) {
+    const p = pageMap.card
 
     const genWrap = makeEl('div', 'st-greeting-gen')
     const gHead = makeEl('div', 'st-subhead', 'Ide Kartu Ucapan')
@@ -1048,34 +1187,29 @@ export function createStudio({ presets = [] } = {}) {
       toneRow.append(b)
       toneBtns.push({ btn: b, tone })
     })
-    ideasHost = makeEl('div', '')
-    ideasHost.style.display = 'flex'
-    ideasHost.style.flexDirection = 'column'
-    ideasHost.style.gap = '6px'
+    ideasHost = makeEl('div', 'st-ideas')
     genWrap.append(gHead, recRow, toneRow, ideasHost)
 
-    const noteLbl = makeEl('label', '', 'Kartu ucapan')
-    noteLbl.htmlFor = 'note'
+    const noteHead = makeEl('div', 'st-subhead', 'Pesan di Kartu')
+    lengthEl = makeEl('span', '', '0/160')
+    noteHead.append(lengthEl)
+
     noteInput = document.createElement('textarea')
     noteInput.id = 'note'
-    noteInput.maxLength = 160
     noteInput.rows = 3
-    noteInput.placeholder = 'Selamat wisuda! Bangga banget sama kamu.'
+    noteInput.maxLength = 160
+    noteInput.placeholder = 'Tulis pesan singkat — akan tampil langsung sebagai kartu mini di buket.'
     noteInput.oninput = () => {
       state.note = noteInput.value.slice(0, 160)
-      draw()
+      stage.setVisualOptions(visualOpts())
+      if (lengthEl) lengthEl.textContent = `${state.note.length}/160`
+      if (cardDotEl) cardDotEl.hidden = !state.note.trim()
       updateOutputs()
       scheduleAutoSave()
     }
 
-    const noteFoot = makeEl('div', 'trayfoot')
-    noteFoot.append(makeEl('span', '', 'Ikut di kartu mini, Blueprint PNG & WhatsApp'))
-    lengthEl = makeEl('span', '', '0/160')
-    lengthEl.id = 'length'
-    noteFoot.append(lengthEl)
-
     const waOpts = makeEl('div', 'st-wa-opts')
-    const sgLabel = document.createElement('label')
+    const surpLbl = document.createElement('label')
     surpriseCb = document.createElement('input')
     surpriseCb.type = 'checkbox'
     surpriseCb.id = 'optSurprise'
@@ -1084,21 +1218,16 @@ export function createStudio({ presets = [] } = {}) {
       updateOutputs()
       scheduleAutoSave()
     }
-    sgLabel.append(surpriseCb, document.createTextNode('Tandai sebagai Kado Kejutan (tanpa nota harga)'))
+    surpLbl.append(surpriseCb, document.createTextNode('Kado kejutan (tanpa nota)'))
 
-    const fulfillGroup = makeEl('div', '')
-    fulfillGroup.style.display = 'flex'
-    fulfillGroup.style.flexWrap = 'wrap'
-    fulfillGroup.style.gap = '10px'
-    ;[
-      ['pickup', 'Ambil di Toko'],
-      ['delivery', 'Kirim Kurir / Ojol']
-    ].forEach(([val, lbl]) => {
+    const fulfillWrap = makeEl('div', 'st-fulfill-row')
+    ;[['pickup', 'Ambil di toko'], ['delivery', 'Kurir / Ojol']].forEach(([val, lbl]) => {
       const l = document.createElement('label')
       const r = document.createElement('input')
       r.type = 'radio'
       r.name = 'srFulfill'
       r.value = val
+      r.checked = state.fulfillment === val
       r.onchange = () => {
         if (!r.checked) return
         state.fulfillment = val
@@ -1106,18 +1235,18 @@ export function createStudio({ presets = [] } = {}) {
         scheduleAutoSave()
       }
       l.append(r, document.createTextNode(lbl))
-      fulfillGroup.append(l)
+      fulfillWrap.append(l)
       fulfillBtns.push({ radio: r, val })
     })
 
     budgetSelect = document.createElement('select')
-    budgetSelect.id = 'optBudget'
     budgetSelect.className = 'st-select'
+    budgetSelect.id = 'optBudget'
     budgetSelect.setAttribute('aria-label', 'Patokan budget')
     BUDGET_HINTS.forEach(bh => {
       const opt = document.createElement('option')
       opt.value = bh
-      opt.textContent = bh === 'Belum ditentukan' ? 'Budget: Belum ditentukan' : `Budget: ${bh}`
+      opt.textContent = bh === 'Belum ditentukan' ? 'Budget: fleksibel' : bh
       budgetSelect.append(opt)
     })
     budgetSelect.onchange = () => {
@@ -1126,56 +1255,91 @@ export function createStudio({ presets = [] } = {}) {
       scheduleAutoSave()
     }
 
-    waOpts.append(sgLabel, fulfillGroup, budgetSelect)
-    p.append(genWrap, noteLbl, noteInput, noteFoot, waOpts)
+    waOpts.append(surpLbl, fulfillWrap, budgetSelect)
+    p.append(genWrap, noteHead, noteInput, waOpts)
     renderGreetingIdeas()
   }
 
-  function renderGreetingIdeas() {
-    recipientBtns.forEach(({ btn, rec }) => btn.setAttribute('aria-pressed', String(rec === greetingRecipient)))
-    toneBtns.forEach(({ btn, tone }) => btn.setAttribute('aria-pressed', String(tone === greetingTone)))
-    if (!ideasHost) return
-    ideasHost.replaceChildren()
-    const ideas = GREETING_IDEAS[greetingRecipient]?.[greetingTone] || []
-    ideas.forEach(line => {
-      const b = makeEl('button', 'st-idea-btn', `“${line}”`)
-      b.type = 'button'
-      b.onclick = () => {
-        state.note = line.slice(0, 160)
-        if (noteInput) noteInput.value = state.note
-        draw()
-        updateOutputs()
-        scheduleAutoSave()
-        tell('Ide ucapan dipasang ke kartu mini.')
-      }
-      ideasHost.append(b)
-    })
-  }
+  // -------------------------------------------------------------------------
+  // Stem Summary Sheet (click #count pill)
+  // -------------------------------------------------------------------------
+  function renderStemSheet() {
+    if (!sheetListEl || !sheetTitleEl) return
+    const items = list()
+    const sc = computeScale(items)
+    sheetTitleEl.textContent = `${items.length} / ${MAX_ITEMS} isi · ${sc.level}`
+    sheetListEl.replaceChildren()
 
-  // -------------------------------------------------------------------------
-  // Sprite Preview Refreshers & UI Sync Helpers
-  // -------------------------------------------------------------------------
-  function refreshCategoryPreviews(catId) {
-    if (!loaded) return
-    if (catId === 'uang') {
-      itemCardRefs.uang.forEach(({ denom, img }) => {
-        const url = getShapePreviewUrl('money_fan', denom.hex, denom.id)
-        if (url && img.src !== url) img.src = url
-      })
+    if (!items.length) {
+      sheetListEl.append(makeEl('li', 'st-sheet-empty', 'Belum ada isi di buket. Ketuk kartu bunga untuk mulai menyusun.'))
       return
     }
-    const hex = activeTints[catId]
-    itemCardRefs[catId].forEach(({ shape, img }) => {
-      const url = getShapePreviewUrl(shape.id, shape.tintable ? hex : shape.defaultHex)
-      if (url && img.src !== url) img.src = url
-    })
+
+    const grouped = new Map()
+    for (const it of items) {
+      const sh = getShapeById(it.shapeId)
+      if (!sh) continue
+      const key = it.shapeId === 'money_fan'
+        ? `money_fan:${it.denomId || '50k'}`
+        : `${it.shapeId}:${it.colorHex.toLowerCase()}`
+      if (!grouped.has(key)) {
+        grouped.set(key, {
+          key,
+          shapeId: it.shapeId,
+          colorHex: it.colorHex,
+          denomId: it.denomId || null,
+          label: it.shapeId === 'money_fan'
+            ? `Kipas ${MONEY_DENOMS.find(d => d.id === it.denomId)?.label || 'Rp50rb'} (Contoh)`
+            : `${sh.name}${sh.tintable ? ' · ' + (findColorName(it.colorHex) || it.colorHex) : ''}`,
+          count: 0
+        })
+      }
+      grouped.get(key).count++
+    }
+
+    for (const g of grouped.values()) {
+      const li = makeEl('li', 'st-sheet-row')
+      const thumb = document.createElement('img')
+      thumb.alt = ''
+      thumb.src = loaded ? (getShapePreviewUrl(g.shapeId, g.colorHex, g.denomId) || '') : ''
+      const name = makeEl('span', 'st-sheet-name', g.label)
+
+      const ctrl = makeEl('div', 'st-stepper')
+      const dec = makeEl('button', '', '−')
+      dec.type = 'button'
+      dec.setAttribute('aria-label', `Kurangi ${g.label}`)
+      dec.onclick = () => {
+        removeMatchingLast(it =>
+          g.shapeId === 'money_fan'
+            ? it.shapeId === 'money_fan' && it.denomId === g.denomId
+            : it.shapeId === g.shapeId && it.colorHex.toLowerCase() === g.colorHex.toLowerCase()
+        )
+      }
+      const qty = makeEl('strong', '', String(g.count))
+      const inc = makeEl('button', '', '+')
+      inc.type = 'button'
+      inc.disabled = items.length >= MAX_ITEMS
+      inc.setAttribute('aria-label', `Tambah ${g.label}`)
+      inc.onclick = () => addItem({ shapeId: g.shapeId, colorHex: g.colorHex, denomId: g.denomId })
+      ctrl.append(dec, qty, inc)
+
+      li.append(thumb, name, ctrl)
+      sheetListEl.append(li)
+    }
   }
 
-  function refreshAllPreviews() {
-    refreshCategoryPreviews('bunga')
-    refreshCategoryPreviews('snack')
-    refreshCategoryPreviews('aksesoris')
-    refreshCategoryPreviews('uang')
+  // -------------------------------------------------------------------------
+  // State <-> DOM <-> Stage Sync
+  // -------------------------------------------------------------------------
+  function visualOpts() {
+    return {
+      note: state.note,
+      paperType: state.paperType,
+      paperColor: state.paperColor,
+      tieStyle: state.tieStyle,
+      tieMat: state.tieMat,
+      tieColor: state.tieColor
+    }
   }
 
   function syncPaperColorSwatches() {
@@ -1206,31 +1370,6 @@ export function createStudio({ presets = [] } = {}) {
     })
   }
 
-  function syncTintSwatches() {
-    Object.entries(tintControls).forEach(([catId, dots]) => {
-      const targetHex = String(activeTints[catId] || '').toLowerCase()
-      dots.forEach(dot => {
-        dot.setAttribute('aria-pressed', String(dot.dataset.hex === targetHex))
-      })
-    })
-  }
-
-  function syncMeanings() {
-    const cur = picked()
-    const curShape = cur ? getShapeById(cur.shapeId) : null
-    for (const catId of ['bunga', 'aksesoris']) {
-      const el = meaningEls[catId]
-      if (!el) continue
-      if (cur && curShape?.cat === catId) {
-        const cm = getColorMeaning(cur.colorHex)
-        el.textContent = cm ? `${curShape.name}: ${curShape.meaning} · ${cm}` : `${curShape.name}: ${curShape.meaning}`
-      } else {
-        const sw = (ITEM_PALETTES[catId] || []).find(s => s.hex.toLowerCase() === String(activeTints[catId] || '').toLowerCase())
-        el.textContent = sw ? `${sw.name}: ${sw.meaning}` : 'Pilih bentuk atau warna untuk melihat makna singkat.'
-      }
-    }
-  }
-
   function syncBackdrop() {
     if (deskEl) deskEl.dataset.backdrop = state.backdrop
     if (backdropsEl) {
@@ -1243,7 +1382,9 @@ export function createStudio({ presets = [] } = {}) {
   function syncTemplates() {
     if (!templatesEl) return
     Array.from(templatesEl.children).forEach(b => {
-      b.setAttribute('aria-pressed', String(b.dataset.template === activeTemplateId))
+      if (b.dataset.template) {
+        b.setAttribute('aria-pressed', String(b.dataset.template === activeTemplateId))
+      }
     })
   }
 
@@ -1257,16 +1398,28 @@ export function createStudio({ presets = [] } = {}) {
 
   function syncScaleBadge() {
     const sc = computeScale(list())
-    if (!scaleEl) return sc
-    const lbl = scaleEl.querySelector('.st-scale-label')
-    const bar = scaleEl.querySelector('.st-scale-bar > i')
-    if (lbl) lbl.textContent = sc.level
-    if (bar) bar.style.setProperty('--scale-pct', `${sc.pct}%`)
-    scaleEl.title = `${sc.level} (${sc.count} isi) — ${sc.desc}`
+    if (scaleEl) {
+      const lbl = scaleEl.querySelector('.st-scale-label')
+      const bar = scaleEl.querySelector('.st-scale-bar > i')
+      if (lbl) lbl.textContent = sc.level
+      if (bar) bar.style.setProperty('--scale-pct', `${sc.pct}%`)
+      scaleEl.title = `${sc.level} (${sc.count} isi) — ${sc.desc}`
+    }
     return sc
   }
 
+  function syncLiveBranch() {
+    try {
+      const saved = localStorage.getItem('jasmine.branch')
+      if (saved === '0' || saved === '1') {
+        STORE.branchIndex = Number(saved)
+      }
+    } catch {}
+    return STORE.address?.name || ''
+  }
+
   function updateOutputs() {
+    syncLiveBranch()
     const total = list().length
     const summary = summarizeCategories()
     const scale = computeScale(list())
@@ -1275,6 +1428,7 @@ export function createStudio({ presets = [] } = {}) {
     const { col: tieCol } = tieInfo()
 
     if (lengthEl) lengthEl.textContent = `${state.note.length}/160`
+    if (cardDotEl) cardDotEl.hidden = !state.note.trim()
 
     if (moneyTotalEl && moneyBreakEl) {
       if (summary.moneySheets > 0) {
@@ -1287,8 +1441,12 @@ export function createStudio({ presets = [] } = {}) {
     }
 
     if (waBtn) {
+      waBtn.textContent = total ? `Pesan Buket Ini (${total}) ↗` : 'Tambah isi dulu'
+      waBtn.setAttribute('aria-disabled', String(!total))
+
       const catLines = [
         summary.bungaText ? `• Bunga: ${summary.bungaText}` : '',
+        summary.daunText ? `• Daun pilihan: ${summary.daunText}` : '',
         summary.snackText ? `• Snack: ${summary.snackText}` : '',
         summary.aksesorisText ? `• Aksesoris: ${summary.aksesorisText}` : '',
         summary.moneySheets > 0
@@ -1303,7 +1461,7 @@ export function createStudio({ presets = [] } = {}) {
         `Halo ${STORE.brandName}! Boleh cek stok & estimasi harga racikan custom ini?`,
         `Kode Racikan: ${code}`,
         `Inspirasi: ${inspirationLabel()}`,
-        `Skala: ${scale.level} (${scale.count} isi)`,
+        `Skala: ${scale.level} (${scale.count} tangkai/isi · ${state.autoGreenery ? 'daun otomatis aktif' : 'tanpa daun otomatis'} · seed #${state.seed})`,
         `Wadah & Kertas: ${containerInfo().label} · ${paperLabel()} (${pc.hex})`,
         `Pita: ${tieLabel()} (${tieCol.hex})`,
         catLines.length ? 'Daftar isi:\n' + catLines.join('\n') : '',
@@ -1315,132 +1473,33 @@ export function createStudio({ presets = [] } = {}) {
         waShareLink.length <= 360 ? `Tautan racikan: ${waShareLink}` : ''
       ].filter(Boolean)
 
-      waBtn.setAttribute('aria-disabled', String(!total))
       if (total) waBtn.href = STORE.whatsappUrl(lines.join('\n'))
       else waBtn.removeAttribute('href')
     }
   }
 
-  // -------------------------------------------------------------------------
-  // Layered Canvas Painting & Hit Testing
-  // -------------------------------------------------------------------------
-  function drawRibbonLayer(c) {
-    const tieImg = getTintedRibbon(state.tieStyle, state.tieMat, state.tieColor)
-    if (!tieImg) return
-    if (state.container === 'bouquet') {
-      c.drawImage(tieImg, 0, 0, N, N)
-      return
-    }
-    // Seat ribbon neatly onto bloombox / giftbox front face
-    const rw = N * 0.72
-    const rh = N * 0.72
-    const ox = state.container === 'giftbox' ? (520 - rw / 2) : (550 - rw / 2)
-    const oy = state.container === 'giftbox' ? 236 : 244
-    c.save()
-    c.shadowColor = 'rgba(42, 16, 24, 0.2)'
-    c.shadowBlur = 14
-    c.shadowOffsetY = 6
-    c.drawImage(tieImg, ox, oy, rw, rh)
-    c.restore()
-  }
-
-  function paint(c, editing) {
-    if (!loaded) return
-    c.clearRect(0, 0, N, N)
-
-    // Layer 1: Back container
-    const back = getContainerCanvas('back', state.container, state.paperType, state.paperColor)
-    if (back) c.drawImage(back, 0, 0, N, N)
-
-    // Layer 2: Stems anchored cleanly into container mouth
-    const [ax, ay] = getContainerAnchor(state.container)
-    for (const o of list()) {
-      const shape = getShapeById(o.shapeId)
-      c.save()
-      c.strokeStyle = shape?.stem === 'wood' ? '#b49268' : '#45613f'
-      c.lineWidth = 7
-      c.lineCap = 'round'
-      c.beginPath()
-      c.moveTo(ax, ay)
-      c.lineTo(o.x, o.y)
-      c.stroke()
-      c.restore()
-    }
-
-    // Layers 3, 4, 5: band 0 (filler/leaves) -> band 1 (flowers/snacks/money) -> band 2 (front accessories)
-    const curPicked = picked()
-    for (const band of [0, 1, 2]) {
-      for (const o of list()) {
-        const shape = getShapeById(o.shapeId)
-        if (!shape || shape.band !== band) continue
-        const spr = getShapeCanvas(o.shapeId, o.colorHex, o.denomId)
-        if (!spr) continue
-        const w = shape.diam * o.k
-        c.save()
-        c.translate(o.x, o.y)
-        c.rotate((o.a * Math.PI) / 180)
-        c.shadowColor = '#3e11203d'
-        c.shadowOffsetY = 10
-        c.shadowBlur = 14
-        c.drawImage(spr, -w / 2, -w / 2, w, w)
-        c.restore()
-      }
-    }
-
-    // Layer 6: Front container + floral trim (only bouquet with green-stem flora)
-    const front = getContainerCanvas('front', state.container, state.paperType, state.paperColor)
-    if (front) c.drawImage(front, 0, 0, N, N)
-    if (state.container === 'bouquet') {
-      const hasFlora = list().some(o => getShapeById(o.shapeId)?.stem === 'green')
-      const trim = hasFlora ? getTrimImage() : null
-      if (trim) c.drawImage(trim, 0, 0, N, N)
-    }
-
-    // Layer 7: Ribbon
-    drawRibbonLayer(c)
-
-    // Layer 8: Mini Greeting Card (when user writes a note)
-    if (state.note.trim()) {
-      drawMiniGreetingCard(c, state.note)
-    }
-
-    // Layer 9: Dashed selection ring (editing mode only)
-    if (editing && curPicked) {
-      const shape = getShapeById(curPicked.shapeId)
-      const r = (shape?.diam || 220) * curPicked.k * 0.51
-      c.save()
-      c.beginPath()
-      c.arc(curPicked.x, curPicked.y, r, 0, Math.PI * 2)
-      c.strokeStyle = '#fff'
-      c.lineWidth = 7
-      c.stroke()
-      c.strokeStyle = '#ad1b49'
-      c.lineWidth = 4
-      c.setLineDash([13, 8])
-      c.stroke()
-      c.restore()
-    }
-  }
-
-  function draw() {
-    paint(ctx, true)
-  }
-
   function sync() {
     const total = list().length
-    const cur = picked()
-    const curShape = cur ? getShapeById(cur.shapeId) : null
+    const sc = syncScaleBadge()
 
-    if (countEl) countEl.textContent = `${total} / ${MAX_ITEMS} isi`
-    syncScaleBadge()
+    if (countEl) {
+      countEl.textContent = `${total} tangkai · ${sc.level} ▾`
+    }
+
     syncBackdrop()
     syncTemplates()
     syncHarmonies()
 
-    const undoBtn = $('undo')
-    const redoBtn = $('redo')
     if (undoBtn) undoBtn.disabled = !previous.length
-    if (redoBtn) redoBtn.disabled = !future.length
+    if (redoBtn) {
+      redoBtn.hidden = !future.length
+      redoBtn.disabled = !future.length
+    }
+    if (shuffleBtn) shuffleBtn.disabled = total < 2
+
+    if (tapoutEl) {
+      tapoutEl.classList.toggle('is-hidden', hasTappedOut || total === 0 || Boolean(statusEl?.textContent))
+    }
 
     studioEl?.querySelectorAll('.js-clear').forEach(b => {
       b.disabled = !total
@@ -1456,22 +1515,9 @@ export function createStudio({ presets = [] } = {}) {
       }
     }
 
-    if (cur && curShape) {
-      const cName = curShape.cat === 'uang'
-        ? (MONEY_DENOMS.find(d => d.id === cur.denomId)?.label || '')
-        : findColorName(cur.colorHex)
-      hintSpan.textContent = cName ? `${curShape.name} · ${cName}` : curShape.name
-    } else {
-      hintSpan.textContent = total ? 'Ketuk isi untuk ubah' : 'Pilih isi buket'
+    if (autoGreenBtn) {
+      autoGreenBtn.setAttribute('aria-pressed', String(state.autoGreenery))
     }
-
-    for (const id of ['minus', 'plus', 'rotate', 'up', 'trash']) {
-      const el = $(id)
-      if (el) el.hidden = !cur
-    }
-    if ($('minus')) $('minus').disabled = !cur || cur.k <= MIN_SCALE
-    if ($('plus')) $('plus').disabled = !cur || cur.k >= MAX_SCALE
-    if ($('up')) $('up').disabled = !cur || selected === total - 1
 
     containerBtns.forEach(({ btn, con, descEl }) => {
       const active = state.container === con.id
@@ -1515,222 +1561,41 @@ export function createStudio({ presets = [] } = {}) {
       budgetSelect.value = state.budgetHint
     }
 
-    syncTintSwatches()
-    syncMeanings()
-    draw()
+    syncPickerBadges()
+    if (sheetOpen) renderStemSheet()
     updateOutputs()
-  }
 
-  function switchTab(idx) {
-    const safeIdx = clamp(idx | 0, 0, Math.max(0, STUDIO_TABS.length - 1))
-    activeTabIdx = safeIdx
-    tabBtns.forEach((b, j) => {
-      b.setAttribute('aria-pressed', String(j === safeIdx))
-      b.setAttribute('aria-selected', String(j === safeIdx))
+    currentScene = buildArrangement({
+      items: state.items,
+      containerId: state.container,
+      autoGreenery: state.autoGreenery,
+      seed: state.seed
     })
-    pageNodes.forEach((p, j) => {
-      p.hidden = j !== safeIdx
-    })
-    if (selected !== -1) {
-      selected = -1
-      sync()
-    }
+    stage.setVisualOptions(visualOpts())
+    stage.setScene(currentScene)
   }
 
-  // -------------------------------------------------------------------------
-  // Adding, Finding (band-aware + alpha hit test), Pointer Drag & Keyboard
-  // -------------------------------------------------------------------------
-  function addItem(spec, where) {
-    if (list().length >= MAX_ITEMS) {
-      tell(`Maksimal ${MAX_ITEMS} isi.`)
-      return
-    }
-    const shape = getShapeById(spec.shapeId)
-    if (!shape) return
-    const spot = POSITIONS_16.find(([px, py]) => list().every(o => Math.hypot(o.x - px, o.y - py) > 74))
-      || POSITIONS_16[list().length % POSITIONS_16.length]
-    const [x, y] = where || spot
-    const item = {
-      shapeId: shape.id,
-      x,
-      y,
-      k: 1,
-      a: Number((((x - 550) * 0.065)).toFixed(1)),
-      colorHex: spec.colorHex || shape.defaultHex
-    }
-    if (shape.id === 'money_fan') {
-      item.denomId = spec.denomId || '50k'
-    } else if (spec.denomId) {
-      item.denomId = spec.denomId
-    }
-    fit(item)
-    change(() => {
-      list().push(item)
-      selected = list().length - 1
-    })
-  }
-
-  function canvasPoint(e) {
-    const r = canvas.getBoundingClientRect()
-    return [((e.clientX - r.left) * N) / r.width, ((e.clientY - r.top) * N) / r.height]
-  }
-
-  function findItem([x, y]) {
-    // Hit test in exact reverse paint order: band 2 -> band 1 -> band 0
-    for (const band of [2, 1, 0]) {
-      for (let j = list().length - 1; j >= 0; j--) {
-        const o = list()[j]
-        const shape = getShapeById(o.shapeId)
-        if (!shape || shape.band !== band) continue
-        const rad = (-o.a * Math.PI) / 180
-        const w = shape.diam * o.k
-        const dx = x - o.x
-        const dy = y - o.y
-        const u = 0.5 + (dx * Math.cos(rad) - dy * Math.sin(rad)) / w
-        const v = 0.5 + (dx * Math.sin(rad) + dy * Math.cos(rad)) / w
-        if (hitTestAlpha(o.shapeId, u, v)) return j
-      }
-    }
-    return -1
-  }
-
-  function insideDesk(e) {
-    if (!deskEl) return false
-    const box = deskEl.getBoundingClientRect()
-    return e.clientX >= box.left && e.clientX <= box.right && e.clientY >= box.top && e.clientY <= box.bottom
-  }
-
-  function startGesture(e, spec = null) {
-    if (!loaded || !e.isPrimary || e.button !== 0 || gesture) return
-    const [x, y] = canvasPoint(e)
-    if (!spec) {
-      selected = findItem([x, y])
-      const cur = picked()
-      if (cur) {
-        const sh = getShapeById(cur.shapeId)
-        if (sh?.tintable && activeTints[sh.cat]) {
-          activeTints[sh.cat] = cur.colorHex
-        }
-      }
-      sync()
-      if (!picked()) return
-    }
-    const curPicked = picked()
-    gesture = {
-      spec,
-      id: e.pointerId,
-      startX: e.clientX,
-      startY: e.clientY,
-      dx: curPicked ? x - curPicked.x : 0,
-      dy: curPicked ? y - curPicked.y : 0,
-      before: clone(),
-      node: e.currentTarget,
-      moved: false,
-      img: null
-    }
-    gesture.node.setPointerCapture?.(e.pointerId)
-  }
-
-  function moveGesture(e) {
-    const g = gesture
-    if (!g || e.pointerId !== g.id) return
-    if (!g.moved && Math.hypot(e.clientX - g.startX, e.clientY - g.startY) < 5) return
-    g.moved = true
-
-    if (g.spec) {
-      if (!g.img) {
-        const shape = getShapeById(g.spec.shapeId)
-        const preview = getShapePreviewUrl(g.spec.shapeId, g.spec.colorHex, g.spec.denomId)
-        if (preview) {
-          g.img = document.createElement('img')
-          g.img.id = 'floatPiece'
-          g.img.src = preview
-          g.img.style.width = `${Math.max(54, ((shape?.diam || 210) * canvas.clientWidth) / N)}px`
-          document.body.append(g.img)
-        }
-        g.node.classList.add('active')
-      }
-      if (g.img) {
-        g.img.style.left = `${e.clientX}px`
-        g.img.style.top = `${e.clientY}px`
-      }
-      boardEl?.classList.toggle('over', insideDesk(e))
-    } else {
-      const cur = picked()
-      if (!cur) return
-      const [x, y] = canvasPoint(e)
-      cur.x = x - g.dx
-      cur.y = y - g.dy
-      fit(cur)
-      draw()
-    }
-  }
-
-  function finishGesture(e, cancel = false) {
-    const g = gesture
-    if (!g || (e && e.pointerId !== g.id)) return
-    gesture = null
-    g.img?.remove()
-    g.node.classList.remove('active')
-    boardEl?.classList.remove('over')
-    if (g.node.hasPointerCapture?.(g.id)) g.node.releasePointerCapture(g.id)
-    if (cancel) {
-      state = normalizeState(g.before)
-      sync()
-      return
-    }
-    if (g.spec) {
-      if (!g.moved) addItem(g.spec)
-      else if (insideDesk(e)) addItem(g.spec, canvasPoint(e))
-      else tell('Lepas di area buket.')
-    } else if (g.moved) {
-      record(g.before)
-      sync()
-      scheduleAutoSave()
-    }
-  }
-
-  canvas.setAttribute('data-lenis-prevent-touch', '')
-  canvas.style.touchAction = 'none'
-  canvas.onpointerdown = e => startGesture(e, null)
-  canvas.onpointermove = e => {
-    canvas.style.cursor = gesture ? 'grabbing' : findItem(canvasPoint(e)) >= 0 ? 'grab' : 'default'
-  }
-  canvas.onkeydown = e => {
-    if (gesture) return
-    if (e.key === 'Enter' && list().length) {
-      selected = (selected + 1) % list().length
-      sync()
-      return
-    }
-    const cur = picked()
-    if (!cur) return
-    if (e.key === 'Backspace' || e.key === 'Delete') {
+  // Keyboard shortcuts when focus is inside #studio
+  studioEl?.addEventListener('keydown', e => {
+    const tag = e.target?.tagName
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
       e.preventDefault()
-      $('trash')?.click()
-      return
-    }
-    const dir = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowDown: [0, 1], ArrowUp: [0, -1] }[e.key]
-    if (dir) {
+      if (e.shiftKey) rewind(future, previous)
+      else rewind(previous, future)
+    } else if (e.key === 'Escape' && sheetOpen) {
+      setSheetOpen(false)
+    } else if ((e.key === 'Backspace' || e.key === 'Delete') && e.target === canvas && list().length) {
       e.preventDefault()
-      change(() => {
-        cur.x += dir[0] * 12
-        cur.y += dir[1] * 12
-        fit(cur)
-      })
+      removeItemByUid(list()[list().length - 1].uid, false)
     }
-  }
-
-  window.addEventListener('pointermove', moveGesture)
-  window.addEventListener('pointerup', e => finishGesture(e))
-  window.addEventListener('pointercancel', e => finishGesture(e, true))
-  window.addEventListener('blur', () => finishGesture(null, true))
+  })
 
   // -------------------------------------------------------------------------
   // Output Actions: Copy Share Link & Order Blueprint Ticket PNG (1100 × 1780)
   // -------------------------------------------------------------------------
   if (copyLinkBtn) {
-    const defaultLabel = copyLinkBtn.textContent || 'Salin tautan'
+    const defaultLabel = copyLinkBtn.textContent || 'Salin Link'
     let copyTimer = 0
     copyLinkBtn.onclick = async () => {
       const url = buildShareUrl(true)
@@ -1776,7 +1641,7 @@ export function createStudio({ presets = [] } = {}) {
       cv.height = H
       const c = cv.getContext('2d')
 
-      const code = makeDraftCode(state)
+      const code = makeDraftCode(state, 'JB')
       const scale = computeScale(list())
       const summary = summarizeCategories()
       const { pc } = paperInfo()
@@ -1787,11 +1652,9 @@ export function createStudio({ presets = [] } = {}) {
         year: 'numeric'
       }).format(new Date())
 
-      // Warm editorial cream background (never uses dark backdrop preview)
       c.fillStyle = '#fff4ee'
       c.fillRect(0, 0, W, H)
 
-      // Double gilded border + corner diamonds
       c.strokeStyle = '#ba883b'
       c.lineWidth = 3
       c.strokeRect(24, 24, W - 48, H - 48)
@@ -1802,7 +1665,6 @@ export function createStudio({ presets = [] } = {}) {
         drawGoldDiamond(c, dx, dy, 6, '#ba883b')
       }
 
-      // Header
       c.textAlign = 'center'
       c.fillStyle = '#53172c'
       c.font = '600 50px "Fraunces", "Cormorant Garamond", Georgia, serif'
@@ -1831,26 +1693,21 @@ export function createStudio({ presets = [] } = {}) {
       c.fillStyle = '#6c3b48'
       c.fillText(dateStr, W - 76, 182)
 
-      // Clean cream mat housing bouquet render (editing = false)
+      // Clean cream mat housing full photorealistic bouquet render
       drawRoundedRect(c, 74, 200, W - 148, 902, 22)
-      c.fillStyle = '#fffaf4'
+      c.fillStyle = '#fffdf9'
       c.fill()
       c.strokeStyle = 'rgba(186, 136, 59, 0.42)'
       c.lineWidth = 1.8
       c.stroke()
 
-      const artCanvas = document.createElement('canvas')
-      artCanvas.width = artCanvas.height = N
-      paint(artCanvas.getContext('2d'), false)
-      c.drawImage(artCanvas, 108, 210, 884, 884)
+      stage.renderStillTo(c, { x: 108, y: 210, width: 884, height: 884 }, currentScene, visualOpts())
 
-      // Bottom spec grid: Left Column (details) + Right Column (QR card)
       const lx = 74
       const maxW = 664
       let y = 1148
 
-      // Scale & Container pill badge
-      const badgeTxt = `${scale.level} · ${scale.count} isi · ${containerInfo().label}`
+      const badgeTxt = `${scale.level} · ${scale.count} tangkai · ${containerInfo().label}`
       c.font = '600 19px "DM Sans", system-ui, sans-serif'
       const badgeW = Math.min(maxW, c.measureText(badgeTxt).width + 34)
       drawRoundedRect(c, lx, y - 26, badgeW, 38, 19)
@@ -1861,7 +1718,6 @@ export function createStudio({ presets = [] } = {}) {
       c.fillText(badgeTxt, lx + 17, y)
       y += 46
 
-      // Swatch dot rows: Wadah/Kertas & Pita
       const drawSpecDot = (label, value, hex) => {
         c.beginPath()
         c.arc(lx + 11, y - 6, 10, 0, Math.PI * 2)
@@ -1883,7 +1739,6 @@ export function createStudio({ presets = [] } = {}) {
       drawSpecDot('Kertas:', paperLabel(), pc.hex)
       drawSpecDot('Pita:', tieLabel(), tieCol.hex)
 
-      // Hairline divider
       y += 4
       c.strokeStyle = 'rgba(112, 36, 55, 0.16)'
       c.lineWidth = 1.4
@@ -1893,7 +1748,6 @@ export function createStudio({ presets = [] } = {}) {
       c.stroke()
       y += 30
 
-      // Categorized item summary
       const writeCat = (title, body, color = '#471c23', maxL = 2) => {
         if (!body) return
         c.font = '700 17px "DM Sans", system-ui, sans-serif'
@@ -1909,15 +1763,15 @@ export function createStudio({ presets = [] } = {}) {
         })
         y += 4
       }
-      writeCat('Bunga:', summary.bungaText, '#471c23', 2)
+      writeCat('Bunga:', summary.bungaText, '#471c23', 3)
+      writeCat('Daun:', summary.daunText, '#471c23', 2)
       writeCat('Snack:', summary.snackText, '#471c23', 2)
       writeCat('Aksesoris:', summary.aksesorisText, '#471c23', 2)
 
       if (state.snackNote.trim()) {
         c.font = 'italic 16.5px "Cormorant Garamond", Georgia, serif'
         c.fillStyle = '#7e525d'
-        const snLines = wrapCanvasLines(c, `Catatan snack: ${state.snackNote.trim()}`, maxW, 2)
-        snLines.forEach(ln => {
+        wrapCanvasLines(c, `Catatan snack: ${state.snackNote.trim()}`, maxW, 2).forEach(ln => {
           c.fillText(ln, lx, y)
           y += 22
         })
@@ -1927,27 +1781,24 @@ export function createStudio({ presets = [] } = {}) {
       if (summary.moneySheets > 0) {
         c.font = '600 16.5px "DM Sans", system-ui, sans-serif'
         c.fillStyle = '#8d2a42'
-        const mLines = wrapCanvasLines(
+        wrapCanvasLines(
           c,
           `Uang ilustrasi contoh (bukan uang asli): ${summary.moneySheets} lembar · ${formatRupiah(summary.moneyTotal)} (${summary.uangText})`,
           maxW,
           2
-        )
-        mLines.forEach(ln => {
+        ).forEach(ln => {
           c.fillText(ln, lx, y)
           y += 22
         })
         y += 6
       }
 
-      // Greeting Card Quote
       if (state.note.trim()) {
         y += 6
         c.font = 'italic 27px "Cormorant Garamond", "Fraunces", Georgia, serif'
         c.fillStyle = '#53172c'
-        const noteLines = wrapCanvasLines(c, `“${state.note.trim().replace(/\s+/g, ' ')}”`, maxW - 12, 3)
-        noteLines.forEach(ln => {
-          if (y < 1630) {
+        wrapCanvasLines(c, `“${state.note.trim().replace(/\s+/g, ' ')}”`, maxW - 12, 3).forEach(ln => {
+          if (y < 1620) {
             c.fillText(ln, lx + 4, y)
             y += 33
           }
@@ -1955,8 +1806,9 @@ export function createStudio({ presets = [] } = {}) {
         y += 6
       }
 
-      // Fulfillment / Surprise / Budget metadata pills
+      const activeBranch = syncLiveBranch()
       const metaTags = [
+        activeBranch ? `Cabang ${activeBranch}` : '',
         state.fulfillment === 'delivery' ? 'Kirim Kurir / Ojol' : 'Ambil di Toko',
         state.surpriseGift ? 'Kado Kejutan (tanpa nota)' : '',
         state.budgetHint && state.budgetHint !== 'Belum ditentukan' ? `Budget: ${state.budgetHint}` : ''
@@ -1966,7 +1818,7 @@ export function createStudio({ presets = [] } = {}) {
       c.fillStyle = '#6c3b48'
       c.fillText(metaTags.join('   ·   '), lx, metaY)
 
-      // Right Column: Scannable QR Card
+      // QR v3 Card
       const qx = 766
       const qy = 1132
       const qw = 260
@@ -1986,7 +1838,6 @@ export function createStudio({ presets = [] } = {}) {
           quiet: 4
         })
       } catch {
-        // Ultimate safety net: encode deterministic code so Blueprint PNG never throws
         drawQrToCanvas(c, code, qx + 16, qy + 16, 228, {
           fg: '#471c23',
           bg: '#fffaf3',
@@ -2002,7 +1853,6 @@ export function createStudio({ presets = [] } = {}) {
       c.fillStyle = '#8a5664'
       c.fillText(code, qx + qw / 2, qy + 298)
 
-      // Footer note
       c.textAlign = 'center'
       c.font = '400 15.5px "DM Sans", system-ui, sans-serif'
       c.fillStyle = '#8a5664'
@@ -2092,7 +1942,6 @@ export function createStudio({ presets = [] } = {}) {
 
     const nextItems = []
     if (Array.isArray(preset.items) && preset.items.length > 0) {
-      const expanded = []
       let budget = MAX_ITEMS
       for (const entry of preset.items) {
         if (budget <= 0) break
@@ -2109,51 +1958,18 @@ export function createStudio({ presets = [] } = {}) {
           : null
 
         for (let i = 0; i < qty; i++) {
-          expanded.push({ shape, colorHex, denomId })
+          const item = { shapeId: shape.id, colorHex }
+          if (denomId) item.denomId = denomId
+          nextItems.push(item)
         }
         budget -= qty
-      }
-
-      // Arrange layers cleanly: band 0 outer spots -> band 1 center spots -> band 2 front accents
-      const outerOrder = [3, 6, 0, 2, 7, 11, 1, 12, 15, 4, 5, 8, 9, 10, 13, 14]
-      const centerOrder = [9, 4, 5, 13, 14, 1, 8, 10, 0, 2, 12, 15, 3, 6, 7, 11]
-      const frontOrder = [13, 14, 1, 9, 4, 5, 12, 15, 0, 2, 8, 10, 3, 6, 7, 11]
-      const usedSpots = new Set()
-
-      const pickSpot = orderList => {
-        for (const idx of orderList) {
-          if (!usedSpots.has(idx)) {
-            usedSpots.add(idx)
-            return POSITIONS_16[idx]
-          }
-        }
-        return POSITIONS_16[usedSpots.size % POSITIONS_16.length]
-      }
-
-      const sortedEntries = [
-        ...expanded.filter(e => e.shape.band === 0),
-        ...expanded.filter(e => e.shape.band === 1),
-        ...expanded.filter(e => e.shape.band === 2)
-      ]
-
-      for (const entry of sortedEntries) {
-        const orderList = entry.shape.band === 0 ? outerOrder : entry.shape.band === 2 ? frontOrder : centerOrder
-        const [x, y] = pickSpot(orderList)
-        const item = {
-          shapeId: entry.shape.id,
-          x,
-          y,
-          k: 1,
-          a: Number(((x - 550) * 0.065).toFixed(1)),
-          colorHex: entry.colorHex
-        }
-        if (entry.denomId) item.denomId = entry.denomId
-        nextItems.push(item)
       }
     }
 
     const cleanNote = stripPresetUrls(preset.cardText).slice(0, 160)
 
+    lockUrlHydration = false
+    loadedFromUrl = false
     skipAutoSaveLoad = true
     hasOpenedOnce = true
     change(() => {
@@ -2167,12 +1983,11 @@ export function createStudio({ presets = [] } = {}) {
         note: cleanNote,
         items: nextItems.length ? nextItems : baseState.items
       })
-      state.items.forEach(fit)
+      bumpUidCounter(state.items)
       activeTemplateId = templateKey
       activeHarmonyId = null
-      selected = -1
     })
-    refreshAllPreviews()
+    renderPickerCategory()
     tell('Racikan dari Asisten diterapkan ke Studio.', 2800)
     return true
   }
@@ -2180,13 +1995,16 @@ export function createStudio({ presets = [] } = {}) {
   function applyTemplate(templateId) {
     const factory = TEMPLATES[templateId]
     if (!factory) return false
+    lockUrlHydration = false
     change(() => {
       state = normalizeState(factory())
       activeTemplateId = templateId
       activeHarmonyId = null
-      selected = -1
     })
-    const tplLabel = TEMPLATE_LIST.find(t => t.id === templateId)?.label || CONTAINERS.find(c => c.id === templateId)?.label || templateId
+    const tplLabel =
+      TEMPLATE_LIST.find(t => t.id === templateId)?.label ||
+      CONTAINERS.find(c => c.id === templateId)?.label ||
+      templateId
     tell(`Template ${tplLabel} diterapkan.`)
     return true
   }
@@ -2211,8 +2029,7 @@ export function createStudio({ presets = [] } = {}) {
         }
       }
     })
-    refreshCategoryPreviews('bunga')
-    syncTintSwatches()
+    renderPickerCategory()
     tell(`Harmoni ${h.name} diterapkan.`)
     return true
   }
@@ -2222,15 +2039,16 @@ export function createStudio({ presets = [] } = {}) {
     if (!decoded) return false
     skipAutoSaveLoad = true
     loadedFromUrl = true
+    lockUrlHydration = true
     hasOpenedOnce = true
     record(clone())
     state = normalizeState(decoded)
+    bumpUidCounter(state.items)
     activeTemplateId = null
     activeHarmonyId = null
-    selected = -1
     sync()
     scheduleAutoSave()
-    tell('Racikan dari tautan dimuat.', 2600)
+    tell('Racikan dari tautan dimuat.', 3200)
     return true
   }
 
@@ -2238,51 +2056,68 @@ export function createStudio({ presets = [] } = {}) {
     return encodeStudioState(state, { includeText: true })
   }
 
+  // Initial render & lazy sprite loading
+  renderPickerCategory()
+
   initSprites()
     .then(() => {
       loaded = true
-      refreshAllPreviews()
+      refreshPickerThumbnails()
+      if (sheetOpen) renderStemSheet()
       sync()
+      stage.renderFrame()
     })
     .catch(() => {
-      tell('Gagal memuat aset visual studio.')
+      tell('Gagal memuat aset foto studio.')
     })
 
-  function openPreset(i) {
+  function openPreset(i, opts = {}) {
+    const explicit = Boolean(opts && opts.explicit)
     const idx = clamp(Number(i) || 0, 0, Math.max(0, PRESET_TO_STUDIO.length - 1))
+
+    // Never let passive scroll activation overwrite a ?racik= deep-link bouquet
+    if ((lockUrlHydration || (skipAutoSaveLoad && loadedFromUrl)) && !explicit) {
+      return
+    }
+    if (explicit) {
+      lockUrlHydration = false
+      loadedFromUrl = false
+    }
+
     if (!hasOpenedOnce) {
       hasOpenedOnce = true
       activePreset = idx
-      if (!skipAutoSaveLoad) {
+      if (!skipAutoSaveLoad && !explicit) {
         const saved = readSavedDraft()
         if (saved?.state) {
           state = saved.state
+          bumpUidCounter(state.items)
           activeTemplateId = saved.activeTemplateId
           activeHarmonyId = saved.activeHarmonyId
           previous = []
           future = []
-          selected = -1
-          switchTab(activeTabIdx)
+          switchTab('picker')
           sync()
           return
         }
       }
-      state = initialPreset(idx)
-      activeTemplateId = null
+      if (explicit) {
+        state = initialPreset(idx)
+        activeTemplateId = null
+      } else {
+        state = normalizeState(TEMPLATES.bunga())
+        activeTemplateId = 'bunga'
+      }
+      bumpUidCounter(state.items)
       activeHarmonyId = null
       previous = []
       future = []
-      selected = -1
-      switchTab(0)
+      switchTab('picker')
       sync()
       return
     }
 
-    if (activePreset === -1 && loadedFromUrl) {
-      activePreset = idx
-      sync()
-      return
-    }
+    if (!explicit && activePreset === idx) return
     if (activePreset >= 0 && activePreset !== idx) {
       drafts.set(activePreset, { state, previous, future, activeTemplateId, activeHarmonyId })
     }
@@ -2301,8 +2136,8 @@ export function createStudio({ presets = [] } = {}) {
       activeTemplateId = null
       activeHarmonyId = null
     }
-    selected = -1
-    switchTab(0)
+    bumpUidCounter(state.items)
+    switchTab('picker')
     sync()
   }
 

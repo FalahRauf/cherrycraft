@@ -563,7 +563,7 @@ function renderCompareDrawer(){
   buildBtn.onclick=()=>{
    setCompareOpen(false)
    ensureStudio().then(api=>{
-    if(typeof api==='function')api(i)
+    if(typeof api==='function')api(i,{explicit:true})
     goTo($('studio-stage'))
    }).catch(()=>{})
   }
@@ -714,7 +714,7 @@ function initCatalogFilters(){
  document.querySelector('.sc-cta-main')?.addEventListener('click',ev=>{
   ev.preventDefault()
   ensureStudio().then(api=>{
-   if(typeof api==='function')api(index)
+   if(typeof api==='function')api(index,{explicit:true})
    goTo($('studio-stage'))
   }).catch(()=>{})
  })

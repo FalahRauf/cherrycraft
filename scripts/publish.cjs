@@ -20,4 +20,15 @@ for (const file of fs.readdirSync(srcAssetsDir)) {
   }
 }
 
+const srcStudioDir = path.join(srcAssetsDir, 'studio')
+const distStudioDir = path.join(distAssetsDir, 'studio')
+if (fs.existsSync(srcStudioDir)) {
+  fs.mkdirSync(distStudioDir, { recursive: true })
+  for (const file of fs.readdirSync(srcStudioDir)) {
+    if (/\.webp$/i.test(file)) {
+      fs.copyFileSync(path.join(srcStudioDir, file), path.join(distStudioDir, file))
+    }
+  }
+}
+
 console.log('Published production bundle to dist/.')

@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Peta Kode, Audit Teknis & Invarian Arsitektur
 
-Dokumen ini mencatat **kondisi nyata repo pasca Tahap 3** (24 Desember 2026), arsitektur **Studio Buket Custom 2D Avatar-Style**, format kompak `?racik=` QR binary v2, serta status *technical debt* & audit kepatuhan lisensi sebelum pengumpulan final.
+Dokumen ini mencatat **kondisi nyata repo pasca Tahap 4 (disinkronkan dengan `78b98b9` Jasmine Bouquet)** (24 Desember 2026), peta cabang **Unsoed / UMP** (`branch-map.js`), arsitektur **Studio Buket Custom 2D *Bunchy-Inspired Auto-Arrangement***, 14 sprite foto studio `.webp`, format kompak `?racik=` QR binary v3, serta status *technical debt* & audit kepatuhan lisensi.
 
 ---
 
@@ -9,79 +9,61 @@ Dokumen ini mencatat **kondisi nyata repo pasca Tahap 3** (24 Desember 2026), ar
 | Path | Peran | Status |
 |---|---|---|
 | `index.html` | Struktur halaman utama (Hero, Quiz, Tur Katalog + Filter Cepat + Compare Drawer, Studio Buket, Accordion Panduan 01–05 + Care Tips + Pembayaran, 3 band Kontak WIB + Colophon) | Memuat **1 stylesheet** (`styles.css`) & `bundle.js`. |
-| `src/data/store.js` | *Single source of truth* *brand-agnostic*: identitas toko, WA, Maps, Linktree, alamat, `hours` WIB, `paymentMethods`, `features`, `categories`, `budgetRanges`, `catalog` (7 item + `quizProfile`), `careTips` (4 kategori) | Aktif (sumber tunggal untuk `app.js`, `journey.js`, `studio.js`, `assistant.js`). |
-| `src/data/studio-catalog.js` | Katalog & helper terpusat Studio Buket: 7 tab, 3 wadah, 4 jenis kertas, 3×3×8 pita, `ITEM_PALETTES`, 4 `MONEY_DENOMS`, 15 `SHAPES`, `POSITIONS_16`, 3 `BACKDROPS`, `BUDGET_HINTS`, 4 `HARMONIES`, `TEMPLATES` & `TEMPLATE_LIST`, `PRESET_TO_STUDIO` (7 factory), `GREETING_IDEAS`, `computeScale()` | Aktif (Tahap 3). |
-| `src/js/app.js` | Entry utama: sinkron `STORE`, filter cepat (kategori, budget, Same-Day), Wishlist (`sr_wishlist_v1`) & Compare Drawer 2 buket, showcase 3D `.glb` *lazy-load*, foto asli inline, Lenis + GSAP Monument (*diamond split* & 3 band kontak), status WIB live, Care Tips, daftar pembayaran, deep-link `?racik=`, init Asisten Lokal & Type Garden | Aktif. |
-| `src/js/studio.js` | Engine interaktif Studio Buket (7 tab, 9 lapis gambar otomatis, drag/resize/rotate/z-order, Undo/Redo 45 riwayat, maks 16 isi, *auto-save* `sr_studio_draft_v2`, indikator `"Memuat…"`, toggle latar wisuda, indikator skala, *Serasikan Warna*, *Greeting Ideas*, *Auto Color-Match*, *Salin tautan*, ekspor **Order Blueprint Ticket PNG `1100 × 1780`**, draf WA terstruktur) | Aktif; diisolasi ke lazy chunk **`studio-kit.min.js`**. |
-| `src/js/studio-sprites.js` | Preload raster bunga (`pieces.js`), *LRU cache* sprite/tint/preview, *hit-test alpha* 64×64, render vektor generik snack bebas merek, daun/aksesoris, **Kipas Uang berlabel `ILUSTRASI` & `CONTOH`**, wadah (`bouquet`, `bloombox`, `giftbox`), pita, dan kartu ucapan mini | Aktif (Tahap 3, di dalam `studio-kit.min.js`). |
-| `src/js/color-match.js` | Analisis warna foto outfit/kebaya **100% lokal** via Canvas API (`64×64` *sample*, *k-means* 5 klaster, jarak persepsi *redmean*, pemetaan ke warna kertas/pita/bunga) | Aktif (Tahap 3, di dalam `studio-kit.min.js`). |
-| `src/js/qr.js` | Encoder QR mandiri ISO/IEC 18004 (Versions 1–10, Byte Mode, EC Level L, nol dependency eksternal), `makeDraftCode()`, serta **`encodeStudioState` / `decodeStudioState`** (*binary v2* kompak + fallback decode legacy v1 JSON) | Aktif (Tahap 3, di dalam `studio-kit.min.js`). |
-| `src/js/assistant.js` | Widget Asisten Florist AI v2.0 (frontend-only client ke `POST /api/chat`, `textContent` murni, 4 quick chips, `sessionStorage` riwayat sesi, disclaimer permanen, *graceful fallback* ke Studio Buket 2D & WA) | Aktif (v2.0, di-bundle di `bundle.js`). |
-| `api/chat.js` | Vercel Serverless Proxy Node.js (`@google/genai` Interactions API, `store: false`, timeout 7 detik, `AI_API_KEY` server-only, origin check, rate limit 15 req/menit via Upstash Redis/in-memory, guardrail 3 zona, pre/post-filter, URL stripping & strict JSON output) | Aktif (v2.0). |
+| `src/data/store.js` | *Single source of truth* **Jasmine Bouquet** (`branches: [Unsoed, UMP]` dengan pin Google Maps & embed Street View, IG `@jasmine_bouquett`, getter `address`/`mapsUrl`, WA dengan `\nCabang pilihan: ...`, 7 katalog deskriptif estimasi) | Aktif (`78b98b9`). |
+| `src/data/studio-catalog.js` | Katalog & helper terpusat Studio Buket: 3 `STUDIO_TABS`, 6 `PICKER_CATEGORIES`, 15 `QUICK_FLOWER_PICKS`, `CONTAINER_GEOM` (`560×840`), 3 wadah, 4 jenis kertas, 3×3×8 pita, `ITEM_PALETTES`, 4 `MONEY_DENOMS`, 18 `SHAPES` (`0..14` kompatibel v1/v2, `15..17` `ranunculus`, `tulip`, `leaf_fern`), 3 `BACKDROPS`, `BUDGET_HINTS`, 4 `HARMONIES`, `TEMPLATES`, `PRESET_TO_STUDIO` (nama deskriptif Jasmine), `GREETING_IDEAS`, `computeScale()` (1–30 tangkai) | Aktif (Tahap 4). |
+| `src/js/branch-map.js` | Modal `<dialog id="branch-map">` dua cabang (`Unsoed` / `UMP`): panorama Google Street View awal, toggle **Satelit** (citra Esri Web Mercator zoom 15/17 tanpa menambah konteks WebGL), animasi penerbangan CSS 3D `2,65 dtk` (`prefers-reduced-motion` aman), simpan pilihan di `localStorage` (`jasmine.branch`), dan perbarui seluruh link `wa.me` | Aktif (`78b98b9`). |
+| `src/js/app.js` | Entry utama: sinkron `STORE`, init `branch-map.js`, filter cepat, Wishlist (`sr_wishlist_v1`) & Compare Drawer 2 buket, showcase 3D `.glb` *lazy-load*, foto referensi inline, Lenis + GSAP Monument, status WIB (`Tanyakan jam buka ke admin` bila belum terverifikasi), Care Tips, pembayaran, deep-link `?racik=`, `{ explicit: true }` pada klik katalog→Studio, init Asisten AI v2.0 & Type Garden | Aktif. |
+| `src/js/studio.js` | Engine Studio Buket (3 tampilan *bottom-bar*, 6 kategori `picker`, `#stem-sheet`, *tap-to-remove* + toast `Urungkan` 6 dtk, *Undo/Redo* 45 riwayat, *Shuffle* `seed`, `Daun Otomatis`, maks. **30 tangkai/isi**, *auto-save* `sr_studio_draft_v3`, proteksi `lockUrlHydration` `?racik=`, `applyChatbotPreset()`, *Color-Match*, *Serasikan Warna*, *Greeting Ideas*, *Salin Link*, Blueprint PNG `1100 × 1780` `JB-XXXX` + nama cabang aktif) | Aktif (`studio-kit.min.js`, ~`126,6 KB`). |
+| `src/js/bouquet-layout.js` | *Auto-arrangement solver* orisinal: RNG *mulberry32* (`seed`), *golden-angle phyllotaxis*, *greedy RGB color dispersion*, 60 iterasi *circle-packing*, `autoGreenery` (UID negatif), dan `containerScale` dinamis | Aktif (Tahap 4, `studio-kit.min.js`). |
+| `src/js/bouquet-stage.js` | Kompositor **8-pass softbox Canvas 2D** + fisika pegas (*pop-in*, *knock wobble*, *leaving*, *auto-sleep*, `prefers-reduced-motion`), *alpha hit-test*, dan `renderStillTo()` | Aktif (Tahap 4, `studio-kit.min.js`). |
+| `src/js/studio-sprites.js` | Loader lazy 14 sprite foto studio (`assets/studio/*.webp`, retry 2×, *hit-mask* 64×64), *LRU cache*, *luminance-preserving tinting* dengan *subsurface bounce* untuk putih/pastel, *shader* pita, vektor generik snack/boneka/topper/`money_fan` (`ILUSTRASI` / `CONTOH`), dan kartu ucapan mini | Aktif (Tahap 4, `studio-kit.min.js`). |
+| `src/js/color-match.js` | Analisis warna foto outfit/kebaya **100% lokal** via Canvas API (`64×64` *sample*, *k-means* 5 klaster, jarak persepsi *redmean*, pemetaan ke warna kertas/pita/bunga) | Aktif (`studio-kit.min.js`). |
+| `src/js/qr.js` | Encoder QR mandiri ISO/IEC 18004 (Versions 1–10, Byte Mode, EC Level L), `makeDraftCode(state, 'JB')`, serta **`encodeStudioState` / `decodeStudioState`** (**binary v3** maks. 30 tangkai + fallback `v2` & `v1` JSON) | Aktif (Tahap 4, `studio-kit.min.js`). |
+| `src/js/assistant.js` | Widget Asisten Florist AI v2.0 (frontend-only client ke `POST /api/chat`, `textContent` murni, 4 quick chips, `sessionStorage` riwayat sesi, disclaimer permanen, *graceful fallback* ke Studio Buket 2D & WA) | Aktif (`bundle.js`). |
+| `api/chat.js` | Vercel Serverless Proxy Node.js (`@google/genai` Interactions API, `store: false`, timeout 15 detik, `AI_API_KEY` server-only, origin check, rate limit 15 req/menit via Upstash Redis/in-memory, guardrail 3 zona, pre/post-filter, URL stripping & strict JSON output) | Aktif (v2.0). |
 | `src/lib/chat-security.js` | Modul validasi, *rate-limit* helpers, pre-filter injeksi/Base64/Morse, URL stripping, post-filter, origin check & `sanitizeAction()` untuk `api/chat.js` | Aktif (v2.0). |
 | `src/js/journey.js` & `src/js/journey-scene.js` | Quiz rekomendasi 4 langkah sinkron dinamis ke `STORE.catalog[i].quizProfile`, *ink-mask sprite*, dan adegan 3D cat air (`watercolor.min.js`) | Aktif. |
 | `src/js/petal-touch.js` + `src/js/flight.js` + `src/js/split.js` | Hero mawar 3D prosedural (39 kelopak reaktif angin) + rig kupu-kupu enamel (`BAKU_WINGS` `Int16`) dalam **1 konteks WebGL**, plus pembuka tipografi `SUNNY ROSE` | Aktif. |
 | `src/js/motion.js` | Helper transisi bersih (`textTransition`, `wipe`, `installSnap`) pengganti `dialed-motion.js` | Aktif (Tahap 2). |
 | `src/js/type-garden.js` | Efek tipografi botanikal prosedural 2 lapis (belakang & depan teks) | Aktif; perlu cek lisensi akhir. |
 | `src/js/load.js` | Loader lazy chunk `.min.js` | Aktif. |
-| `src/js/watercolor.js`, `pieces.js`, `model.js`, `fabric.js`, `wind-*.js`, `wings.json` | Data / generator aset inline 3D & canvas | Di-bundle ke chunk masing-masing. |
-| `src/styles/01-base.css` s.d. `09-stage3.css` | 9 lapisan CSS terurut (`09-stage3.css` khusus styling fitur Tahap 3) → digabung menjadi **`styles.css`** | Aktif. |
-| `scripts/build.cjs`, `publish.cjs`, `wind-light.cjs` | Pipeline build `esbuild` (`bundle.js` + 4 lazy chunk + `styles.css`, encoding sayap `Int16Array`) & salin ke `dist/` | Aktif. |
-| `assets/` | Font woff2 + file lisensi OFL/MIT (`three`, `lenis`, 4 font), 7 `sunny-*.glb`, 7 `sunny-*.jpg`, thumbnail, `wc/*.webp` | Aktif. |
+| `src/js/watercolor.js`, `model.js`, `fabric.js`, `wind-*.js`, `wings.json` | Data / generator aset inline 3D & canvas (`pieces.js` dihapus pada Tahap 4) | Di-bundle ke chunk masing-masing. |
+| `src/styles/01-base.css` s.d. `10-branch-map.css` | **10 lapisan CSS terurut** (`09-stage3.css` Studio Bunchy, `10-branch-map.css` dialog Street View & satelit) → digabung menjadi **`styles.css`** | Aktif. |
+| `scripts/build.cjs`, `publish.cjs`, `wind-light.cjs`, `process-studio-sprites.py` | Pipeline build `esbuild` (`bundle.js` + 4 lazy chunk + `styles.css`, sayap `Int16Array`), salin `assets/studio/*.webp` ke `dist/`, dan skrip pemroses sprite studio | Aktif. |
+| `assets/` | Font woff2 + lisensi OFL/MIT, 7 `sunny-*.glb`, 7 `sunny-*.jpg`, **`assets/studio/*.webp` (14 sprite, `332 KB`)**, thumbnail, `wc/*.webp` | Aktif. |
 
 ### Status Implementasi Studio Buket vs Target PRD
 
-| Komponen (`docs/PRD.md`) | Status Saat Ini (Tahap 3) | Implementasi Teknis |
+| Komponen (`docs/PRD.md`) | Status Saat Ini (Tahap 4) | Implementasi Teknis |
 |---|---|---|
-| Cover / Wadah & Kertas | **Selesai di kode** | 3 wadah (`bouquet`, `bloombox`, `giftbox`) + 4 jenis kertas (`matte`, `kraft`, `gold`, `satin`) beserta warna |
-| Kategori **Bunga** | **Selesai di kode** | 6 bentuk (`rose`, `aster`, `hydrangea`, `gerbera`, `pompon`, `sunflower`) + *color tinting* & makna warna |
-| Kategori **Jajan / Snack** | **Selesai di kode** | 4 bentuk vektor generik bebas merek (`snack_bar`, `snack_pouch`, `snack_box`, `snack_candy`) + *color tinting* |
-| Kategori **Aksesoris / Benda** | **Selesai di kode** | 4 bentuk (`leaf_eucalyptus`, `leaf_babysbreath`, `acc_bear`, `acc_topper`) dengan *band* depan/belakang otomatis |
-| Kategori **Uang** | **Selesai di kode** | `money_fan` dengan 4 pecahan (`5k`, `20k`, `50k`, `100k`), label wajib `ILUSTRASI` & `CONTOH` |
-| Pita (*Ribbon*) | **Selesai di kode** | 3 model × 3 bahan × 8 warna |
-| Drag-and-Drop & Riwayat | **Selesai di kode** | Geser, putar 15°, resize (`0.62`–`1.46`), bawa ke depan, hapus, Undo/Redo (`MAX_HISTORY = 45`), maks. **16 isi**, *auto-save* `localStorage` (`sr_studio_draft_v2`) |
-| Template & Palet Cepat | **Selesai di kode** | 5 template utama (`Kosong`, `Bunga`, `Snack`, `Money`, `Mix`) + `bloombox`/`giftbox` + 4 palet *Serasikan Warna* |
-| Inovasi (Color-Match, Latar, Skala, Ucapan) | **Selesai di kode** | `color-match.js` lokal, latar `cream`/`toga`/`outdoor`, `computeScale()` (`Petite`–`Grand`), `GREETING_IDEAS` |
-| Output (Blueprint PNG, QR `?racik=`, WA) | **Selesai di kode** | Order Blueprint Ticket PNG `1100 × 1780` berlatar krem bersih, QR binary v2, *Salin tautan*, draf WA (+ *Kado Kejutan*, pengambilan, patokan budget) |
+| Cover / Wadah & Kertas | **Selesai di kode** | 3 wadah (`bouquet`, `bloombox`, `giftbox`) + 4 jenis kertas (`matte`, `kraft`, `gold`, `satin`) |
+| Kategori **Bunga** & **Daun** | **Selesai di kode** | 8 bunga foto studio + 3 daun foto studio (`Daun Otomatis`) + *subsurface luminance lift* |
+| Kategori **Snack**, **Aksesoris**, **Uang** | **Selesai di kode** | 4 snack generik + `#snackNote`, 2 aksesoris, `money_fan` 4 pecahan (`ILUSTRASI` / `CONTOH`) |
+| Pita (*Ribbon*) | **Selesai di kode** | 3 model × 3 bahan × 8 warna di atas `ribbon_satin.webp` |
+| Auto-Layout, Tap-to-Remove & Riwayat | **Selesai di kode** | `bouquet-layout.js` + `bouquet-stage.js`, *Shuffle* `seed`, Undo/Redo 45 riwayat, `#stem-sheet`, maks. **30 tangkai**, `sr_studio_draft_v3` |
+| Output & Cabang | **Selesai di kode** | Blueprint PNG `1100 × 1780` (`JB-XXXX` + cabang `Unsoed`/`UMP`), QR binary v3, *Salin Link*, WA dinamis per cabang |
 
 ---
 
-## 2. Arsitektur Khusus Tahap 3
+## 2. Arsitektur Khusus Tahap 4
 
-### A. Urutan Gambar Otomatis 9 Lapis di Studio (`paint()` di `src/js/studio.js`)
+### A. Kompositor Softbox Canvas 2D 8-Pass (`src/js/bouquet-stage.js`)
+1. Bayangan dinding/kontak wadah (`getContainerWallShadow` / elips lantai).
+2. Wadah belakang (`getContainerCanvas('back', ...)`).
+3. Tangkai Bezier meruncing menuju titik ikat wadah.
+4. Daun keliling & pengisi (*greenery* & *filler*).
+5. Offscreen `backingLayer` (*cavity AO* + *vertical throat fade*).
+6. *Inter-bloom soft AO* (`getAoDisc`, `source-atop`).
+7. Offscreen `bloomLayer` (*drop shadow* + *unified dome & warm keylight*).
+8. Wadah depan, pita, kartu ucapan mini, dan cincin putus-putus saat *hover*.
 
-Pengguna tidak perlu mengatur *z-index* manual untuk elemen dasar; setiap komponen memiliki atribut `band` (`0`, `1`, atau `2`) dan `stem` (`green` / `wood`) di `src/data/studio-catalog.js`:
-
-1. **Layer 1:** Wadah belakang (`back` dari `getContainerCanvas`).
-2. **Layer 2:** Tangkai yang berjangkar ke mulut wadah (`#45613f` untuk flora hijau, `#b49268` untuk snack/boneka/uang/topper).
-3. **Layer 3 (`band = 0`):** Pengisi & daun belakang (`Eucalyptus`, `Baby's Breath`).
-4. **Layer 4 (`band = 1`):** Isi utama (`Bunga`, `Snack`, `Kipas Uang`).
-5. **Layer 5 (`band = 2`):** Aksesoris depan (`Boneka Mini`, `Topper Aksen`).
-6. **Layer 6:** Wadah depan (`front`) + trim floral (khusus `bouquet` yang memuat flora batang hijau).
-7. **Layer 7:** Pita (`drawRibbonLayer`).
-8. **Layer 8:** Kartu ucapan mini (`drawMiniGreetingCard`, muncul jika `state.note` terisi).
-9. **Layer 9:** Cincin seleksi putus-putus (hanya saat `editing = true`, tidak ikut dirender ke Blueprint PNG).
-
-### B. Encoding Kompak *Binary v2* untuk Link `?racik=` & QR Code (`src/js/qr.js`)
-
-Agar susunan hingga **16 item** muat di dalam **QR Code Version 10-L (`57 × 57`, kapasitas maksimum 271 byte)** beserta URL asal dan teks opsional, `qr.js` menggunakan format *binary v2* terpaket dalam Base64URL:
-
-* **Header tetap (`HEADER_BYTES = 5`):**
-  * `byte[0]`: versi format `FORMAT_V2 = 0x02` *(decode juga mendukung fallback legacy `0x5b` JSON v1)*.
-  * `byte[1]`: bitfield `container` (2 bit), `backdrop` (2 bit), `fulfillment` (1 bit), `surpriseGift` (1 bit), `hasMeta` (1 bit).
-  * `byte[2]`: `paperType` (3 bit), `paperColor` (5 bit).
-  * `byte[3]`: `tieStyle` (3 bit), `tieMat` (2 bit), `tieColor` (3 bit).
-  * `byte[4]`: `budgetIdx` (3 bit), `itemCount` (5 bit, maks. 16).
-* **Data per item (`ITEM_BYTES = 8`):**
-  * `b0`: `shapeIdx` (4 bit) + `denomIdx` (4 bit, `0x0f` = tanpa pecahan).
-  * `qx`, `qy`, `qa`, `qk`: posisi, rotasi, dan skala terkuantisasi 8-bit.
-  * `r`, `g`, `b`: warna RGB hex item (3 byte).
-* **Ukuran total item penuh:** `5 + 16 × 8 = 133 byte` mentah (≈ **180 karakter Base64URL**), masih menyisakan ruang di bawah batas `270–271 byte` untuk prefix URL dan metadata teks opsional.
-* **Pemotongan UTF-8 aman (`utf8Truncate`):** jika `maxQrBytes` aktif, `note` (maks. 160 byte) dan `snackNote` (maks. 80 byte) dipotong di batas *code point* UTF-8 agar karakter Indonesia/emoji tidak rusak (jatah maks. 40% untuk `snackNote`, sisanya untuk `note`). Jika URL origin terlalu panjang, `buildQrPayload()` melakukan fallback bertingkat ke URL kanonik, tanpa teks, `?racik=` relatif, atau `makeDraftCode()`.
+### B. Encoding Kompak *Binary v3* untuk Link `?racik=` & QR Code (`src/js/qr.js`)
+* **Header (`7 B`):** `0x03`, flags (`container`, `backdrop`, `fulfillment`, `surpriseGift`, `autoGreenery`, `hasMeta`), `paperType/Color`, `tieStyle/Mat/Color`, `budgetIdx/itemCount (maks. 30)`, `seed` (`uint16 LE`).
+* **Per item (`4 B`):** `shapeIdx (5b) | denomIdx (3b)`, `R`, `G`, `B` (posisi dihitung ulang deterministik dari `seed`).
+* **Kompatibilitas:** decode tetap mendukung `FORMAT_V2 = 0x02` dan legacy `0x5b` JSON v1. Muat hingga 30 tangkai di bawah batas QR Version 10-L (`271 B`) dengan `utf8Truncate()`.
 
 ### C. Isolasi Lazy Chunk & Invarian WebGL
-
-* **`scripts/build.cjs`** menghasilkan 4 chunk lazy terpisah di luar `bundle.js`: `watercolor.min.js`, **`studio-kit.min.js`** (memuat `studio.js`, `studio-sprites.js`, `studio-catalog.js`, `color-match.js`, `qr.js`, dan `pieces.js`), `model.min.js`, serta `fabric.min.js`. Beban awal halaman tidak terbebani aset maupun logika Studio sebelum bagian Studio mendekati viewport atau deep-link `?racik=` terdeteksi.
+* **`scripts/build.cjs`** menghasilkan 4 chunk lazy terpisah di luar `bundle.js` (`watercolor.min.js`, **`studio-kit.min.js` `126,6 KB`**, `model.min.js`, `fabric.min.js`) dan **`styles.css` (10 lapisan)**. `branch-map.js` menggunakan CSS 3D transform sehingga **nol tambahan konteks WebGL**.
 * **Invarian maksimal 1 konteks WebGL aktif per viewport tetap terjaga:** Hero menggabungkan mawar prosedural + kupu-kupu enamel (`Int16`) dalam 1 konteks `.dawn canvas`; `#wings` tetap tersembunyi; konteks WebGL showcase `.glb` (`#model`) hanya dialokasikan *lazy* saat pengguna menggulir ke `#showcase-tour`, dengan handler `webglcontextlost`/`webglcontextrestored`.
 * **Canvas 2D murni untuk Tahap 3:** Studio Buket, `color-match.js`, dan `qr.js` seluruhnya memakai Canvas 2D sehingga tidak menambah konteks WebGL.
 

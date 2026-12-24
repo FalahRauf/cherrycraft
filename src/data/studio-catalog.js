@@ -1,59 +1,130 @@
-// Centralized catalog, palettes, templates, and helpers for Studio Buket Custom.
+// Centralized catalog, geometries, palettes, templates, and helpers for Studio Buket Custom.
 // All snack, accessory, and money entries are generic & trademark-free.
+// Shape indices 0..14 preserve lossless compatibility with legacy v1/v2 ?racik= links.
 
 export const STUDIO_TABS = [
-  { id: 'cover', label: 'Cover' },
+  { id: 'picker', label: 'Isi Buket' },
+  { id: 'holder', label: 'Wadah & Pita' },
+  { id: 'card', label: 'Ucapan' }
+]
+
+export const PICKER_CATEGORIES = [
+  { id: 'populer', label: 'Populer' },
   { id: 'bunga', label: 'Bunga' },
+  { id: 'daun', label: 'Daun' },
   { id: 'snack', label: 'Snack' },
   { id: 'aksesoris', label: 'Aksesoris' },
-  { id: 'uang', label: 'Uang' },
-  { id: 'pita', label: 'Pita' },
-  { id: 'ucapan', label: 'Ucapan' }
+  { id: 'uang', label: 'Uang' }
 ]
 
 export const CONTAINERS = [
-  { id: 'bouquet', label: 'Buket Tangan', desc: 'Balutan kertas berlapis' },
+  { id: 'bouquet', label: 'Buket Tangan', desc: 'Balutan kertas lipat Korean linen' },
   { id: 'bloombox', label: 'Bloombox Tabung', desc: 'Silinder elegan lis emas' },
   { id: 'giftbox', label: 'Gift Box', desc: 'Kotak kado & kertas tisu' }
 ]
+
+// Calibrated container geometries in 560x840 reference space.
+// `bouquet` values match the pixel-aligned wrap_back/wrap_front split output.
+export const CONTAINER_GEOM = {
+  bouquet: {
+    width: 560,
+    height: 840,
+    binding: [278, 551],
+    waistWidth: 79,
+    openingLeft: 29,
+    openingRight: 529,
+    openingPerDomeRadius: 2.25,
+    rimHighest: 257,
+    rimLowest: 370,
+    top: 43,
+    bottom: 796,
+    left: 25,
+    right: 535,
+    interior: [
+      [29, 257],
+      [529, 257],
+      [317, 551],
+      [239, 551]
+    ]
+  },
+  bloombox: {
+    width: 560,
+    height: 840,
+    binding: [280, 498],
+    waistWidth: 280,
+    openingLeft: 132,
+    openingRight: 428,
+    openingPerDomeRadius: null,
+    rimHighest: 422,
+    rimLowest: 468,
+    top: 392,
+    bottom: 760,
+    left: 124,
+    right: 436,
+    interior: [
+      [132, 422],
+      [428, 422],
+      [422, 560],
+      [138, 560]
+    ]
+  },
+  giftbox: {
+    width: 560,
+    height: 840,
+    binding: [280, 508],
+    waistWidth: 320,
+    openingLeft: 112,
+    openingRight: 448,
+    openingPerDomeRadius: null,
+    rimHighest: 438,
+    rimLowest: 486,
+    top: 406,
+    bottom: 766,
+    left: 102,
+    right: 468,
+    interior: [
+      [112, 438],
+      [448, 438],
+      [438, 580],
+      [118, 580]
+    ]
+  }
+}
 
 export const PAPER_TYPES = [
   {
     id: 'matte',
     name: 'Cellophane Matte',
     mode: 'matte',
-    src: 5,
     colors: [
-      { name: 'Blush Pink', hex: '#f5cad8' },
-      { name: 'Putih Salju', hex: '#f7f6f2' },
-      { name: 'Krem Hangat', hex: '#efe1c4' },
-      { name: 'Lilac Lembut', hex: '#dfd0ee' },
-      { name: 'Sage Lembut', hex: '#cddbc9' },
-      { name: 'Dusty Rose', hex: '#d699ab' },
-      { name: 'Hitam Elegan', hex: '#3a3538' }
+      { name: 'Blush Pink', hex: '#f4cad7' },
+      { name: 'Putih Salju', hex: '#f7f5f0' },
+      { name: 'Krem Hangat', hex: '#e8dbc6' },
+      { name: 'Lilac Lembut', hex: '#ddd0eb' },
+      { name: 'Sage Lembut', hex: '#cddbc8' },
+      { name: 'Dusty Rose', hex: '#d499ab' },
+      { name: 'Hitam Elegan', hex: '#38343a' }
     ]
   },
   {
     id: 'kraft',
     name: 'Kraft',
     mode: 'kraft',
-    src: 1,
     colors: [
-      { name: 'Kraft Natural', hex: '#c99c6b' },
-      { name: 'Kraft Krem', hex: '#e0c49a' },
-      { name: 'Kraft Cokelat', hex: '#9c6f46' }
+      { name: 'Kraft Natural', hex: '#c89b6b' },
+      { name: 'Kraft Krem', hex: '#dfc49d' },
+      { name: 'Kraft Cokelat', hex: '#996d45' }
     ]
   },
   {
     id: 'gold',
     name: 'List Emas',
     mode: 'gold',
-    src: 4,
     colors: [
-      { name: 'Putih Emas', hex: '#f4f3ef' },
-      { name: 'Blush Emas', hex: '#f2cbd6' },
-      { name: 'Hitam Emas', hex: '#332f33' },
-      { name: 'Marun Emas', hex: '#8c2233' },
+      { name: 'Putih Emas', hex: '#f5f2ec' },
+      { name: 'Blush Emas', hex: '#f1cad5' },
+      { name: 'Hitam Emas', hex: '#342f36' },
+      { name: 'Marun Emas', hex: '#882436' },
       { name: 'Navy Emas', hex: '#2a3c5c' }
     ]
   },
@@ -61,21 +132,20 @@ export const PAPER_TYPES = [
     id: 'satin',
     name: 'Satin / Holo',
     mode: 'satin',
-    src: 3,
     colors: [
-      { name: 'Marun Satin', hex: '#94212e' },
-      { name: 'Krem Holo', hex: '#efe8c8', holo: true },
-      { name: 'Rose Gold', hex: '#d9979e' },
-      { name: 'Biru Es', hex: '#9dc6e0' },
-      { name: 'Champagne', hex: '#dfc396' }
+      { name: 'Marun Satin', hex: '#942432' },
+      { name: 'Krem Holo', hex: '#f0e7cb', holo: true },
+      { name: 'Rose Gold', hex: '#d7969d' },
+      { name: 'Biru Es', hex: '#9ec6e0' },
+      { name: 'Champagne', hex: '#dec194' }
     ]
   }
 ]
 
 export const TIE_STYLES = [
-  { id: 'classic', name: 'Klasik', key: 'tie_classic' },
-  { id: 'double', name: 'Ganda', key: 'tie_double' },
-  { id: 'minimal', name: 'Minimalis', key: 'tie_minimal' }
+  { id: 'classic', name: 'Klasik' },
+  { id: 'double', name: 'Ganda' },
+  { id: 'minimal', name: 'Minimalis' }
 ]
 
 export const TIE_MATS = [
@@ -85,25 +155,30 @@ export const TIE_MATS = [
 ]
 
 export const TIE_COLORS = [
-  { name: 'Merah Marun', hex: '#b82942' },
-  { name: 'Pink Blush', hex: '#eb8eb1' },
-  { name: 'Biru Muda', hex: '#8fc2e3' },
-  { name: 'Kuning Mentega', hex: '#e6cb45' },
-  { name: 'Hijau Sage', hex: '#7eb84c' },
-  { name: 'Champagne', hex: '#dbb56b' },
-  { name: 'Putih Gading', hex: '#f4efe6' },
-  { name: 'Hitam', hex: '#2f2a2d' }
+  { name: 'Merah Marun', hex: '#b32d44' },
+  { name: 'Pink Blush', hex: '#e991b1' },
+  { name: 'Biru Muda', hex: '#8abce0' },
+  { name: 'Kuning Mentega', hex: '#e6c94d' },
+  { name: 'Hijau Sage', hex: '#8da484' },
+  { name: 'Champagne', hex: '#d8b36d' },
+  { name: 'Putih Gading', hex: '#f2ece2' },
+  { name: 'Hitam', hex: '#322d31' }
 ]
 
 export const ITEM_PALETTES = {
   bunga: [
     { name: 'Merah Mawar', hex: '#c23656', meaning: 'Kasih mendalam dan rasa hormat yang tulus.' },
-    { name: 'Pink Blush', hex: '#eb8eb1', meaning: 'Perhatian lembut, manis, dan penuh syukur.' },
-    { name: 'Putih Salju', hex: '#f6f2eb', meaning: 'Ketulusan, awal baru, dan kesan elegan.' },
-    { name: 'Biru Pastel', hex: '#6f9fd6', meaning: 'Ketenangan, kepercayaan, dan doa baik.' },
-    { name: 'Kuning Mentega', hex: '#ebd05c', meaning: 'Semangat ceria dan hangatnya persahabatan.' },
-    { name: 'Lilac', hex: '#b896d4', meaning: 'Rasa kagum yang anggun dan berkesan.' },
-    { name: 'Peach Hangat', hex: '#eca484', meaning: 'Apresiasi akrab tanpa terasa berlebihan.' }
+    { name: 'Pink Blush', hex: '#ee9cb2', meaning: 'Perhatian lembut, manis, dan penuh syukur.' },
+    { name: 'Putih Salju', hex: '#f5f1ea', meaning: 'Ketulusan, awal baru, dan kesan elegan.' },
+    { name: 'Biru Pastel', hex: '#80add9', meaning: 'Ketenangan, kepercayaan, dan doa baik.' },
+    { name: 'Kuning Mentega', hex: '#ebc848', meaning: 'Semangat ceria dan hangatnya persahabatan.' },
+    { name: 'Lilac', hex: '#b993d4', meaning: 'Rasa kagum yang anggun dan berkesan.' },
+    { name: 'Oranye Koral', hex: '#ec7c54', meaning: 'Energi hangat penuh optimisme dan syukur.' }
+  ],
+  daun: [
+    { name: 'Sage Alami', hex: '#789682', meaning: 'Nuansa segar alami yang menyeimbangkan buket.' },
+    { name: 'Hijau Pakis', hex: '#547338', meaning: 'Dasar rimbun supaya bunga utama makin menonjol.' },
+    { name: 'Putih Mutiara', hex: '#f5f2eb', meaning: 'Aksen ringan seperti kabut lembut di sela bunga.' }
   ],
   snack: [
     { name: 'Biru Klasik', hex: '#3e72b5', meaning: 'Nuansa kemasan segar, ringan, dan modern.' },
@@ -115,8 +190,6 @@ export const ITEM_PALETTES = {
     { name: 'Pink Stroberi', hex: '#df7c9c', meaning: 'Ceria dan manis, serasi dengan kertas pastel.' }
   ],
   aksesoris: [
-    { name: 'Sage Eucalyptus', hex: '#6a8564', meaning: 'Daun pengisi alami agar buket terasa lega.' },
-    { name: 'Putih Mutiara', hex: '#f5f1e8', meaning: 'Detail ringan yang melembutkan tepian warna.' },
     { name: 'Cokelat Teddy', hex: '#a8764d', meaning: 'Hangat dan menggemaskan sebagai kenangan.' },
     { name: 'Krem Boneka', hex: '#d7b998', meaning: 'Netral lembut, mudah dipadukan ke semua tema.' },
     { name: 'Emas Antik', hex: '#c49849', meaning: 'Aksen perayaan yang terasa rapi dan berkelas.' },
@@ -131,20 +204,22 @@ export const MONEY_DENOMS = [
   { id: '100k', label: 'Rp100rb', fullLabel: 'Rp100.000', value: 100000, hex: '#cf6e7c', accent: '#963b4b' }
 ]
 
+// Indices 0..14 match original Studio v1/v2 IDs; 15..17 are new photo/botanical shapes.
 export const SHAPES = [
   {
     id: 'rose',
     idx: 0,
     name: 'Mawar',
     cat: 'bunga',
+    role: 'focal',
     band: 1,
     stem: 'green',
-    source: 'raster',
-    rasterKey: 'piece4',
-    diam: 222,
-    defaultHex: '#f6f2eb',
+    source: 'photo',
+    spriteFile: 'flower_rose.webp',
+    bloomCm: 8.8,
+    defaultHex: '#f08d93',
     tintable: true,
-    weight: 1.1,
+    weight: 1.0,
     meaning: 'Simbol klasik kasih sayang, apresiasi, dan momen yang ingin dikenang.'
   },
   {
@@ -152,14 +227,15 @@ export const SHAPES = [
     idx: 1,
     name: 'Aster',
     cat: 'bunga',
+    role: 'secondary',
     band: 1,
     stem: 'green',
-    source: 'raster',
-    rasterKey: 'piece0',
-    diam: 214,
-    defaultHex: '#eb8eb1',
+    source: 'photo',
+    spriteFile: 'flower_aster.webp',
+    bloomCm: 7.4,
+    defaultHex: '#d5b9cf',
     tintable: true,
-    weight: 0.95,
+    weight: 0.8,
     meaning: 'Kelopak ceria yang kerap dipilih untuk doa baik dan persahabatan.'
   },
   {
@@ -167,12 +243,13 @@ export const SHAPES = [
     idx: 2,
     name: 'Hortensia',
     cat: 'bunga',
+    role: 'focal',
     band: 1,
     stem: 'green',
-    source: 'raster',
-    rasterKey: 'piece1',
-    diam: 272,
-    defaultHex: '#6f9fd6',
+    source: 'photo',
+    spriteFile: 'flower_hydrangea.webp',
+    bloomCm: 13.8,
+    defaultHex: '#8eb8e5',
     tintable: true,
     weight: 1.45,
     meaning: 'Rimbun dan lembut, memberi kesan penuh serta rasa terima kasih tulus.'
@@ -182,43 +259,47 @@ export const SHAPES = [
     idx: 3,
     name: 'Gerbera',
     cat: 'bunga',
+    role: 'focal',
     band: 1,
     stem: 'green',
-    source: 'raster',
-    rasterKey: 'piece2',
-    diam: 224,
-    defaultHex: '#eca484',
+    source: 'photo',
+    spriteFile: 'flower_gerbera.webp',
+    bloomCm: 9.2,
+    defaultHex: '#ef9274',
     tintable: true,
-    weight: 1.1,
+    weight: 1.0,
     meaning: 'Mekar terbuka yang memancarkan optimisme dan suasana hangat.'
   },
   {
     id: 'pompon',
     idx: 4,
-    name: 'Pompon',
+    name: 'Anyelir',
     cat: 'bunga',
+    role: 'secondary',
     band: 1,
     stem: 'green',
-    source: 'raster',
-    rasterKey: 'piece5',
-    diam: 208,
-    defaultHex: '#f6f2eb',
+    source: 'photo',
+    spriteFile: 'flower_carnation.webp',
+    bloomCm: 7.8,
+    defaultHex: '#efb8be',
     tintable: true,
-    weight: 0.9,
-    meaning: 'Bentuk mungil membulat untuk menyeimbangkan fokus utama buket.'
+    weight: 0.85,
+    meaning: 'Kelopak bergelombang halus untuk menyeimbangkan fokus utama buket.'
   },
   {
     id: 'sunflower',
     idx: 5,
     name: 'Matahari',
     cat: 'bunga',
+    role: 'focal',
     band: 1,
     stem: 'green',
-    source: 'vector',
-    diam: 232,
-    defaultHex: '#ebd05c',
+    source: 'photo',
+    spriteFile: 'flower_sunflower.webp',
+    bloomCm: 11.4,
+    defaultHex: '#ebc848',
     tintable: true,
-    weight: 1.2,
+    weight: 1.25,
     meaning: 'Identik dengan semangat baru, kelulusan, dan harapan cerah.'
   },
   {
@@ -226,24 +307,26 @@ export const SHAPES = [
     idx: 6,
     name: 'Cokelat Bar',
     cat: 'snack',
+    role: 'focal',
     band: 1,
     stem: 'wood',
     source: 'vector',
-    diam: 220,
+    bloomCm: 10.6,
     defaultHex: '#6d422d',
     tintable: true,
     weight: 1.05,
-    meaning: 'Ilustrasi cokelat batangan umum untuk buket camilan.'
+    meaning: 'Ilustrasi cokelat batangan umum tanpa logo merek untuk buket camilan.'
   },
   {
     id: 'snack_pouch',
     idx: 7,
     name: 'Snack Pouch',
     cat: 'snack',
+    role: 'focal',
     band: 1,
     stem: 'wood',
     source: 'vector',
-    diam: 238,
+    bloomCm: 11.6,
     defaultHex: '#3e72b5',
     tintable: true,
     weight: 1.2,
@@ -254,10 +337,11 @@ export const SHAPES = [
     idx: 8,
     name: 'Biskuit Box',
     cat: 'snack',
+    role: 'focal',
     band: 1,
     stem: 'wood',
     source: 'vector',
-    diam: 224,
+    bloomCm: 11.0,
     defaultHex: '#c9383c',
     tintable: true,
     weight: 1.1,
@@ -268,55 +352,61 @@ export const SHAPES = [
     idx: 9,
     name: 'Permen Loli',
     cat: 'snack',
+    role: 'secondary',
     band: 1,
     stem: 'wood',
     source: 'vector',
-    diam: 198,
+    bloomCm: 8.4,
     defaultHex: '#df7c9c',
     tintable: true,
-    weight: 0.8,
+    weight: 0.75,
     meaning: 'Aksen camilan manis mungil untuk mengisi celah rangkaian.'
   },
   {
     id: 'leaf_eucalyptus',
     idx: 10,
     name: 'Eucalyptus',
-    cat: 'aksesoris',
+    cat: 'daun',
+    role: 'greenery',
     band: 0,
     stem: 'green',
-    source: 'vector',
-    diam: 248,
-    defaultHex: '#6a8564',
-    tintable: true,
-    weight: 0.7,
-    meaning: 'Daun pengisi belakang agar siluet buket tampak jenjang dan seimbang.'
+    source: 'photo',
+    spriteFile: 'leaf_eucalyptus.webp',
+    bloomCm: 11.0,
+    defaultHex: '#789682',
+    tintable: false,
+    weight: 0.55,
+    meaning: 'Daun pengisi silver-dollar agar siluet buket tampak jenjang dan seimbang.'
   },
   {
     id: 'leaf_babysbreath',
     idx: 11,
     name: "Baby's Breath",
-    cat: 'aksesoris',
+    cat: 'daun',
+    role: 'filler',
     band: 0,
     stem: 'green',
-    source: 'vector',
-    diam: 234,
-    defaultHex: '#f5f1e8',
-    tintable: true,
-    weight: 0.65,
-    meaning: 'Rangkaian titik mungil yang memberi efek ringan di sela bunga utama.'
+    source: 'photo',
+    spriteFile: 'leaf_babysbreath.webp',
+    bloomCm: 10.5,
+    defaultHex: '#f5f2eb',
+    tintable: false,
+    weight: 0.55,
+    meaning: 'Rangkaian bintang mungil putih yang memberi efek airy di sela bunga.'
   },
   {
     id: 'acc_bear',
     idx: 12,
     name: 'Boneka Mini',
     cat: 'aksesoris',
+    role: 'front_acc',
     band: 2,
     stem: 'wood',
     source: 'vector',
-    diam: 214,
+    bloomCm: 12.6,
     defaultHex: '#a8764d',
     tintable: true,
-    weight: 1.35,
+    weight: 1.4,
     meaning: 'Aksen kenang-kenangan favorit untuk hadiah wisuda atau ulang tahun.'
   },
   {
@@ -324,10 +414,11 @@ export const SHAPES = [
     idx: 13,
     name: 'Topper Aksen',
     cat: 'aksesoris',
+    role: 'front_acc',
     band: 2,
     stem: 'wood',
     source: 'vector',
-    diam: 192,
+    bloomCm: 9.8,
     defaultHex: '#c49849',
     tintable: true,
     weight: 0.65,
@@ -338,40 +429,89 @@ export const SHAPES = [
     idx: 14,
     name: 'Kipas Uang',
     cat: 'uang',
+    role: 'focal',
     band: 1,
     stem: 'wood',
     source: 'vector',
-    diam: 242,
+    bloomCm: 11.4,
     defaultHex: '#cf6e7c',
     tintable: false,
     weight: 1.15,
     meaning: 'Ilustrasi kipas uang contoh sebagai patokan susunan visual (bukan uang asli).'
+  },
+  {
+    id: 'ranunculus',
+    idx: 15,
+    name: 'Ranunculus',
+    cat: 'bunga',
+    role: 'focal',
+    band: 1,
+    stem: 'green',
+    source: 'photo',
+    spriteFile: 'flower_ranunculus.webp',
+    bloomCm: 7.8,
+    defaultHex: '#c59ed6',
+    tintable: true,
+    weight: 0.85,
+    meaning: 'Kelopak berlapis rapat yang memberi sentuhan anggun dan romantis.'
+  },
+  {
+    id: 'tulip',
+    idx: 16,
+    name: 'Tulip',
+    cat: 'bunga',
+    role: 'secondary',
+    band: 1,
+    stem: 'green',
+    source: 'photo',
+    spriteFile: 'flower_tulip.webp',
+    bloomCm: 7.2,
+    defaultHex: '#ea6c4e',
+    tintable: true,
+    weight: 0.8,
+    meaning: 'Siluet kuncup ramping yang segar, modern, dan penuh harapan.'
+  },
+  {
+    id: 'leaf_fern',
+    idx: 17,
+    name: 'Pakis Hijau',
+    cat: 'daun',
+    role: 'greenery',
+    band: 0,
+    stem: 'green',
+    source: 'photo',
+    spriteFile: 'leaf_fern.webp',
+    bloomCm: 11.0,
+    defaultHex: '#547338',
+    tintable: false,
+    weight: 0.55,
+    meaning: 'Daun pakis hijau alami untuk mempertegas bingkai belakang buket.'
   }
 ]
 
-export const POSITIONS_16 = [
-  [355, 240],
-  [550, 214],
-  [745, 242],
-  [265, 336],
-  [455, 294],
-  [648, 292],
-  [835, 342],
-  [254, 434],
-  [392, 386],
-  [550, 356],
-  [708, 388],
-  [846, 438],
-  [330, 504],
-  [478, 466],
-  [624, 468],
-  [768, 508]
+// 1-tap curated circular cards mirroring Bunchy's inviting quick-pick row
+export const QUICK_FLOWER_PICKS = [
+  { id: 'q_rose_pink', label: 'Mawar Pink', shapeId: 'rose', colorHex: '#ee9cb2', cat: 'bunga' },
+  { id: 'q_rose_yellow', label: 'Mawar Kuning', shapeId: 'rose', colorHex: '#ebc848', cat: 'bunga' },
+  { id: 'q_ranunc_lilac', label: 'Ranunculus Lilac', shapeId: 'ranunculus', colorHex: '#c59ed6', cat: 'bunga' },
+  { id: 'q_tulip_orange', label: 'Tulip Oranye', shapeId: 'tulip', colorHex: '#ea6c4e', cat: 'bunga' },
+  { id: 'q_rose_lilac', label: 'Mawar Lilac', shapeId: 'rose', colorHex: '#b993d4', cat: 'bunga' },
+  { id: 'q_carn_pink', label: 'Anyelir Pink', shapeId: 'pompon', colorHex: '#efb8be', cat: 'bunga' },
+  { id: 'q_rose_white', label: 'Mawar Putih', shapeId: 'rose', colorHex: '#f5f1ea', cat: 'bunga' },
+  { id: 'q_rose_red', label: 'Mawar Merah', shapeId: 'rose', colorHex: '#c23656', cat: 'bunga' },
+  { id: 'q_hydrangea_blue', label: 'Hortensia Biru', shapeId: 'hydrangea', colorHex: '#8eb8e5', cat: 'bunga' },
+  { id: 'q_carn_white', label: 'Anyelir Putih', shapeId: 'pompon', colorHex: '#f5f1ea', cat: 'bunga' },
+  { id: 'q_gerbera_peach', label: 'Gerbera Peach', shapeId: 'gerbera', colorHex: '#ef9274', cat: 'bunga' },
+  { id: 'q_sunflower', label: 'Matahari', shapeId: 'sunflower', colorHex: '#ebc848', cat: 'bunga' },
+  { id: 'q_aster_pink', label: 'Aster Pink', shapeId: 'aster', colorHex: '#ee9cb2', cat: 'bunga' },
+  { id: 'q_eucalyptus', label: 'Eucalyptus', shapeId: 'leaf_eucalyptus', colorHex: '#789682', cat: 'daun' },
+  { id: 'q_babysbreath', label: "Baby's Breath", shapeId: 'leaf_babysbreath', colorHex: '#f5f2eb', cat: 'daun' }
 ]
 
 export const BACKDROPS = [
-  { id: 'cream', label: 'Studio Krem' },
-  { id: 'toga', label: 'Toga Hitam' },
-  { id: 'outdoor', label: 'Outdoor Terang' }
+  { id: 'cream', label: 'Studio' },
+  { id: 'toga', label: 'Toga' },
+  { id: 'outdoor', label: 'Outdoor' }
 ]
 
 export const BUDGET_HINTS = [
@@ -386,26 +526,26 @@ export const HARMONIES = [
   {
     id: 'pastel',
     name: 'Soft Pastel',
-    desc: 'Cellophane blush & organza lembut dengan aksen lilac.',
+    desc: 'Krem hangat & pita sage lembut dengan aksen blush & lilac.',
     paperType: 0,
-    paperColor: 0,
-    tieStyle: 1,
-    tieMat: 2,
-    tieColor: 1,
-    flowerHex: '#eb8eb1',
-    accentHex: '#b896d4'
+    paperColor: 2,
+    tieStyle: 0,
+    tieMat: 0,
+    tieColor: 4,
+    flowerHex: '#ee9cb2',
+    accentHex: '#c59ed6'
   },
   {
     id: 'earth',
     name: 'Warm Earth',
-    desc: 'Kraft natural hangat dengan satin champagne & eucalyptus.',
+    desc: 'Kraft natural hangat dengan satin champagne & nuansa peach.',
     paperType: 1,
     paperColor: 0,
     tieStyle: 0,
     tieMat: 0,
     tieColor: 5,
-    flowerHex: '#eca484',
-    accentHex: '#6a8564'
+    flowerHex: '#ef9274',
+    accentHex: '#f5f1ea'
   },
   {
     id: 'mono',
@@ -416,53 +556,55 @@ export const HARMONIES = [
     tieStyle: 2,
     tieMat: 0,
     tieColor: 7,
-    flowerHex: '#f6f2eb',
-    accentHex: '#6a8564'
+    flowerHex: '#f5f1ea',
+    accentHex: '#d5b9cf'
   },
   {
     id: 'ceria',
     name: 'Ceria',
-    desc: 'Kertas holo berkilau dengan gingham kuning mentega & biru.',
+    desc: 'Kertas holo berkilau dengan gingham kuning mentega & koral.',
     paperType: 3,
     paperColor: 1,
     tieStyle: 0,
     tieMat: 1,
     tieColor: 3,
-    flowerHex: '#ebd05c',
-    accentHex: '#6f9fd6'
+    flowerHex: '#ebc848',
+    accentHex: '#ea6c4e'
   }
 ]
 
-function makeItem(shapeId, x, y, k = 1, colorHex = null, a = null, denomId = null) {
+let uidCounter = 1
+function mkItem(shapeId, colorHex = null, denomId = null) {
   const shape = SHAPES.find(s => s.id === shapeId)
   const item = {
+    uid: uidCounter++,
     shapeId,
-    x,
-    y,
-    k,
-    a: a === null ? Number(((x - 550) * 0.065).toFixed(1)) : a,
-    colorHex: colorHex || shape?.defaultHex || '#f6f2eb'
+    colorHex: colorHex || shape?.defaultHex || '#ee9cb2'
   }
   if (denomId) item.denomId = denomId
   return item
 }
 
 function makeState(overrides = {}) {
+  uidCounter = 1
+  const items = (overrides.items || []).map((it, idx) => ({ ...it, uid: idx + 1 }))
   return {
     container: 'bouquet',
     paperType: 0,
-    paperColor: 0,
-    tieStyle: 1,
+    paperColor: 2,
+    tieStyle: 0,
     tieMat: 0,
-    tieColor: 1,
+    tieColor: 4,
     backdrop: 'cream',
+    autoGreenery: true,
+    seed: 42,
     snackNote: '',
     note: '',
     surpriseGift: false,
     fulfillment: 'pickup',
     budgetHint: 'Belum ditentukan',
-    items: [],
-    ...overrides
+    ...overrides,
+    items
   }
 }
 
@@ -471,30 +613,38 @@ export const TEMPLATES = {
     makeState({
       container: 'bouquet',
       paperType: 0,
-      paperColor: 1,
+      paperColor: 2,
       tieStyle: 0,
       tieMat: 0,
-      tieColor: 5,
+      tieColor: 4,
+      seed: 7,
       items: []
     }),
   bunga: () =>
     makeState({
       container: 'bouquet',
       paperType: 0,
-      paperColor: 0,
-      tieStyle: 1,
-      tieMat: 2,
-      tieColor: 1,
+      paperColor: 2, // Krem Hangat linen
+      tieStyle: 0,
+      tieMat: 0,
+      tieColor: 4, // Hijau Sage satin
+      seed: 42,
+      autoGreenery: true,
       items: [
-        makeItem('leaf_eucalyptus', 320, 265, 1.08, '#6a8564', -24),
-        makeItem('leaf_eucalyptus', 780, 270, 1.08, '#6a8564', 24),
-        makeItem('leaf_babysbreath', 545, 224, 1.02, '#f5f1e8', 0),
-        makeItem('rose', 435, 315, 1.05, '#c23656'),
-        makeItem('rose', 665, 322, 1.05, '#eb8eb1'),
-        makeItem('rose', 550, 392, 1.08, '#f6f2eb', 0),
-        makeItem('aster', 350, 416, 0.96, '#eb8eb1'),
-        makeItem('pompon', 748, 422, 0.96, '#f6f2eb'),
-        makeItem('acc_topper', 605, 255, 0.92, '#c49849', 10)
+        mkItem('rose', '#ee9cb2'),
+        mkItem('rose', '#f08d93'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#ee9cb2'),
+        mkItem('pompon', '#efb8be'),
+        mkItem('pompon', '#efb8be'),
+        mkItem('pompon', '#f5f1ea'),
+        mkItem('ranunculus', '#c59ed6'),
+        mkItem('ranunculus', '#ee9cb2'),
+        mkItem('rose', '#f08d93'),
+        mkItem('aster', '#ee9cb2'),
+        mkItem('leaf_babysbreath', '#f5f2eb'),
+        mkItem('leaf_babysbreath', '#f5f2eb'),
+        mkItem('leaf_eucalyptus', '#789682')
       ]
     }),
   snack: () =>
@@ -505,16 +655,17 @@ export const TEMPLATES = {
       tieStyle: 1,
       tieMat: 0,
       tieColor: 2,
+      seed: 19,
+      autoGreenery: false,
       items: [
-        makeItem('leaf_babysbreath', 330, 285, 0.95, '#f5f1e8', -16),
-        makeItem('leaf_babysbreath', 775, 290, 0.95, '#f5f1e8', 16),
-        makeItem('snack_pouch', 370, 300, 1.04, '#3e72b5'),
-        makeItem('snack_pouch', 725, 306, 1.04, '#c9383c'),
-        makeItem('snack_box', 550, 258, 1.06, '#e3b842', 0),
-        makeItem('snack_bar', 452, 418, 1.02, '#6d422d'),
-        makeItem('snack_bar', 654, 420, 1.02, '#3e72b5'),
-        makeItem('snack_candy', 330, 456, 0.95, '#df7c9c'),
-        makeItem('snack_candy', 762, 458, 0.95, '#7a4a96')
+        mkItem('snack_pouch', '#3e72b5'),
+        mkItem('snack_pouch', '#c9383c'),
+        mkItem('snack_box', '#e3b842'),
+        mkItem('snack_bar', '#6d422d'),
+        mkItem('snack_bar', '#3e72b5'),
+        mkItem('snack_candy', '#df7c9c'),
+        mkItem('snack_candy', '#7a4a96'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
   money: () =>
@@ -525,16 +676,17 @@ export const TEMPLATES = {
       tieStyle: 1,
       tieMat: 0,
       tieColor: 5,
+      seed: 31,
+      autoGreenery: true,
       items: [
-        makeItem('leaf_babysbreath', 318, 342, 0.98, '#f5f1e8', -18),
-        makeItem('leaf_babysbreath', 782, 342, 0.98, '#f5f1e8', 18),
-        makeItem('money_fan', 385, 285, 0.98, '#cf6e7c', -18, '100k'),
-        makeItem('money_fan', 550, 245, 1.04, '#cf6e7c', 0, '100k'),
-        makeItem('money_fan', 715, 285, 0.98, '#cf6e7c', 18, '100k'),
-        makeItem('money_fan', 462, 392, 0.96, '#5b8ec2', -8, '50k'),
-        makeItem('money_fan', 638, 392, 0.96, '#5b8ec2', 8, '50k'),
-        makeItem('rose', 550, 458, 0.92, '#f6f2eb', 0),
-        makeItem('acc_topper', 690, 456, 0.9, '#c49849', 12)
+        mkItem('money_fan', '#cf6e7c', '100k'),
+        mkItem('money_fan', '#cf6e7c', '100k'),
+        mkItem('money_fan', '#cf6e7c', '100k'),
+        mkItem('money_fan', '#5b8ec2', '50k'),
+        mkItem('money_fan', '#5b8ec2', '50k'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('leaf_babysbreath', '#f5f2eb'),
+        mkItem('acc_topper', '#c49849')
       ]
     }),
   mix: () =>
@@ -542,19 +694,20 @@ export const TEMPLATES = {
       container: 'bouquet',
       paperType: 0,
       paperColor: 2,
-      tieStyle: 1,
+      tieStyle: 0,
       tieMat: 1,
       tieColor: 0,
+      seed: 55,
+      autoGreenery: true,
       items: [
-        makeItem('leaf_eucalyptus', 315, 270, 1.04, '#6a8564', -22),
-        makeItem('leaf_eucalyptus', 785, 274, 1.04, '#6a8564', 22),
-        makeItem('sunflower', 550, 250, 1.04, '#ebd05c', 0),
-        makeItem('snack_box', 392, 318, 0.98, '#c9383c'),
-        makeItem('snack_bar', 712, 326, 0.98, '#6d422d'),
-        makeItem('rose', 442, 434, 0.98, '#eca484'),
-        makeItem('acc_bear', 610, 412, 0.98, '#a8764d', 6),
-        makeItem('snack_candy', 748, 458, 0.9, '#df7c9c'),
-        makeItem('acc_topper', 326, 444, 0.88, '#c49849', -12)
+        mkItem('sunflower', '#ebc848'),
+        mkItem('rose', '#f08d93'),
+        mkItem('tulip', '#ea6c4e'),
+        mkItem('snack_box', '#c9383c'),
+        mkItem('snack_bar', '#6d422d'),
+        mkItem('snack_candy', '#df7c9c'),
+        mkItem('acc_bear', '#a8764d'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
   bloombox: () =>
@@ -565,15 +718,16 @@ export const TEMPLATES = {
       tieStyle: 2,
       tieMat: 0,
       tieColor: 5,
+      seed: 64,
+      autoGreenery: true,
       items: [
-        makeItem('leaf_eucalyptus', 330, 320, 0.98, '#6a8564', -24),
-        makeItem('leaf_eucalyptus', 770, 320, 0.98, '#6a8564', 24),
-        makeItem('leaf_babysbreath', 550, 258, 1.02, '#f5f1e8', 0),
-        makeItem('hydrangea', 420, 368, 0.98, '#6f9fd6'),
-        makeItem('rose', 672, 365, 1.02, '#f6f2eb'),
-        makeItem('rose', 550, 336, 1.04, '#eb8eb1', 0),
-        makeItem('pompon', 550, 452, 0.96, '#f6f2eb', 0),
-        makeItem('acc_topper', 642, 268, 0.88, '#c49849', 12)
+        mkItem('hydrangea', '#8eb8e5'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#ee9cb2'),
+        mkItem('pompon', '#efb8be'),
+        mkItem('ranunculus', '#c59ed6'),
+        mkItem('leaf_babysbreath', '#f5f2eb'),
+        mkItem('acc_topper', '#c49849')
       ]
     }),
   giftbox: () =>
@@ -584,25 +738,26 @@ export const TEMPLATES = {
       tieStyle: 0,
       tieMat: 0,
       tieColor: 0,
+      seed: 77,
+      autoGreenery: true,
       items: [
-        makeItem('leaf_babysbreath', 335, 340, 0.92, '#f5f1e8', -16),
-        makeItem('leaf_babysbreath', 765, 340, 0.92, '#f5f1e8', 16),
-        makeItem('acc_bear', 415, 360, 1.04, '#a8764d', -6),
-        makeItem('snack_bar', 668, 346, 0.98, '#6d422d', 12),
-        makeItem('rose', 552, 326, 0.96, '#c23656', 0),
-        makeItem('snack_candy', 715, 444, 0.92, '#df7c9c', 14),
-        makeItem('pompon', 550, 446, 0.94, '#f6f2eb', 0),
-        makeItem('acc_topper', 392, 265, 0.88, '#c49849', -10)
+        mkItem('acc_bear', '#a8764d'),
+        mkItem('snack_bar', '#6d422d'),
+        mkItem('rose', '#c23656'),
+        mkItem('tulip', '#ea6c4e'),
+        mkItem('snack_candy', '#df7c9c'),
+        mkItem('pompon', '#f5f1ea'),
+        mkItem('acc_topper', '#c49849')
       ]
     })
 }
 
 export const TEMPLATE_LIST = [
-  { id: 'kosong', label: 'Kosong' },
   { id: 'bunga', label: 'Bunga' },
   { id: 'snack', label: 'Snack' },
   { id: 'money', label: 'Money' },
-  { id: 'mix', label: 'Mix' }
+  { id: 'mix', label: 'Mix' },
+  { id: 'kosong', label: 'Kosong' }
 ]
 
 // 7 factory functions mirroring STORE.catalog[0..6]
@@ -616,15 +771,16 @@ export const PRESET_TO_STUDIO = [
       tieStyle: 0,
       tieMat: 1,
       tieColor: 3,
+      seed: 101,
       items: [
-        makeItem('aster', 360, 245, 1.08, '#eb8eb1'),
-        makeItem('aster', 580, 218, 1.08, '#eb8eb1'),
-        makeItem('aster', 775, 265, 1.08, '#eb8eb1'),
-        makeItem('aster', 255, 389, 1.04, '#eb8eb1'),
-        makeItem('aster', 835, 412, 1.04, '#eb8eb1'),
-        makeItem('aster', 435, 420, 1.06, '#eb8eb1'),
-        makeItem('aster', 654, 435, 1.06, '#eb8eb1'),
-        makeItem('aster', 533, 327, 1.08, '#eb8eb1')
+        mkItem('aster', '#ee9cb2'),
+        mkItem('aster', '#ee9cb2'),
+        mkItem('aster', '#d5b9cf'),
+        mkItem('aster', '#ee9cb2'),
+        mkItem('aster', '#f5f1ea'),
+        mkItem('aster', '#ee9cb2'),
+        mkItem('pompon', '#efb8be'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
   // 1: Hortensia Biru
@@ -633,16 +789,18 @@ export const PRESET_TO_STUDIO = [
       container: 'bouquet',
       paperType: 1,
       paperColor: 0,
-      tieStyle: 1,
+      tieStyle: 0,
       tieMat: 0,
       tieColor: 2,
+      seed: 102,
       items: [
-        makeItem('hydrangea', 385, 375, 1.12, '#6f9fd6'),
-        makeItem('hydrangea', 715, 370, 1.12, '#6f9fd6'),
-        makeItem('hydrangea', 550, 435, 1.1, '#6f9fd6'),
-        makeItem('gerbera', 495, 340, 1.0, '#eca484'),
-        makeItem('gerbera', 360, 265, 0.98, '#ebd05c'),
-        makeItem('rose', 605, 224, 1.0, '#f6f2eb')
+        mkItem('hydrangea', '#8eb8e5'),
+        mkItem('hydrangea', '#8eb8e5'),
+        mkItem('gerbera', '#ef9274'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('tulip', '#ebc848'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
   // 2: Rosé Artifisial
@@ -654,14 +812,16 @@ export const PRESET_TO_STUDIO = [
       tieStyle: 1,
       tieMat: 1,
       tieColor: 0,
+      seed: 103,
       items: [
-        makeItem('rose', 360, 245, 1.0, '#c23656'),
-        makeItem('aster', 580, 218, 1.0, '#eb8eb1'),
-        makeItem('rose', 775, 265, 1.0, '#f6f2eb'),
-        makeItem('rose', 265, 386, 0.98, '#c23656'),
-        makeItem('aster', 825, 412, 0.98, '#eb8eb1'),
-        makeItem('rose', 435, 420, 1.0, '#f6f2eb'),
-        makeItem('rose', 654, 432, 1.0, '#c23656')
+        mkItem('rose', '#c23656'),
+        mkItem('rose', '#c23656'),
+        mkItem('rose', '#ee9cb2'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('pompon', '#efb8be'),
+        mkItem('aster', '#ee9cb2'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
   // 3: Camilan Biru
@@ -673,14 +833,16 @@ export const PRESET_TO_STUDIO = [
       tieStyle: 1,
       tieMat: 0,
       tieColor: 2,
+      seed: 104,
+      autoGreenery: false,
       items: [
-        makeItem('snack_pouch', 360, 252, 1.02, '#3e72b5'),
-        makeItem('snack_pouch', 575, 226, 1.02, '#3e72b5'),
-        makeItem('snack_box', 768, 272, 1.0, '#3e72b5'),
-        makeItem('snack_bar', 278, 392, 0.98, '#3e72b5'),
-        makeItem('snack_bar', 816, 412, 0.98, '#3e72b5'),
-        makeItem('snack_pouch', 438, 422, 1.0, '#3e72b5'),
-        makeItem('snack_candy', 654, 435, 0.96, '#3e72b5')
+        mkItem('snack_pouch', '#3e72b5'),
+        mkItem('snack_pouch', '#3e72b5'),
+        mkItem('snack_box', '#3e72b5'),
+        mkItem('snack_bar', '#3e72b5'),
+        mkItem('snack_bar', '#6d422d'),
+        mkItem('snack_candy', '#3e72b5'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
   // 4: Camilan Marun
@@ -692,14 +854,16 @@ export const PRESET_TO_STUDIO = [
       tieStyle: 1,
       tieMat: 0,
       tieColor: 5,
+      seed: 105,
+      autoGreenery: false,
       items: [
-        makeItem('snack_pouch', 360, 252, 1.02, '#c9383c'),
-        makeItem('snack_box', 575, 226, 1.02, '#e3b842'),
-        makeItem('snack_bar', 768, 272, 1.0, '#6d422d'),
-        makeItem('snack_candy', 284, 392, 0.98, '#df7c9c'),
-        makeItem('snack_pouch', 812, 414, 1.0, '#7a4a96'),
-        makeItem('snack_bar', 438, 422, 1.0, '#6d422d'),
-        makeItem('snack_candy', 654, 436, 0.96, '#e3b842')
+        mkItem('snack_pouch', '#c9383c'),
+        mkItem('snack_box', '#e3b842'),
+        mkItem('snack_bar', '#6d422d'),
+        mkItem('snack_candy', '#df7c9c'),
+        mkItem('snack_pouch', '#7a4a96'),
+        mkItem('snack_bar', '#6d422d'),
+        mkItem('snack_candy', '#e3b842')
       ]
     }),
   // 5: Krem Emas
@@ -708,18 +872,19 @@ export const PRESET_TO_STUDIO = [
       container: 'bouquet',
       paperType: 2,
       paperColor: 0,
-      tieStyle: 1,
+      tieStyle: 0,
       tieMat: 0,
       tieColor: 2,
+      seed: 106,
       items: [
-        makeItem('rose', 360, 248, 1.0, '#f6f2eb'),
-        makeItem('rose', 575, 220, 1.02, '#f6f2eb'),
-        makeItem('rose', 770, 266, 1.0, '#f6f2eb'),
-        makeItem('pompon', 268, 388, 0.98, '#f6f2eb'),
-        makeItem('rose', 822, 412, 0.98, '#f6f2eb'),
-        makeItem('pompon', 438, 420, 1.0, '#f6f2eb'),
-        makeItem('rose', 654, 434, 1.02, '#f6f2eb'),
-        makeItem('pompon', 536, 326, 0.98, '#f6f2eb')
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('pompon', '#f5f1ea'),
+        mkItem('pompon', '#f5f1ea'),
+        mkItem('ranunculus', '#f5f1ea'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     }),
   // 6: Mawar Putih
@@ -731,15 +896,16 @@ export const PRESET_TO_STUDIO = [
       tieStyle: 0,
       tieMat: 1,
       tieColor: 4,
+      seed: 107,
       items: [
-        makeItem('leaf_eucalyptus', 318, 282, 1.0, '#6a8564', -20),
-        makeItem('leaf_eucalyptus', 782, 286, 1.0, '#6a8564', 20),
-        makeItem('rose', 432, 270, 1.02, '#f6f2eb'),
-        makeItem('rose', 668, 276, 1.02, '#f6f2eb'),
-        makeItem('rose', 550, 344, 1.06, '#f6f2eb', 0),
-        makeItem('pompon', 362, 418, 0.96, '#f6f2eb'),
-        makeItem('pompon', 738, 422, 0.96, '#f6f2eb'),
-        makeItem('pompon', 548, 462, 0.96, '#f6f2eb', 0)
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('rose', '#f5f1ea'),
+        mkItem('pompon', '#f5f1ea'),
+        mkItem('pompon', '#f5f1ea'),
+        mkItem('leaf_eucalyptus', '#789682'),
+        mkItem('leaf_babysbreath', '#f5f2eb')
       ]
     })
 ]
@@ -840,6 +1006,7 @@ function getAllNamedColors() {
   }))
   return [
     ...ITEM_PALETTES.bunga,
+    ...ITEM_PALETTES.daun,
     ...ITEM_PALETTES.snack,
     ...ITEM_PALETTES.aksesoris,
     ...moneyColors,
@@ -876,6 +1043,7 @@ export function findColorName(hex) {
 export function getColorMeaning(hex) {
   const pool = [
     ...ITEM_PALETTES.bunga,
+    ...ITEM_PALETTES.daun,
     ...ITEM_PALETTES.snack,
     ...ITEM_PALETTES.aksesoris,
     ...MONEY_DENOMS.map(d => ({
@@ -893,25 +1061,18 @@ export function computeScale(items = []) {
   if (!count) {
     return { level: 'Petite', pct: 0, count: 0, desc: 'Belum ada isi' }
   }
-  const weight = items.reduce((sum, item) => {
-    const shape = getShapeById(item?.shapeId)
-    const w = shape ? shape.weight : 1
-    const k = typeof item?.k === 'number' ? item.k : 1
-    return sum + w * k
-  }, 0)
-
-  if (weight <= 4.5) {
-    const pct = Math.min(32, Math.max(15, Math.round(15 + (weight / 4.5) * 17)))
+  if (count <= 6) {
+    const pct = Math.round(14 + (count / 6) * 18)
     return { level: 'Petite', pct, count, desc: 'Ringan & manis · pas untuk hadiah sederhana' }
   }
-  if (weight <= 8.5) {
-    const pct = Math.min(58, Math.max(33, Math.round(33 + ((weight - 4.5) / 4.0) * 25)))
+  if (count <= 13) {
+    const pct = Math.round(32 + ((count - 6) / 7) * 24)
     return { level: 'Compact', pct, count, desc: 'Proporsional & rapi · nyaman digenggam' }
   }
-  if (weight <= 13) {
-    const pct = Math.min(82, Math.max(59, Math.round(59 + ((weight - 8.5) / 4.5) * 23)))
+  if (count <= 21) {
+    const pct = Math.round(56 + ((count - 13) / 8) * 24)
     return { level: 'Medium', pct, count, desc: 'Berisi & seimbang · ideal untuk momen spesial' }
   }
-  const pct = Math.min(100, Math.max(83, Math.round(83 + ((weight - 13) / 7.0) * 17)))
+  const pct = Math.min(100, Math.round(80 + ((count - 21) / 9) * 20))
   return { level: 'Grand', pct, count, desc: 'Penuh & memukau · tampil mencolok saat difoto' }
 }
